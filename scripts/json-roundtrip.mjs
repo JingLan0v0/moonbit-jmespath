@@ -36,6 +36,34 @@ for (let i = 0; i < 256; i++) {
   const object = Object.fromEntries([[key, values[i % values.length]]]);
   cases.push(['@', object, object], [JSON.stringify(key), object, object[key]]);
 }
+// Exercise source-scalar limits independently of decoded key length and UTF-16 size.
+const longKeys = [
+  'a'.repeat(16382),
+  '😀'.repeat(16382),
+  '"'.repeat(8191),
+  '\0'.repeat(2730),
+  'a'.repeat(1021),
+  'a'.repeat(1022),
+  'a'.repeat(1023),
+  '😀'.repeat(511),
+  '😀'.repeat(512),
+];
+for (const [index, key] of longKeys.entries()) {
+  const object = Object.fromEntries([[key, { index, text: '月😀' }]]);
+  cases.push([JSON.stringify(key), object, object[key]]);
+}
+const oversizedKeys = [
+  'a'.repeat(16383),
+  '😀'.repeat(16383),
+  '"'.repeat(8192),
+  '\0'.repeat(2731),
+];
+for (const key of oversizedKeys) {
+  assert.ok([...JSON.stringify(key)].length > 16384);
+}
+for (const key of longKeys) {
+  assert.ok([...JSON.stringify(key)].length <= 16384);
+}
 for (const compact of [true, false]) {
   const format = compact ? ['--compact'] : [];
   const results = invoke(['--batch', ...format, '-'],
@@ -43,6 +71,34 @@ for (const compact of [true, false]) {
   assert.equal(results.length, cases.length);
   results.forEach((result, i) => {
     assert.deepEqual(result, { ok: true, result: cases[i][2] }, cases[i][0]);
+  });
+  // Reuse identical source around the 1,024 UTF-16 cache threshold with
+  // different inputs. Overlong source must fail without discarding neighbors.
+  const limitRequests = [];
+  const limitExpected = [];
+  for (const key of longKeys.slice(4)) {
+    const expression = JSON.stringify(key);
+    for (const value of [1, 2]) {
+      limitRequests.push({ expression, data: Object.fromEntries([[key, value]]) });
+      limitExpected.push({ ok: true, result: value });
+    }
+  }
+  for (const key of oversizedKeys) {
+    limitRequests.push({ expression: JSON.stringify(key), data: {} });
+    limitExpected.push({ ok: false, code: 'limit_exceeded', offset: 0 });
+  }
+  limitRequests.push({ expression: '@', data: 'after' });
+  limitExpected.push({ ok: true, result: 'after' });
+  const limitReplies = invoke(['--batch', ...format, '-'], JSON.stringify(limitRequests));
+  assert.equal(limitReplies.length, limitExpected.length);
+  limitReplies.forEach((reply, i) => {
+    const expected = limitExpected[i];
+    if (expected.ok) assert.deepEqual(reply, expected);
+    else {
+      assert.equal(reply.ok, false);
+      assert.equal(reply.error.code, expected.code);
+      assert.equal(reply.error.offset, expected.offset);
+    }
   });
   const duplicate = invoke([...format, '@', '-'],
     '{"x":1,"x":2,"__proto__":{"a":1},"__proto__":{"a":2}}');

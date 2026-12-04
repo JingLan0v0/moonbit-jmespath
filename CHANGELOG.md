@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - long quoted field names
+
+- Exercise quoted field names at the source-character limit, escaped control
+  characters, supplementary Unicode and the batch compilation reuse threshold.
+- Refresh the README unit-test count to match current verification.
+
 ## Unreleased - wide object verification
 
 - Add benchmarks for validation and serialization of 60,000-member objects
