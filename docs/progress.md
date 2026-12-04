@@ -1,6 +1,14 @@
 # Project status and handoff
 
-## Current state (2026-11-24)
+## Current state (2026-12-04)
+
+Long quoted field names are checked at expression length and batch compile
+reuse boundaries. Compact and pretty round trips each cover 540 cases,
+plus 15 boundary and recovery requests. Local checks and both platform
+CI jobs passed for `8fe6517`. Published version remains 0.1.24.
+[Verification evidence](acceptance.md#long-quoted-field-names-2026-12-04)
+
+## Earlier status (2026-11-24)
 
 Wide-object validation and serialization now have reproducible workloads in
 the standard benchmark command. Added tests check shared-object accounting

@@ -1,5 +1,27 @@
 # MoonJMES acceptance evidence
 
+## Long quoted field names (2026-12-04)
+
+Source `8fe65176b5ca069e5fee511fb202dfcc270a904a` passed
+[Windows and Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/47364858257). Both modes
+passed 88 unit tests and 892 fixed-version official cases.
+
+The JSON round-trip harness now checks 540 cases per output format, including
+field names at the 16,384-source-scalar limit, supplementary Unicode, quotes
+and escaped NUL. Another 15 requests per format check the 1,024-UTF-16-unit
+batch compilation reuse boundary with changing inputs, reject overlong
+expressions, and return a successful following request. These run in both
+debug and release. The README test counts now match the verified unit count.
+
+Local full verification passed the pre-conformance checks, including both
+unit and expanded round-trip suites, but initially recorded network_blocked
+when fetching official vectors. All 15 files were recovered from the fixed
+upstream revision through the GitHub connector and matched the pinned
+SHA-256 values. Both existing build artifacts then passed the separately
+rerun 892-case conformance checks. The CI runs completed the full entry point.
+No new runtime defect was reproduced. This change adds tests and documentation;
+the published library remains 0.1.24.
+
 ## Wide object verification (2026-11-24)
 
 Source `b9985243d8df60af57ac3e1c65f311100f5d12fa` passed full local verification
