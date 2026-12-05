@@ -28,6 +28,7 @@ let case_names : Array[String] = [
   "equality-array", "equality-object", "equality-first-mismatch", "equality-last-mismatch",
   "equality-nested", "contains-scalar-missing", "contains-empty", "contains-array-first",
   "contains-array-last", "contains-array-missing", "contains-object-last", "contains-deep-missing",
+  "contains-deep-first", "contains-deep-validate", "equality-singleton",
 ]
 
 ///|
@@ -386,10 +387,18 @@ fn make_case(name : String) -> BenchCase raise {
         },
       }
     }
-    "contains-deep-missing" => {
+    "contains-deep-missing"
+    | "contains-deep-first"
+    | "contains-deep-validate" => {
       let size = 1024
-      let items = Array::makei(size, _ => {
-        let mut value = Json::number(0.0)
+      let items = Array::makei(size, i => {
+        let mut value = Json::number(
+          if name == "contains-deep-first" && i == 0 {
+            1.0
+          } else {
+            0.0
+          },
+        )
         for _ in 0..<64 {
           value = Json::array([value])
         }
@@ -402,17 +411,39 @@ fn make_case(name : String) -> BenchCase raise {
       let data = Json::object(
         Map([("items", Json::array(items)), ("needle", needle)]),
       )
-      let query = @jmes.compile("contains(items,needle)")
-      assert_eq(query.search(data), Json::boolean(false))
+      let query = @jmes.compile(
+        if name == "contains-deep-validate" {
+          "length(items)"
+        } else {
+          "contains(items,needle)"
+        },
+      )
+      let expected = if name == "contains-deep-validate" {
+        size
+      } else if name == "contains-deep-first" {
+        1
+      } else {
+        0
+      }
+      assert_eq(
+        query.search(data),
+        if name == "contains-deep-validate" {
+          Json::number(size.to_double())
+        } else {
+          Json::boolean(name == "contains-deep-first")
+        },
+      )
       {
         input_size: size,
         input_unit: "64-level candidate arrays",
         iterations: 4,
-        expected: 0,
+        expected,
         run: () => {
           match query.search(data) {
+            True => 1
             False => 0
-            _ => fail("expected false membership")
+            Number(count, ..) => count.to_int()
+            _ => fail("unexpected deep workload result")
           }
         },
       }
@@ -447,6 +478,30 @@ fn make_case(name : String) -> BenchCase raise {
           match query.search(data) {
             True => 1
             _ => fail("expected true membership")
+          }
+        },
+      }
+    }
+    "equality-singleton" => {
+      let depth = 128
+      let mut left = Json::number(1.0)
+      let mut right = Json::number(1.0)
+      for _ in 0..<depth {
+        left = Json::array([left])
+        right = Json::array([right])
+      }
+      let data = Json::object(Map([("a", left), ("b", right)]))
+      let query = @jmes.compile("a == b")
+      assert_eq(query.search(data), Json::boolean(true))
+      {
+        input_size: depth,
+        input_unit: "single-element array levels",
+        iterations: 1000,
+        expected: 1,
+        run: () => {
+          match query.search(data) {
+            True => 1
+            _ => fail("expected equal singleton arrays")
           }
         },
       }

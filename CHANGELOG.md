@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.27 (Unreleased) - singleton array comparisons
+
+- Compare the only child of a singleton array without storing a continuation
+  cursor, preserving every pair visit and work charge.
+- Add deep sibling, mixed-candidate, precise-budget and input-depth recovery
+  regressions, plus deep validation/first-match and direct equality workloads.
+
 ## 0.1.26 - array membership scratch
 
 Published on 2026-12-06.

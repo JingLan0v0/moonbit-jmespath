@@ -37,6 +37,10 @@ fn json_equal(
         if x.length() != y.length() {
           return false
         }
+        // A single child has no remaining siblings to resume.
+        if x.length() == 1 {
+          continue compare~ x[0], y[0]
+        }
         stack.push(Arrays({ left: x, right: y, index: 0, }))
       }
       (Object(x), Object(y)) => {

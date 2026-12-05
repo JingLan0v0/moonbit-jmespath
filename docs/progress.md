@@ -1,6 +1,14 @@
 # Project status and handoff
 
-## Current state (2026-12-06)
+## Current source (2026-12-06)
+
+Source version 0.1.27 compares singleton-array children without allocating
+a continuation cursor. New regressions preserve sibling comparisons,
+exact work budgets, candidate switching and input-depth rejection/recovery.
+Complete verification and publication are being prepared. The latest
+verified Mooncakes release remains 0.1.26.
+
+## Latest verified release (0.1.26)
 
 Mooncakes **0.1.26** is published from `c6ecf17`, which passed full local and
 [Windows/Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/47544235418)
