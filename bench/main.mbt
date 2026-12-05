@@ -25,6 +25,8 @@ let case_names : Array[String] = [
   "validate-wide-array", "validate-wide-object", "serialize-wide-object", "serialize-large",
   "serialize-number-repr", "compile-batch", "batch-repeated", "batch-distinct", "batch-large",
   "map-flat", "map-nested", "projection-nested", "map-zero-budget", "map-reference-error",
+  "equality-array", "equality-object", "equality-first-mismatch", "equality-last-mismatch",
+  "equality-nested",
 ]
 
 ///|
@@ -206,6 +208,106 @@ fn make_case(name : String) -> BenchCase raise {
         iterations: 4,
         expected: groups,
         run: () => array_count(query.search(data)),
+      }
+    }
+    "equality-array" | "equality-first-mismatch" | "equality-last-mismatch" => {
+      let size = 100000
+      let left = Array::makei(size, i => Json::number((i % 97).to_double()))
+      let right = left.copy()
+      let matches = name == "equality-array"
+      if name == "equality-first-mismatch" {
+        right[0] = Json::number(-1.0)
+      } else if name == "equality-last-mismatch" {
+        right[size - 1] = Json::number(-1.0)
+      }
+      let data = Json::object(
+        Map([("a", Json::array(left)), ("b", Json::array(right))]),
+      )
+      let query = @jmes.compile("a == b")
+      assert_eq(query.search(data), Json::boolean(matches))
+      {
+        input_size: size,
+        input_unit: "elements per compared array",
+        iterations: 4,
+        expected: if matches {
+          1
+        } else {
+          0
+        },
+        run: () => {
+          match query.search(data) {
+            True => 1
+            False => 0
+            _ => fail("expected comparison boolean")
+          }
+        },
+      }
+    }
+    "equality-object" => {
+      let size = 20000
+      let left : Map[String, Json] = Map([])
+      let right : Map[String, Json] = Map([])
+      for i in 0..<size {
+        left["月😀" + i.to_string()] = Json::number(i.to_double())
+      }
+      for i = size - 1; i >= 0; i = i - 1 {
+        right["月😀" + i.to_string()] = Json::number(i.to_double())
+      }
+      let data = Json::object(
+        Map([("a", Json::object(left)), ("b", Json::object(right))]),
+      )
+      let query = @jmes.compile("a == b")
+      assert_eq(query.search(data), Json::boolean(true))
+      {
+        input_size: size,
+        input_unit: "members per compared object",
+        iterations: 4,
+        expected: 1,
+        run: () => {
+          match query.search(data) {
+            True => 1
+            False => 0
+            _ => fail("expected comparison boolean")
+          }
+        },
+      }
+    }
+    "equality-nested" => {
+      let groups = 128
+      let width = 256
+      let left = Json::array(
+        Array::makei(groups, group => {
+          Json::array(
+            Array::makei(width, i => {
+              Json::number((group * width + i).to_double())
+            }),
+          )
+        }),
+      )
+      let right = Json::array(
+        Array::makei(groups, group => {
+          Json::array(
+            Array::makei(width, i => {
+              Json::number((group * width + i).to_double())
+            }),
+          )
+        }),
+      )
+      let query = @jmes.compile("a == b")
+      let data = Json::object(Map([("a", left), ("b", right)]))
+      assert_eq(query.search(data), Json::boolean(true))
+      {
+        input_size: groups * width,
+        input_unit: "elements across 128 compared arrays",
+        iterations: 4,
+        expected: 1,
+        run: () => {
+          match query.search(data) {
+            True => 1
+            False => 0
+            _ => fail("expected comparison boolean")
+          }
+        },
       }
     }
     "sort-large" => {

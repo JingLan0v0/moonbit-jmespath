@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.25 - structural equality cursors
+
+- Reuse one cursor per open container when comparing JSON values.
+  Pair visits, string/key work charges and short-circuit order are preserved.
+- Add wide-array/object, nested-array and first/last mismatch benchmarks,
+  plus exact-budget and shared-reference recovery regressions.
+
 ## Unreleased - map and projection benchmarks
 
 - Add flat/nested map, nested projection, zero-result-budget and early-error

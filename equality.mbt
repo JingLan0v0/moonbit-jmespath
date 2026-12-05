@@ -1,64 +1,68 @@
 ///|
+priv struct EqualityArrayCursor {
+  left : Array[Json]
+  right : Array[Json]
+  mut index : Int32
+}
+
+///|
 priv enum EqualityFrame {
-  Pair(Json, Json)
-  Arrays(Array[Json], Array[Json], Int32)
+  Arrays(EqualityArrayCursor)
   Objects(Iter[(String, Json)], Map[String, Json])
 }
 
 ///|
-// Explicit depth-first traversal charges repeated references to the query's
-// work budget and never puts JSON nesting on the runtime call stack.
+// Keep one cursor per open container. Comparing siblings reuses that cursor;
+// shared references still consume the same per-occurrence work budget.
 fn json_equal(
   left : Json,
   right : Json,
   state : EvalState,
 ) -> Bool raise JmesPathError {
-  let stack : Array[EqualityFrame] = [Pair(left, right)]
-  while !stack.is_empty() {
-    guard stack.pop() is Some(frame) else { break }
-    match frame {
-      Pair(a, b) => {
-        state.tick()
-        match (a, b) {
-          (Null, Null) | (True, True) | (False, False) => ()
-          (Number(x, ..), Number(y, ..)) => if x != y { return false }
-          (String(x), String(y)) => {
-            state.charge(Int32::max(x.length(), y.length()))
-            if x != y {
-              return false
-            }
-          }
-          (Array(x), Array(y)) => {
-            if x.length() != y.length() {
-              return false
-            }
-            stack.push(Arrays(x, y, 0))
-          }
-          (Object(x), Object(y)) => {
-            if x.length() != y.length() {
-              return false
-            }
-            stack.push(Objects(x.iter(), y))
-          }
-          _ => return false
+  let stack : Array[EqualityFrame] = []
+  compare~: for a = left, b = right {
+    state.tick()
+    match (a, b) {
+      (Null, Null) | (True, True) | (False, False) => ()
+      (Number(x, ..), Number(y, ..)) => if x != y { return false }
+      (String(x), String(y)) => {
+        state.charge(Int32::max(x.length(), y.length()))
+        if x != y {
+          return false
         }
       }
-      Arrays(a, b, i) =>
-        if i < a.length() {
-          stack.push(Arrays(a, b, i + 1))
-          stack.push(Pair(a[i], b[i]))
+      (Array(x), Array(y)) => {
+        if x.length() != y.length() {
+          return false
         }
-      Objects(entries, other) =>
-        match entries.next() {
-          None => ()
-          Some((key, value)) => {
+        stack.push(Arrays({ left: x, right: y, index: 0, }))
+      }
+      (Object(x), Object(y)) => {
+        if x.length() != y.length() {
+          return false
+        }
+        stack.push(Objects(x.iter(), y))
+      }
+      _ => return false
+    }
+    while !stack.is_empty() {
+      match stack[stack.length() - 1] {
+        Arrays(cursor) =>
+          if cursor.index < cursor.left.length() {
+            let index = cursor.index
+            cursor.index += 1
+            continue compare~ cursor.left[index], cursor.right[index]
+          }
+        Objects(entries, other) =>
+          if entries.next() is Some((key, value)) {
             state.charge(key.length())
             guard other.get(key) is Some(other_value) else { return false }
-            stack.push(Objects(entries, other))
-            stack.push(Pair(value, other_value))
+            continue compare~ value, other_value
           }
-        }
+      }
+      stack.pop() |> ignore
     }
+    break compare~
   }
   true
 }
