@@ -1,5 +1,40 @@
 # MoonJMES acceptance evidence
 
+## Cumulative batch output budgets (2026-12-05)
+
+Source `7047d955e14895a2782c8a7fbcd3cc4ae7174720` passed full local verification and
+[Windows and Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/47528804647). Both modes
+passed 91 unit tests and 892 pinned official cases. The local run used the
+previously recovered reference cache with all files checked against the
+pinned SHA-256 values.
+
+Three public-API regressions exercise cumulative successful-response limits.
+
+- Escaped CJK/emoji keys and repeated result objects reach exactly
+  8,388,608 estimated UTF-16 units. The second response is tested at that
+  boundary and one unit below and above it.
+- Repeated array data reaches exactly 500,000 expanded response nodes.
+  The same boundary and adjacent values are checked while size remains
+  below its own limit.
+- A full 10,000-item batch combines two successful responses that use the
+  entire success-size budget with 9,998 long unknown-function errors.
+  Every error message is checked for truncation. The combined response
+  passes bounded compact and pretty serialization.
+
+An inserted arity error consumes no successful-response budget. When a
+candidate response exceeds either cumulative limit, a following small
+response succeeds if the remaining budget permits it. At an exhausted
+limit, later successful responses correctly become per-item errors.
+
+The boundary sizes were calculated independently of the production
+measurement function. A wrapped one-key object with the selected escaped
+key and an ASCII string of length N measures N+1028 units. A wrapped array
+of n nulls has n+3 nodes and estimates 53+14n units.
+
+The README test counts and resource contract now describe this coverage.
+No new runtime defect was reproduced. This commit changes tests and
+documentation; the published library remains 0.1.24.
+
 ## Long quoted field names (2026-12-04)
 
 Source `8fe65176b5ca069e5fee511fb202dfcc270a904a` passed

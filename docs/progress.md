@@ -1,6 +1,15 @@
 # Project status and handoff
 
-## Current state (2026-12-04)
+## Current state (2026-12-05)
+
+Public-API regressions now check exact cumulative batch size and node
+limits, shared results, rejection recovery and bounded errors in a
+10,000-item batch. Both modes passed 91 unit tests and 892 official cases
+locally and in Windows/Ubuntu CI for `7047d95`.
+Published library remains 0.1.24.
+[Verification evidence](acceptance.md#cumulative-batch-output-budgets-2026-12-05)
+
+## Earlier status (2026-12-04)
 
 Long quoted field names are checked at expression length and batch compile
 reuse boundaries. Compact and pretty round trips each cover 540 cases,
