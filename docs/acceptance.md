@@ -12,7 +12,7 @@ batch recovery, JSON round trips, examples and PowerShell checks.
 The standard release benchmark passed 27 workloads from that clean source.
 The five new equality workloads also ran successfully in a debug build.
 They cover wide arrays/objects, nested arrays, and first/last mismatches.
-[Paired measurements](performance.md#structural-equality-candidate-for-0125-unreleased)
+[Paired measurements](performance.md#structural-equality-in-0125)
 record the timing improvement alongside increased peak RSS in two workloads.
 
 The implementation reuses one cursor per open container rather than
@@ -23,12 +23,36 @@ charged per occurrence, including when both operands share the same object.
 Tests mutate and restore it, reuse a compiled query after exhaustion, and
 verify that later expensive values are not charged after an earlier mismatch.
 
-**Release status:** 0.1.25 is prepared in source and remains **unpublished**.
-At the participant's request this round synchronizes GitHub only; Mooncakes
-publication and fresh-registry consumer verification are deferred.
-The latest published package remains 0.1.24. README installation instructions
-continue to target that published version. No 0.1.25 publication or organizer
-acceptance is claimed by these results.
+### Registry release (2026-12-06)
+
+[JingLan0v0/jmespath@0.1.25](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.25)
+was published with **200 OK** after a **202 Accepted** preflight. The uploaded
+source is `684d391925e5165edaf35402442e2f73754b9747`, including the preceding
+documentation record. [CI on that exact source](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/47538218689)
+passed on Windows and Ubuntu, including the Windows PowerShell 5.1 check.
+
+The archive contains 94 files, matched against that Git commit before
+extraction. It excludes credentials, Git metadata, hidden caches, build
+output and toolchains. SHA-256:
+`fadf961169712575ae1e695c3e2e2b7b678beb7463dfbf0b71ee212063b795ba`.
+An independent extraction passed strict checks, 98 units, public API and CLI
+examples, JSON round trips, adversarial isolation, equality/composition
+properties and all 892 official cases in both debug and release.
+
+A newly created consumer ran `moon add JingLan0v0/jmespath@0.1.25`, without
+a local dependency override. All 94 files installed from the registry match
+the uploaded archive; its manifest and `version()` both report 0.1.25.
+The consumer passed both build modes for a normal filter, exact and adjacent
+equality/membership budgets, Unicode-key charges, shared-child mutation and
+recovery, the September three-request parser-isolation case, compact/pretty
+serialization, preserved numeric representation and rejection of a forged one.
+Both executions printed:
+`published 0.1.25 query, equality budgets/recovery, parser isolation and serialization OK`.
+
+The package documents are a snapshot from before publication. This GitHub
+follow-up records the observed release and updates installation instructions;
+it does not overwrite the immutable archive. Technical publication does not
+establish organizer acceptance.
 
 ## Map and nested projection benchmarks (2026-12-05)
 

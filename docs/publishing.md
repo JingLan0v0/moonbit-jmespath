@@ -5,6 +5,10 @@ Repository: https://github.com/JingLan0v0/moonbit-jmespath
 
 Use the existing account session; never commit or paste credentials.json.
 
+Latest observed release: **0.1.25**, published on 2026-12-06 with 200 OK.
+Independent extraction and exact-version registry-consumer checks passed in
+both build modes. See [release evidence](acceptance.md#registry-release-2026-12-06).
+
 1. Keep moon.mod and model.mbt version() identical. Published versions cannot be
    overwritten; preserve older releases for comparison.
 2. Use toolchain.json. Format and regenerate interfaces when needed, then run

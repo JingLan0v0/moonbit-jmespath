@@ -61,7 +61,7 @@ total batch cost. Different allocations and garbage collection can affect
 each measurement. Use the regular verification command to check semantics and
 resource boundaries. Performance measurements have no CI time threshold.
 
-## Structural equality candidate for 0.1.25 (unreleased)
+## Structural equality in 0.1.25
 
 The current source reuses one cursor per open array or object during equality
 comparison. It preserves per-value work charges, UTF-16 string/key charges,
@@ -91,9 +91,9 @@ by 628 KiB. This change does not establish a general memory reduction or
 a performance guarantee for other machines or workloads. The small filter
 measurements provide context, with no demonstrated filter improvement.
 
-These measurements describe an unreleased source change. Mooncakes still
-serves 0.1.24. See [verification evidence](acceptance.md#structural-equality-cursors-2026-12-05)
-for the tested source and release status.
+These measurements describe the equality change published in Mooncakes
+0.1.25 on 2026-12-06. See [verification evidence](acceptance.md#structural-equality-cursors-2026-12-05)
+for the tested source, archive and fresh-consumer checks.
 
 ## Batch reuse in 0.1.19
 

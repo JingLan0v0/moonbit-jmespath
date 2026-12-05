@@ -1,6 +1,17 @@
 # Project status and handoff
 
-## Current state (2026-12-05)
+## Current state (2026-12-06)
+
+Mooncakes **0.1.25** is published from `684d391`. Preflight returned
+202 Accepted and formal publication returned 200 OK. The independently
+extracted archive passed both modes, including 98 unit tests and 892
+official cases per mode. A fresh exact-version registry installation
+matched all 94 archive files and passed public API regression checks in
+debug and release. The published change improves structural equality
+traversal while preserving work budgets and short-circuit behavior.
+[Release evidence](acceptance.md#registry-release-2026-12-06)
+
+## Earlier status (2026-12-05)
 
 Equality comparison now reuses cursors for open containers, with unchanged
 work-budget accounting and short-circuit order. Complete local and
@@ -9,11 +20,11 @@ verification passed for `25b6fdf`: 98 units, 892 official cases,
 20,625 equality-property queries and 8,207 composition queries per mode.
 The release benchmark passed 27 workloads; five new cases also passed debug.
 Paired timings and memory tradeoffs are recorded in the
-[performance report](performance.md#structural-equality-candidate-for-0125-unreleased).
+[performance report](performance.md#structural-equality-in-0125).
 
-**0.1.25 is unreleased.** This round synchronizes GitHub only, as requested.
-Published Mooncakes version remains 0.1.24; publication and registry-consumer
-verification are deferred. [Verification evidence](acceptance.md#structural-equality-cursors-2026-12-05)
+This verification round initially synchronized GitHub only. Publication and
+registry-consumer verification subsequently completed on 2026-12-06.
+[Verification evidence](acceptance.md#structural-equality-cursors-2026-12-05)
 
 ### Map and nested projection benchmarks
 

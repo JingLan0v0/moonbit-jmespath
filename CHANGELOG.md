@@ -1,38 +1,40 @@
 # Changelog
 
-## 0.1.25 (Unreleased) - structural equality cursors
+## 0.1.25 - structural equality cursors
+
+Published on 2026-12-06. Includes the accumulated verification additions below.
 
 - Reuse one cursor per open container when comparing JSON values.
   Pair visits, string/key work charges and short-circuit order are preserved.
 - Add wide-array/object, nested-array and first/last mismatch benchmarks,
   plus exact-budget and shared-reference recovery regressions.
 
-## Unreleased - map and projection benchmarks
+### Map and projection benchmarks
 
 - Add flat/nested map, nested projection, zero-result-budget and early-error
   performance workloads with expected output checks.
 - Keep reference diagnostics ahead of result-budget failures in map regressions.
 
-## Unreleased - materialized result limits
+### Materialized result limits
 
 - Check exact cumulative result budgets for duplicate object keys,
   intermediate arrays, filtered projections and shared container literals.
 - Cover zero-result budgets and query/batch recovery after result exhaustion.
 
-## Unreleased - cumulative batch output limits
+### Cumulative batch output limits
 
 - Test exact and one-unit-adjacent size and expanded-node response budgets,
   including escaped Unicode keys and shared result data.
 - Verify a full 10,000-item batch can serialize bounded error replies after
   the successful responses have used their full size budget.
 
-## Unreleased - long quoted field names
+### Long quoted field names
 
 - Exercise quoted field names at the source-character limit, escaped control
   characters, supplementary Unicode and the batch compilation reuse threshold.
 - Refresh the README unit-test count to match current verification.
 
-## Unreleased - wide object verification
+### Wide object verification
 
 - Add benchmarks for validation and serialization of 60,000-member objects
   with Unicode and escaped punctuation in keys.
