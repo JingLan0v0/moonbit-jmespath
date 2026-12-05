@@ -44,7 +44,7 @@ exact/adjacent budgets, shared-reference membership recovery, ordinary
 equality, Unicode keys, the September three-request parser-isolation case
 and bounded serialization, including preserved and forged numeric text.
 
-The consumer's manifest and `version()` report 0.1.26. Package documentation
+The installed dependency's manifest and `version()` report 0.1.26. Package documentation
 is captured before publication; this GitHub follow-up records the observed
 release without changing that immutable archive. Technical verification
 and publication do not establish organizer acceptance.
