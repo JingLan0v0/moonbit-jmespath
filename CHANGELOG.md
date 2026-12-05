@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.26 (Unreleased) - array membership scratch
+
+- Reuse a comparison stack within one array `contains` call. Each candidate
+  starts with an empty logical stack and retains the existing work charges,
+  short-circuit order and error categories.
+- Keep scratch local to the function call; compiled queries and later searches
+  retain no scratch state.
+- Add scalar, empty, early/late match, missing, object and deep membership
+  benchmarks, plus exact-budget and failure-recovery regressions.
+
 ## 0.1.25 - structural equality cursors
 
 Published on 2026-12-06. Includes the accumulated verification additions below.

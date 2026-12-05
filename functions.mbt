@@ -152,9 +152,13 @@ fn function_contains(
         _ => invalid_type("contains")
       }
     Array(items) => {
+      if items.is_empty() {
+        return Json::boolean(false)
+      }
+      let stack : Array[EqualityFrame] = []
       for item in items {
         state.tick()
-        if json_equal(item, search, state) {
+        if json_equal(item, search, state, stack~) {
           return Json::boolean(true)
         }
       }

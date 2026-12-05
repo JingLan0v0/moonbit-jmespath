@@ -1,0 +1,80 @@
+///|
+test "membership candidate changes preserve exact work and discard open cursors" {
+  let cases = [
+    (
+      "{\"a\":[{\"x\":[0],\"y\":9},{\"x\":[1],\"y\":9}],\"b\":{\"x\":[1],\"y\":9}}",
+      15, true,
+    ),
+    (
+      "{\"a\":[{\"x\":0},{\"月😀\":\"ab\"}],\"b\":{\"月😀\":\"ab\"}}", 14,
+      true,
+    ),
+    ("{\"a\":[[0],[0]],\"b\":[1]}", 9, false),
+  ]
+  for (text, required, expected) in cases {
+    let data = @json.parse(text)
+    for budget in [required, required + 1] {
+      let limits = { ..@jmespath.default_limits(), max_steps: budget, }
+      assert_eq(
+        @jmespath.search("contains(a,b)", data, limits~),
+        Json::boolean(expected),
+      )
+    }
+    let limits = { ..@jmespath.default_limits(), max_steps: required - 1, }
+    let code = try {
+      @jmespath.search("contains(a,b)", data, limits~) |> ignore
+      None
+    } catch {
+      @jmespath.JmesPathError(d) => Some(d.code)
+    }
+    assert_eq(code, Some("limit_exceeded"))
+  }
+}
+
+///|
+test "membership shared children remain charged and recover after failure" {
+  let child : Array[Json] = [Json::number(1.0)]
+  let shared = Json::array([Json::array(child), Json::array(child)])
+  let data = Json::object(Map([("a", Json::array([shared])), ("b", shared)]))
+  let limits = { ..@jmespath.default_limits(), max_steps: 9, }
+  let query = @jmespath.compile("contains(a,b)", limits~)
+  assert_eq(query.search(data), Json::boolean(true))
+  child.push(Json::number(2.0))
+  let code = try {
+    query.search(data) |> ignore
+    None
+  } catch {
+    @jmespath.JmesPathError(d) => Some(d.code)
+  }
+  assert_eq(code, Some("limit_exceeded"))
+  child.pop() |> ignore
+  assert_eq(query.search(data), Json::boolean(true))
+}
+
+///|
+test "membership type arity and empty inputs keep error ordering" {
+  let data = @json.parse("{\"a\":[],\"b\":1,\"s\":\"text\"}")
+  let cases = [
+    ("contains(b,b)", 3, "invalid_type"),
+    ("contains(s,b)", 3, "invalid_type"),
+    ("contains(b,b)", 2, "limit_exceeded"),
+    ("contains(s,b)", 2, "limit_exceeded"),
+    ("contains(a)", 2, "invalid_arity"),
+    ("contains(a)", 1, "limit_exceeded"),
+  ]
+  for (source, budget, expected) in cases {
+    let limits = { ..@jmespath.default_limits(), max_steps: budget, }
+    let code = try {
+      @jmespath.search(source, data, limits~) |> ignore
+      None
+    } catch {
+      @jmespath.JmesPathError(d) => Some(d.code)
+    }
+    assert_eq(code, Some(expected))
+  }
+  let limits = { ..@jmespath.default_limits(), max_steps: 3, }
+  assert_eq(
+    @jmespath.search("contains(a,b)", data, limits~),
+    Json::boolean(false),
+  )
+}

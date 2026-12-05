@@ -26,7 +26,8 @@ let case_names : Array[String] = [
   "serialize-number-repr", "compile-batch", "batch-repeated", "batch-distinct", "batch-large",
   "map-flat", "map-nested", "projection-nested", "map-zero-budget", "map-reference-error",
   "equality-array", "equality-object", "equality-first-mismatch", "equality-last-mismatch",
-  "equality-nested",
+  "equality-nested", "contains-scalar-missing", "contains-empty", "contains-array-first",
+  "contains-array-last", "contains-array-missing", "contains-object-last", "contains-deep-missing",
 ]
 
 ///|
@@ -306,6 +307,146 @@ fn make_case(name : String) -> BenchCase raise {
             True => 1
             False => 0
             _ => fail("expected comparison boolean")
+          }
+        },
+      }
+    }
+    "contains-scalar-missing" | "contains-empty" => {
+      let size = if name == "contains-empty" { 0 } else { 100000 }
+      let data = Json::object(
+        Map([
+          (
+            "items",
+            Json::array(Array::makei(size, i => Json::number(i.to_double()))),
+          ),
+          ("needle", Json::number(-1.0)),
+        ]),
+      )
+      let query = @jmes.compile("contains(items,needle)")
+      assert_eq(query.search(data), Json::boolean(false))
+      {
+        input_size: size,
+        input_unit: "candidate scalars",
+        iterations: if size == 0 {
+          1000
+        } else {
+          4
+        },
+        expected: 0,
+        run: () => {
+          match query.search(data) {
+            False => 0
+            _ => fail("expected false membership")
+          }
+        },
+      }
+    }
+    "contains-array-first" | "contains-array-last" | "contains-array-missing" => {
+      let size = 20000
+      let items = Array::makei(size, i => {
+        Json::array(
+          Array::makei(8, j => {
+            Json::number(if j == 7 { i.to_double() } else { j.to_double() })
+          }),
+        )
+      })
+      let index = if name == "contains-array-first" {
+        0
+      } else if name == "contains-array-last" {
+        size - 1
+      } else {
+        size
+      }
+      let needle = Json::array(
+        Array::makei(8, j => {
+          Json::number(if j == 7 { index.to_double() } else { j.to_double() })
+        }),
+      )
+      let data = Json::object(
+        Map([("items", Json::array(items)), ("needle", needle)]),
+      )
+      let query = @jmes.compile("contains(items,needle)")
+      let matches = name != "contains-array-missing"
+      assert_eq(query.search(data), Json::boolean(matches))
+      {
+        input_size: size,
+        input_unit: "eight-number candidate arrays",
+        iterations: 4,
+        expected: if matches {
+          1
+        } else {
+          0
+        },
+        run: () => {
+          match query.search(data) {
+            True => 1
+            False => 0
+            _ => fail("expected membership boolean")
+          }
+        },
+      }
+    }
+    "contains-deep-missing" => {
+      let size = 1024
+      let items = Array::makei(size, _ => {
+        let mut value = Json::number(0.0)
+        for _ in 0..<64 {
+          value = Json::array([value])
+        }
+        value
+      })
+      let mut needle = Json::number(1.0)
+      for _ in 0..<64 {
+        needle = Json::array([needle])
+      }
+      let data = Json::object(
+        Map([("items", Json::array(items)), ("needle", needle)]),
+      )
+      let query = @jmes.compile("contains(items,needle)")
+      assert_eq(query.search(data), Json::boolean(false))
+      {
+        input_size: size,
+        input_unit: "64-level candidate arrays",
+        iterations: 4,
+        expected: 0,
+        run: () => {
+          match query.search(data) {
+            False => 0
+            _ => fail("expected false membership")
+          }
+        },
+      }
+    }
+    "contains-object-last" => {
+      let size = 20000
+      let items = Array::makei(size, i => {
+        Json::object(
+          Map([
+            ("月😀", Json::number(0.0)),
+            ("value", Json::number(i.to_double())),
+          ]),
+        )
+      })
+      let needle = Json::object(
+        Map([
+          ("value", Json::number((size - 1).to_double())),
+          ("月😀", Json::number(0.0)),
+        ]),
+      )
+      let data = Json::object(
+        Map([("items", Json::array(items)), ("needle", needle)]),
+      )
+      let query = @jmes.compile("contains(items,needle)")
+      assert_eq(query.search(data), Json::boolean(true))
+      {
+        input_size: size,
+        input_unit: "two-member candidate objects",
+        iterations: 4,
+        expected: 1,
+        run: () => {
+          match query.search(data) {
+            True => 1
+            _ => fail("expected true membership")
           }
         },
       }

@@ -27,6 +27,7 @@ Save a copy of the report before running another version in the same mode.
 | Map budget and reference errors | 60,000 numeric elements | Check the first result under a zero-result budget or an invalid length reference |
 | Structural equality | 100,000-element arrays, 20,000-member objects in reverse insertion order, or 128 arrays of 256 numbers | Compare with a compiled expression, including input validation |
 | First/last array mismatch | The same 100,000-element arrays with one changed value | Compare with a compiled expression and verify false |
+| Array membership | 100,000 scalars; 20,000 eight-number arrays or two-member objects; 1,024 arrays nested 64 levels; or an empty array | Search with compiled `contains`, including input validation; check early/late matches and missing values |
 | Large sort | 8,192 integers in a fixed permutation | Sort with a compiled expression |
 | Long string | 524,288 UTF-16 units containing ASCII, CJK and emoji | Search with compiled `length(@)` |
 | Wide object validation | 60,000 null members with CJK, emoji and escaped punctuation in keys | Validate input and search with compiled `length(@)` |

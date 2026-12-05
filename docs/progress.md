@@ -1,6 +1,14 @@
 # Project status and handoff
 
-## Current state (2026-12-06)
+## Current source (2026-12-06)
+
+Source version 0.1.26 reuses equality scratch within a single array membership
+scan. New tests cover candidate changes with open array/object cursors, exact
+and adjacent budgets, shared-reference recovery, and early error ordering.
+Full verification and publication are being prepared; the latest verified
+Mooncakes release remains 0.1.25.
+
+## Latest verified release (2026-12-06)
 
 Mooncakes **0.1.25** is published from `684d391`. Preflight returned
 202 Accepted and formal publication returned 200 OK. The independently

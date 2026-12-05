@@ -18,8 +18,10 @@ fn json_equal(
   left : Json,
   right : Json,
   state : EvalState,
+  // A caller may reuse scratch within one operation; defaults are fresh per call.
+  stack~ : Array[EqualityFrame] = [],
 ) -> Bool raise JmesPathError {
-  let stack : Array[EqualityFrame] = []
+  stack.clear()
   compare~: for a = left, b = right {
     state.tick()
     match (a, b) {
