@@ -1,5 +1,54 @@
 # MoonJMES acceptance evidence
 
+## Single-member object comparisons (0.1.28)
+
+Source `049ecc8962128d9ca073153804c16872c01f0ba0` passed complete local
+verification and [Windows/Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/47549235482),
+including Windows PowerShell 5.1. Debug and release each passed 108 unit
+tests, 892 pinned official cases, 20,625 equality-property queries and
+8,207 composition queries. Timed parser/evaluator isolation, batch recovery,
+examples and JSON round trips remain in the full verification.
+
+The standard release benchmark passed 42 workloads on the clean source.
+All five new single-member/deep-object workloads also passed debug builds,
+including sample, case and checksum validation.
+[Initial and repeated paired measurements](performance.md#single-member-object-comparisons-in-0128)
+record improvements alongside first-match and small-query costs.
+
+The comparator preserves left-key work charges before lookup, per-pair
+charges and ancestor traversal. Four public-API regression units cover:
+
+- empty, ASCII and CJK/emoji keys across depths 0, 1, 64 and 254, with exact
+  and adjacent budgets for equality and later array/object siblings;
+- absent keys charged from the left, including empty keys, 10,000-unit keys,
+  `__proto__` and `constructor`;
+- shared 64-level objects appearing twice at 262 steps, mutation, budget
+  exhaustion and successful compiled-query reuse after restoration;
+- Unicode-key chains at 255 levels and 1,024 steps, input rejection at the
+  next depth, and recovery without bypassing the shape guard.
+
+### Registry release 0.1.28 (2026-12-06)
+
+[JingLan0v0/jmespath@0.1.28](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.28)
+returned **200 OK** after a **202 Accepted** preflight. Its 97-file archive
+matches the source above and excludes credentials, Git metadata, toolchains,
+hidden caches and build output. SHA-256:
+`ceb4c995f0ab44e1890fb700437cf590e8de00fec6b674cf867c9a1e02042d64`.
+
+An independent extraction passed strict checks, 108 units, public API and
+CLI examples, JSON round trips, adversarial cases, equality/composition
+properties and all 892 official cases in each build mode. A new consumer ran
+`moon add JingLan0v0/jmespath@0.1.28` without a local override. All 97 installed
+files are byte-identical to the uploaded archive. The installed dependency's
+manifest and `version()` report 0.1.28.
+
+Both consumer modes passed the four new object regression groups, previous
+singleton-array and membership checks, the September three-request parser
+isolation case and bounded serialization, including preserved and forged
+numeric text. Package documents are a pre-publication snapshot; this GitHub
+follow-up records the observed release without overwriting that archive.
+Technical verification and publication do not establish organizer acceptance.
+
 ## Singleton array comparisons (0.1.27)
 
 Source `8193b671a8cae06f47dd3733391e3d7287c99fe8` passed complete local

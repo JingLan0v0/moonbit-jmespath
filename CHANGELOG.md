@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.1.28 (Unreleased) - single-member object comparisons
+## 0.1.28 - single-member object comparisons
+
+Published on 2026-12-06.
 
 - Compare a single object member without storing a continuation cursor.
   Preserve left-key UTF-16 charges before lookup and existing ancestor traversal.

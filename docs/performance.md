@@ -64,6 +64,56 @@ total batch cost. Different allocations and garbage collection can affect
 each measurement. Use the regular verification command to check semantics and
 resource boundaries. Performance measurements have no CI time threshold.
 
+## Single-member object comparisons in 0.1.28
+
+For a one-member object, equality takes the left member, charges its key's
+UTF-16 length, looks it up in the right object, and continues with the
+values. It keeps existing ancestors and avoids storing a continuation for
+that member. Member retrieval still uses the core iterator.
+
+The comparison uses runtime code from `49cce97` and `049ecc8` with the same
+new harness. Nine pairs of fresh release processes alternated which build
+ran first on Windows x64, Node.js 24.14.0 and MoonBit 0.10.20+65efd5b93.
+Each process used a 256 MiB old-space limit, three warm-ups and nine measured
+samples. Values are medians of process medians and peaks. The final standard
+harness is byte-identical to the measured candidate.
+
+| Initial workload | Before (ms) | Tail descent (ms) | Before peak RSS (KiB) | After peak RSS (KiB) |
+| --- | ---: | ---: | ---: | ---: |
+| Equality of two 128-level single-member objects | 0.0176908 | 0.0152526 | 60,720 | 60,596 |
+| 512 objects nested 64 levels, missing member | 4.282500 | 3.860075 | 85,892 | 85,720 |
+| Same shape, first member matches | 2.247775 | 2.390650 | 87,236 | 86,264 |
+| Same missing-member input, `length(items)` control | 2.243675 | 2.169825 | 85,560 | 85,584 |
+| 20,000 one-member objects, requested key absent | 1.832900 | 1.595925 | 68,984 | 68,924 |
+| Existing two-member objects, last member matches | 3.213600 | 3.249050 | 71,880 | 71,904 |
+| Existing 20,000-member object equality | 4.050850 | 4.005100 | 69,604 | 69,508 |
+| Existing deep-array missing-member scan | 5.487700 | 5.473450 | 69,668 | 69,680 |
+| Existing singleton-array equality | 0.0072509 | 0.0069535 | 52,652 | 51,856 |
+| Existing three-record filter | 0.0018239 | 0.0019211 | 51,696 | 51,844 |
+
+The first-match processes varied substantially, so five workloads were
+repeated for a further nine alternating pairs with the same artifacts and
+settings. Both measurement sets are retained.
+
+| Targeted repeat | Before (ms) | Tail descent (ms) |
+| --- | ---: | ---: |
+| Single-member object equality | 0.0177941 | 0.0149212 |
+| Deep-object missing-member scan | 4.155575 | 3.787000 |
+| Deep-object first match | 2.315475 | 2.339600 |
+| Input-validation/query control | 2.258375 | 2.107175 |
+| Three-record filter | 0.0018109 | 0.0018512 |
+
+Object equality took about 14–16% less time and deep missing-member scans
+about 9–10% less across these sets. The absent-key scan improved about 13%
+in the initial set. First-match medians were about 1–6% higher, and the tiny
+filter about 2–5% higher. These tradeoffs are part of the retained result.
+The validation control includes ordinary query/output checks and does not
+isolate pure validation CPU time. Initial peak RSS differences ranged from
+-972 to +148 KiB and include setup/warm-up. These host-specific results
+establish no general memory or speed guarantee.
+[Release verification](acceptance.md#single-member-object-comparisons-0128)
+records the source, checks and registry installation.
+
 ## Singleton array comparisons in 0.1.27
 
 When both arrays have one element, equality continues directly with their

@@ -1,14 +1,22 @@
 # Project status and handoff
 
-## Current source (2026-12-06)
+## Current state (2026-12-06)
 
-Source version 0.1.28 compares a single object member without storing its
-continuation. Left-key charges, missing-key behavior and existing ancestors
-are preserved. New tests cover exact budgets, special/long keys, shared
-references, input depth and recovery. Full verification and publication
-are being prepared; the latest verified Mooncakes release remains 0.1.27.
+Mooncakes **0.1.28** is published from `049ecc8`, which passed complete local
+and [Windows/Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/47549235482)
+verification. Each mode passed 108 units and 892 official cases.
+The standard release benchmark passed 42 workloads and all five new object
+workloads passed debug. A single object member is compared directly while
+preserving left-key charges, missing-key results and ancestor traversal.
 
-## Latest verified release (0.1.27)
+Preflight returned 202 Accepted and formal publication returned 200 OK.
+Independent extraction and a fresh registry consumer passed both modes;
+all 97 installed files match the upload byte for byte.
+[Release evidence](acceptance.md#single-member-object-comparisons-0128) and
+[initial/repeated measurements](performance.md#single-member-object-comparisons-in-0128)
+record the source and observed performance tradeoffs.
+
+## Earlier release (0.1.27)
 
 Mooncakes **0.1.27** is published from `8193b67`, which passed complete local
 and [Windows/Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/47546641223)
