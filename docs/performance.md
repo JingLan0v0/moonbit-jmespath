@@ -61,6 +61,40 @@ total batch cost. Different allocations and garbage collection can affect
 each measurement. Use the regular verification command to check semantics and
 resource boundaries. Performance measurements have no CI time threshold.
 
+## Structural equality candidate for 0.1.25 (unreleased)
+
+The current source reuses one cursor per open array or object during equality
+comparison. It preserves per-value work charges, UTF-16 string/key charges,
+shared-reference occurrence counting and depth-first short-circuit order.
+
+Measurements compare the runtime equality code from `26fb594` with
+`25b6fdf`, using the same new benchmark harness for both builds. On Windows
+x64, Node.js 24.14.0 and MoonBit 0.10.20+65efd5b93, each workload ran in nine
+pairs of fresh release processes, alternating which build ran first. Each
+process used a 256 MiB old-space limit and reported nine samples after three
+warm-ups. Values below are medians of the nine process medians and peaks.
+
+| Workload | Before (ms) | Cursor (ms) | Before peak RSS (KiB) | Cursor peak RSS (KiB) |
+| --- | ---: | ---: | ---: | ---: |
+| Equal 100,000-element arrays | 4.510 | 3.114 | 66,132 | 65,292 |
+| Equal 20,000-member objects | 5.190 | 4.173 | 68,264 | 68,892 |
+| Equal 128-by-256 nested arrays | 1.443 | 0.998 | 55,444 | 57,960 |
+| Array mismatch at first element | 2.215 | 2.206 | 65,100 | 64,944 |
+| Array mismatch at last element | 4.410 | 3.078 | 66,500 | 65,468 |
+| Existing three-record filter | 0.001871 | 0.001914 | 51,216 | 51,232 |
+
+The listed successful comparisons and late mismatch took about 20–31% less
+time. First-element mismatch was similar. Input validation remains inside
+each timed search, even when equality short-circuits. Peak RSS covers the
+whole process: the nested case increased by 2,516 KiB and the object case
+by 628 KiB. This change does not establish a general memory reduction or
+a performance guarantee for other machines or workloads. The small filter
+measurements provide context, with no demonstrated filter improvement.
+
+These measurements describe an unreleased source change. Mooncakes still
+serves 0.1.24. See [verification evidence](acceptance.md#structural-equality-cursors-2026-12-05)
+for the tested source and release status.
+
 ## Batch reuse in 0.1.19
 
 The single-entry reuse slot improved repeated requests on a Windows x64 host

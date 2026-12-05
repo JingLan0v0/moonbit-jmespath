@@ -2,6 +2,21 @@
 
 ## Current state (2026-12-05)
 
+Equality comparison now reuses cursors for open containers, with unchanged
+work-budget accounting and short-circuit order. Complete local and
+[Windows/Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/47537704846)
+verification passed for `25b6fdf`: 98 units, 892 official cases,
+20,625 equality-property queries and 8,207 composition queries per mode.
+The release benchmark passed 27 workloads; five new cases also passed debug.
+Paired timings and memory tradeoffs are recorded in the
+[performance report](performance.md#structural-equality-candidate-for-0125-unreleased).
+
+**0.1.25 is unreleased.** This round synchronizes GitHub only, as requested.
+Published Mooncakes version remains 0.1.24; publication and registry-consumer
+verification are deferred. [Verification evidence](acceptance.md#structural-equality-cursors-2026-12-05)
+
+### Map and nested projection benchmarks
+
 Five additional workloads cover flat/nested map, nested projection and
 early failures. The standard performance command passed 22 cases.
 Reference-error ordering now has a public-API regression at low result

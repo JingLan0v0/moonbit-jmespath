@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.25 - structural equality cursors
+## 0.1.25 (Unreleased) - structural equality cursors
 
 - Reuse one cursor per open container when comparing JSON values.
   Pair visits, string/key work charges and short-circuit order are preserved.

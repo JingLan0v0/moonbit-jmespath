@@ -1,5 +1,35 @@
 # MoonJMES acceptance evidence
 
+## Structural equality cursors (2026-12-05)
+
+Source `25b6fdf19faa10d77034798658e70d2ed177b9e2` passed complete local
+verification and [Windows and Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/47537704846).
+Debug and release each passed 98 unit tests, 892 pinned official cases,
+20,625 equality-property queries and 8,207 composition queries. The complete
+verification also retained the timed parser/evaluator isolation regressions,
+batch recovery, JSON round trips, examples and PowerShell checks.
+
+The standard release benchmark passed 27 workloads from that clean source.
+The five new equality workloads also ran successfully in a debug build.
+They cover wide arrays/objects, nested arrays, and first/last mismatches.
+[Paired measurements](performance.md#structural-equality-candidate-for-0125-unreleased)
+record the timing improvement alongside increased peak RSS in two workloads.
+
+The implementation reuses one cursor per open container rather than
+allocating a frame for each array element. New public-API regressions assert
+exact work budgets and adjacent limits for equality, inequality, membership,
+Unicode keys and short-circuit failures. A shared child is revisited and
+charged per occurrence, including when both operands share the same object.
+Tests mutate and restore it, reuse a compiled query after exhaustion, and
+verify that later expensive values are not charged after an earlier mismatch.
+
+**Release status:** 0.1.25 is prepared in source and remains **unpublished**.
+At the participant's request this round synchronizes GitHub only; Mooncakes
+publication and fresh-registry consumer verification are deferred.
+The latest published package remains 0.1.24. README installation instructions
+continue to target that published version. No 0.1.25 publication or organizer
+acceptance is claimed by these results.
+
 ## Map and nested projection benchmarks (2026-12-05)
 
 Source `5185e8c4d3a7feaaf2d5dd8a0619d5a61d706337` passed full local verification and
