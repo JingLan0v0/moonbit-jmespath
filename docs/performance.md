@@ -22,6 +22,9 @@ Save a copy of the report before running another version in the same mode.
 | --- | --- | --- |
 | Compile small and large | 26 and 15,401 ASCII characters | Compile an expression and read its source |
 | Compiled filter | Three records | Search with a compiled expression, including JSON checks |
+| Flat map | 60,000 numeric elements | Map the current value with a compiled expression |
+| Nested map and projection | 128 arrays of 256 records, with every fourth field missing | Search with a compiled nested expression; map preserves missing values as null and projection omits them |
+| Map budget and reference errors | 60,000 numeric elements | Check the first result under a zero-result budget or an invalid length reference |
 | Large sort | 8,192 integers in a fixed permutation | Sort with a compiled expression |
 | Long string | 524,288 UTF-16 units containing ASCII, CJK and emoji | Search with compiled `length(@)` |
 | Wide object validation | 60,000 null members with CJK, emoji and escaped punctuation in keys | Validate input and search with compiled `length(@)` |

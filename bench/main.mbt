@@ -24,6 +24,7 @@ let case_names : Array[String] = [
   "compile-small", "compile-large", "compiled-filter", "sort-large", "long-string",
   "validate-wide-array", "validate-wide-object", "serialize-wide-object", "serialize-large",
   "serialize-number-repr", "compile-batch", "batch-repeated", "batch-distinct", "batch-large",
+  "map-flat", "map-nested", "projection-nested", "map-zero-budget", "map-reference-error",
 ]
 
 ///|
@@ -106,6 +107,104 @@ fn make_case(name : String) -> BenchCase raise {
         input_unit: "records",
         iterations: 1000,
         expected: 2,
+        run: () => array_count(query.search(data)),
+      }
+    }
+    "map-zero-budget" | "map-reference-error" => {
+      let data = Json::array(Array::make(60000, Json::number(1.0)))
+      let source = if name == "map-zero-budget" {
+        "map(&@,@)"
+      } else {
+        "map(&length(@),@)"
+      }
+      let limits = if name == "map-zero-budget" {
+        { ..@jmes.default_limits(), max_results: 0, }
+      } else {
+        @jmes.default_limits()
+      }
+      let expected_code = if name == "map-zero-budget" {
+        "limit_exceeded"
+      } else {
+        "invalid_type"
+      }
+      let query = @jmes.compile(source, limits~)
+      {
+        input_size: 60000,
+        input_unit: "array elements rejected at the first result",
+        iterations: 16,
+        expected: 1,
+        run: () => {
+          let code = try {
+            query.search(data) |> ignore
+            ""
+          } catch {
+            @jmes.JmesPathError(d) => d.code
+          }
+          assert_eq(code, expected_code)
+          1
+        },
+      }
+    }
+    "map-flat" => {
+      let size = 60000
+      let data = Json::array(
+        Array::makei(size, i => Json::number(i.to_double())),
+      )
+      let query = @jmes.compile("map(&@,@)")
+      assert_eq(query.search(data), data)
+      {
+        input_size: size,
+        input_unit: "array elements",
+        iterations: 4,
+        expected: size,
+        run: () => array_count(query.search(data)),
+      }
+    }
+    "map-nested" | "projection-nested" => {
+      let groups = 128
+      let width = 256
+      let data = Json::array(
+        Array::makei(groups, group => {
+          Json::array(
+            Array::makei(width, index => {
+              if index % 4 == 0 {
+                Json::object(Map([]))
+              } else {
+                Json::object(
+                  Map([
+                    ("value", Json::number((group * width + index).to_double())),
+                  ]),
+                )
+              }
+            }),
+          )
+        }),
+      )
+      let expected = Json::array(
+        Array::makei(groups, group => {
+          let values : Array[Json] = []
+          for index in 0..<width {
+            if index % 4 != 0 {
+              values.push(Json::number((group * width + index).to_double()))
+            } else if name == "map-nested" {
+              values.push(Json::null())
+            }
+          }
+          Json::array(values)
+        }),
+      )
+      let source = if name == "map-nested" {
+        "map(&map(&value,@),@)"
+      } else {
+        "[*][*].value"
+      }
+      let query = @jmes.compile(source)
+      assert_eq(query.search(data), expected)
+      {
+        input_size: groups * width,
+        input_unit: "records across 128 arrays",
+        iterations: 4,
+        expected: groups,
         run: () => array_count(query.search(data)),
       }
     }

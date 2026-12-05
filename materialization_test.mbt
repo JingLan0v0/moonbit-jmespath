@@ -113,3 +113,27 @@ test "result budget errors preserve literal isolation across query and batch reu
     @json.parse("[[0,1],[0,1]]"),
   )
 }
+
+///|
+test "map preserves reference errors before result-budget exhaustion" {
+  let data = @json.parse("[1,2]")
+  for budget in [0, 1] {
+    let limits = { ..@jmespath.default_limits(), max_results: budget, }
+    for
+      (source, expected_code) in [
+        ("map(&length(@),@)", "invalid_type"),
+        ("map(&length(),@)", "invalid_arity"),
+        ("map(&missing_function(),@)", "unknown_function"),
+      ] {
+      let query = @jmespath.compile(source, limits~)
+      let diagnostic = try {
+        query.search(data) |> ignore
+        None
+      } catch {
+        @jmespath.JmesPathError(d) => Some((d.code, d.offset))
+      }
+      assert_eq(diagnostic, Some((expected_code, 5)))
+      assert_eq(query.search(@json.parse("[]")), @json.parse("[]"))
+    }
+  }
+}

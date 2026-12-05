@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - map and projection benchmarks
+
+- Add flat/nested map, nested projection, zero-result-budget and early-error
+  performance workloads with expected output checks.
+- Keep reference diagnostics ahead of result-budget failures in map regressions.
+
 ## Unreleased - materialized result limits
 
 - Check exact cumulative result budgets for duplicate object keys,
