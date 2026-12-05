@@ -38,6 +38,11 @@ error before printing the batch.
 
 Each request starts with fresh evaluation state. A rejected large response
 does not consume the success budget, allowing later smaller responses to fit.
+Identical shared results are charged again for each successful response,
+including their wrapper, escaped keys and pretty-format estimate. At the
+inclusive cumulative limit the current response succeeds; a rejected response
+leaves both success counters available for later smaller results. Bounded error
+replies use the reserved space outside the success budget.
 If no success budget remains, later requests may also get `limit_exceeded`.
 Logical work is not a CPU instruction counter: other core string routines and
 shape preflight have bounded inputs but are not charged per machine instruction.

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - cumulative batch output limits
+
+- Test exact and one-unit-adjacent size and expanded-node response budgets,
+  including escaped Unicode keys and shared result data.
+- Verify a full 10,000-item batch can serialize bounded error replies after
+  the successful responses have used their full size budget.
+
 ## Unreleased - long quoted field names
 
 - Exercise quoted field names at the source-character limit, escaped control

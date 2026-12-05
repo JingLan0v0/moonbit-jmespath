@@ -88,7 +88,7 @@ node examples/demo.mjs
 node scripts/verify.mjs
 ```
 
-Windows 和 Ubuntu CI 使用同一命令。调试版和发布版分别运行 88 项单测、
+Windows 和 Ubuntu CI 使用同一命令。调试版和发布版分别运行 91 项单测、
 892 条固定版本的 JMESPath 官方用例、演示及资源边界回归。Windows 还检查
 PowerShell。验证结果写入 `_build/verification-summary.json`。
 [验收设置](CONTRIBUTING.md#verification) · [GitHub Actions](https://github.com/JingLan0v0/moonbit-jmespath/actions/workflows/ci.yml)
