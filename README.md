@@ -95,7 +95,7 @@ evaluation state. [Diagnostics and ownership](docs/usage.md)
 node scripts/verify.mjs
 ```
 
-Windows and Ubuntu CI use this command. Debug and release each run 91 unit
+Windows and Ubuntu CI use this command. Debug and release each run 94 unit
 tests, 892 pinned official JMESPath cases, the demos and resource-limit
 regressions. Windows also checks PowerShell. The command writes
 `_build/verification-summary.json`. [Verification setup](CONTRIBUTING.md#verification) · [GitHub Actions](https://github.com/JingLan0v0/moonbit-jmespath/actions/workflows/ci.yml)

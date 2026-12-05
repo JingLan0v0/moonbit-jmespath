@@ -9,7 +9,7 @@ The library targets MoonBit's JS backend. Resource errors are reported as
 | Parser recursion and AST depth | 256 maximum | Checked while parsing and constructing nodes; configurable downward |
 | Active evaluator calls | 128 hard cap | Separate from AST depth because function evaluation uses multiple host frames |
 | Logical evaluation work | 1,000,000 by default | AST visits, equality visits/string comparisons, reductions, array membership, join and merge iterations, and one step per JSON node on the first copy of each container literal per search |
-| Materialized result elements | 100,000 by default | Cumulative array elements and unique object keys; referenced subtrees also have output guards |
+| Materialized result elements | 100,000 by default | Query-operator/function array elements and unique object keys, including intermediate results; JSON shape guards also apply |
 | In-memory JSON input/result | Depth 256, root at 0; 1,000,000 expanded nodes | Iterative traversal; shared references count per occurrence |
 | Output estimate | 16,777,216 UTF-16 units | Conservative estimate includes escaping and pretty indentation; checked before serialization |
 | join intermediate string | 16,777,216 UTF-16 units | Length checked before allocation; final escaping may cause a stricter rejection |
@@ -35,6 +35,17 @@ text** cannot be split reliably and fails at the CLI transport boundary. In a
 valid parsed batch, requests are checked independently. The outer response
 array and `{ok,result}` count toward depth: a too-deep result becomes an item
 error before printing the batch.
+
+The result-element budget accumulates entries constructed by query operators
+and functions, including intermediate collections. For example,
+`[::2] | length(@)` on four array items consumes four entries: two in
+the slice and two in its projection. Overwriting a key in the same object
+keeps one key entry, while collections evaluated for each value add their
+own entries. A projection omitting every null result can succeed with a zero
+result budget. Returning an existing input collection also succeeds without
+constructing entries. Container literal copies charge their visited nodes to
+the work budget; input, literal and result shape checks limit expanded JSON
+regardless of result-element counting.
 
 Each request starts with fresh evaluation state. A rejected large response
 does not consume the success budget, allowing later smaller responses to fit.

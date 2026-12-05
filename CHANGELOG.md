@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - materialized result limits
+
+- Check exact cumulative result budgets for duplicate object keys,
+  intermediate arrays, filtered projections and shared container literals.
+- Cover zero-result budgets and query/batch recovery after result exhaustion.
+
 ## Unreleased - cumulative batch output limits
 
 - Test exact and one-unit-adjacent size and expanded-node response budgets,

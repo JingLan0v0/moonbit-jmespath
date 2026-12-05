@@ -1,0 +1,115 @@
+///|
+test "materialized result budgets include intermediates and unique object fields" {
+  // Each required budget counts containers actually built during evaluation,
+  // including intermediate arrays subsequently reduced or overwritten.
+  let cases = [
+    ("{a:first,a:second}", "{\"first\":1,\"second\":2}", 1, "{\"a\":2}"),
+    ("{a:[first],a:[second]}", "{\"first\":1,\"second\":2}", 3, "{\"a\":[2]}"),
+    (
+      "merge(left,right)", "{\"left\":{\"a\":1},\"right\":{\"a\":2,\"b\":3}}", 2,
+      "{\"a\":2,\"b\":3}",
+    ),
+    (
+      "merge({a:first},{a:second})", "{\"first\":1,\"second\":2}", 3, "{\"a\":2}",
+    ),
+    ("map(&missing,@)", "[{},{}]", 2, "[null,null]"),
+    ("[?keep].missing", "[{\"keep\":true},{\"keep\":true}]", 2, "[]"),
+    ("[*].{a:@}", "[1,2]", 4, "[{\"a\":1},{\"a\":2}]"),
+    ("`[1,2]` | [@,@]", "null", 2, "[[1,2],[1,2]]"),
+    ("map(&`[1,2]`,@)", "[0,0,0]", 3, "[[1,2],[1,2],[1,2]]"),
+    ("map(&[@],@)", "[0,0,0]", 6, "[[0],[0],[0]]"),
+    ("reverse(@)[0]", "[1,2,3]", 3, "3"),
+    ("[::2] | length(@)", "[1,2,3,4]", 4, "2"),
+    (
+      "[?keep]", "[{\"keep\":true},{\"keep\":true}]", 4, "[{\"keep\":true},{\"keep\":true}]",
+    ),
+    ("[]", "[[1],[2]]", 4, "[1,2]"),
+    ("*", "{\"a\":1,\"b\":2}", 4, "[1,2]"),
+  ]
+  for (source, input, required, expected) in cases {
+    let data = @json.parse(input)
+    let result = @json.parse(expected)
+    for budget in [required, required + 1] {
+      let limits = { ..@jmespath.default_limits(), max_results: budget, }
+      let query = @jmespath.compile(source, limits~)
+      assert_eq(query.search(data), result)
+    }
+    let limits = { ..@jmespath.default_limits(), max_results: required - 1, }
+    let query = @jmespath.compile(source, limits~)
+    let error = try {
+      query.search(data) |> ignore
+      None
+    } catch {
+      @jmespath.JmesPathError(d) => Some((d.code, d.message))
+    }
+    assert_eq(error, Some(("limit_exceeded", "evaluation exceeds max_results")))
+  }
+}
+
+///|
+test "zero result budget permits references literals and empty projections" {
+  let limits = { ..@jmespath.default_limits(), max_results: 0, }
+  for
+    (source, input, expected) in [
+      ("[*].missing", "[{},{}]", "[]"),
+      ("[?missing]", "[{},{}]", "[]"),
+      ("map(&[@],@)", "[]", "[]"),
+      ("to_array(@)", "[1,2]", "[1,2]"),
+      ("`[1,2]`", "null", "[1,2]"),
+      ("{a:missing}", "null", "null"),
+      ("[@,@]", "null", "null"),
+      ("missing || `[1,2]`", "{}", "[1,2]"),
+    ] {
+    assert_eq(
+      @jmespath.search_json(source, input, limits~),
+      @json.parse(expected),
+    )
+  }
+}
+
+///|
+test "result budget errors preserve literal isolation across query and batch reuse" {
+  let source = "map(&`[0,1]`,@)"
+  let limits = { ..@jmespath.default_limits(), max_results: 2, }
+  let query = @jmespath.compile(source, limits~)
+  let too_many = @json.parse("[0,0,0]")
+  let one = @json.parse("[0]")
+  let error = try {
+    query.search(too_many) |> ignore
+    None
+  } catch {
+    @jmespath.JmesPathError(d) => Some((d.code, d.message))
+  }
+  assert_eq(error, Some(("limit_exceeded", "evaluation exceeds max_results")))
+  guard query.search(one) is Array(results) && results[0] is Array(literal) else {
+    fail("expected copied container literal")
+  }
+  literal.push(Json::number(9.0))
+  assert_eq(query.search(one), @json.parse("[[0,1]]"))
+  let requests = Json::array(
+    [too_many, one, @json.parse("[0,0]")].map(data => {
+      Json::object(Map([("expression", Json::string(source)), ("data", data)]))
+    }),
+  )
+  guard @jmespath.search_batch(requests, limits~) is Array(replies) else {
+    fail("expected batch responses")
+  }
+  assert_eq(
+    @jmespath.search("error.code", replies[0]),
+    Json::string("limit_exceeded"),
+  )
+  assert_eq(@jmespath.search("result", replies[1]), @json.parse("[[0,1]]"))
+  assert_eq(
+    @jmespath.search("result", replies[2]),
+    @json.parse("[[0,1],[0,1]]"),
+  )
+  guard @jmespath.search("result", replies[1]) is Array(first) &&
+    first[0] is Array(first_literal) else {
+    fail("expected first successful literal")
+  }
+  first_literal.push(Json::number(7.0))
+  assert_eq(
+    @jmespath.search("result", replies[2]),
+    @json.parse("[[0,1],[0,1]]"),
+  )
+}
