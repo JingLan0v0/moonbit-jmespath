@@ -2,6 +2,17 @@
 
 ## Current state (2026-12-05)
 
+Five additional workloads cover flat/nested map, nested projection and
+early failures. The standard performance command passed 22 cases.
+Reference-error ordering now has a public-API regression at low result
+budgets. Local full verification and both CI platforms passed for
+`5185e8c`, with 95 units and 892 official cases per build mode.
+The measured capacity candidate was discarded after reviewing memory and
+failure-path costs. Published library remains 0.1.24.
+[Verification evidence](acceptance.md#map-and-nested-projection-benchmarks-2026-12-05)
+
+### Materialized result limits
+
 Result-element budget regressions cover intermediate collections, duplicate
 keys, shared literals, zero-budget queries and recovery after exhaustion.
 Both build modes passed 94 unit tests and 892 official cases locally and

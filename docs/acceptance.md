@@ -1,5 +1,43 @@
 # MoonJMES acceptance evidence
 
+## Map and nested projection benchmarks (2026-12-05)
+
+Source `5185e8c4d3a7feaaf2d5dd8a0619d5a61d706337` passed full local verification and
+[Windows and Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/47534575215). Both
+build modes passed 95 unit tests and 892 pinned official cases. The normal
+release benchmark command passed all 22 workloads. The five new workloads
+also ran successfully with a debug benchmark build.
+
+The added workloads cover 60,000 flat map elements, 128 arrays of 256
+records for nested map/projection, and 60,000-element inputs rejected by
+a zero-result budget or an invalid first reference. A quarter of nested
+records lack the projected field. Setup checks complete expected output:
+map preserves missing values as null, and projection omits them.
+
+A candidate reserved map output capacity up to the lesser of input length
+and remaining result budget. Nine paired release runs on Windows with Node
+24.14.0 alternated the build order. Each process contributed the median of
+nine samples after three warm-ups, with equal workloads and checksums.
+
+| Workload | Existing implementation ms | Capacity candidate ms |
+| --- | ---: | ---: |
+| Flat map | 2.780 | 2.451 |
+| Nested map | 3.380 | 3.295 |
+| Nested projection | 4.908 | 4.831 |
+| Zero-result-budget map | 0.561 | 0.564 |
+| First-reference type error | 0.668 | 0.753 |
+
+The flat workload's median process peak RSS rose from 70,472 to 77,672 KiB.
+The early-reference-error peak rose from 48,188 to 49,176 KiB. Peak RSS includes
+setup and warm-up. The flat successful case improved, but higher process
+memory and slower early failure led to retaining the existing runtime.
+
+A public-API regression checks reference type, arity and unknown-function
+errors before result exhaustion at budgets zero and one. It verifies the
+inner function offset and successful reuse with empty input after failure.
+The final change contains benchmarks, this regression and documentation.
+No new runtime defect was reproduced; published library remains 0.1.24.
+
 ## Materialized result budgets (2026-12-05)
 
 Source `14878924ee871f2df1b5a404e96bc3ad1cdd2b02` passed full local verification and
