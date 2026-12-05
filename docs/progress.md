@@ -2,6 +2,15 @@
 
 ## Current state (2026-12-05)
 
+Result-element budget regressions cover intermediate collections, duplicate
+keys, shared literals, zero-budget queries and recovery after exhaustion.
+Both build modes passed 94 unit tests and 892 official cases locally and
+in Windows/Ubuntu CI for `1487892`. The resource contract now explains
+these counting rules. Published library remains 0.1.24.
+[Verification evidence](acceptance.md#materialized-result-budgets-2026-12-05)
+
+### Cumulative batch output limits
+
 Public-API regressions now check exact cumulative batch size and node
 limits, shared results, rejection recovery and bounded errors in a
 10,000-item batch. Both modes passed 91 unit tests and 892 official cases

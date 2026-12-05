@@ -1,5 +1,35 @@
 # MoonJMES acceptance evidence
 
+## Materialized result budgets (2026-12-05)
+
+Source `14878924ee871f2df1b5a404e96bc3ad1cdd2b02` passed full local verification and
+[Windows and Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/47530493708).
+Debug and release each passed 94 unit tests and 892 pinned official cases.
+
+Fifteen expression/data pairs check the exact result-element budget, one
+entry below it, and one above it. They include overwritten object fields,
+nested array values, merge, null-preserving map, null-omitting projections,
+shared JSON literals, slices, filtering, flattening and object wildcards.
+Expected budgets were calculated from the constructed collections and
+independently reviewed against the parsed expression semantics.
+
+Eight zero-budget cases cover references, container literals, empty
+projections, null multi-select input and empty maps. A separate public-API
+regression exhausts the result budget, retries the compiled query, mutates
+its returned literal, and verifies isolation across later searches and
+batch reuse. The checks preserve successful batch neighbors after a failure.
+
+The resource contract now specifies that the budget accumulates entries
+built by query operators and functions, including intermediate collections.
+Literal copies charge their JSON nodes to the work budget and are also
+subject to JSON shape checks. For example, a two-entry slice followed by
+its projection consumes four result entries even when a subsequent length
+function returns a scalar. Duplicate keys consume one entry per constructed
+object, and collections built for overwritten values retain their own charges.
+
+No new runtime defect was reproduced. This update adds tests and documents
+the observed contract; the published library remains 0.1.24.
+
 ## Cumulative batch output budgets (2026-12-05)
 
 Source `7047d955e14895a2782c8a7fbcd3cc4ae7174720` passed full local verification and
