@@ -62,6 +62,42 @@ total batch cost. Different allocations and garbage collection can affect
 each measurement. Use the regular verification command to check semantics and
 resource boundaries. Performance measurements have no CI time threshold.
 
+## Array membership in 0.1.26
+
+Array `contains` reuses a logical comparison stack within one function
+invocation. Each candidate starts with an empty logical stack. The comparison
+still creates container cursors/iterators as needed and preserves cumulative
+work charges, Unicode-key/string charges and short-circuit order. Default
+scratch for ordinary equality is fresh per call.
+
+The comparison uses runtime code from `bd8d424` and `c6ecf17` with the same
+new benchmark harness. Nine pairs of fresh release processes alternated
+which build ran first on Windows x64, Node.js 24.14.0 and MoonBit
+0.10.20+65efd5b93. Each process used a 256 MiB old-space limit, three warm-up
+samples and nine measured samples. Values are medians of the nine process
+medians and process peaks. Input validation remains inside the timed search.
+
+| Workload | Before (ms) | Scratch reuse (ms) | Before peak RSS (KiB) | After peak RSS (KiB) |
+| --- | ---: | ---: | ---: | ---: |
+| 100,000 scalars, missing value | 2.05625 | 1.99618 | 66,240 | 66,264 |
+| Empty candidate array | 0.0014323 | 0.0012454 | 50,248 | 50,356 |
+| 20,000 eight-number arrays, first match | 2.47845 | 2.49203 | 88,112 | 88,548 |
+| Same arrays, last match | 4.64210 | 4.25227 | 89,260 | 89,204 |
+| Same arrays, missing value | 4.57832 | 4.29330 | 88,620 | 89,224 |
+| 20,000 two-member objects, last match | 4.01605 | 3.35145 | 71,752 | 71,752 |
+| 1,024 candidate arrays nested 64 levels, missing value | 6.53685 | 6.59163 | 70,228 | 70,456 |
+| Existing three-record filter | 0.0019773 | 0.0018604 | 51,768 | 51,704 |
+| Existing 100,000-element equality | 3.26783 | 3.15087 | 66,108 | 66,132 |
+
+Long array scans took about 6–8% less time and the object scan about 17% less.
+First-match and deep-array medians were about 1% higher. Tiny-query timings
+varied across trials; the longer array/object scans support retaining this
+change. Process peak RSS differences ranged from -64 to +604 KiB, including
+setup and warm-up. This establishes neither a general memory reduction nor
+a speed guarantee for other inputs or machines.
+[Release verification](acceptance.md#array-membership-scratch-0126) records
+the exact source, checks and registry installation.
+
 ## Structural equality in 0.1.25
 
 The current source reuses one cursor per open array or object during equality

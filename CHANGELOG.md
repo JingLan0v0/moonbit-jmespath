@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.1.26 (Unreleased) - array membership scratch
+## 0.1.26 - array membership scratch
+
+Published on 2026-12-06.
 
 - Reuse a comparison stack within one array `contains` call. Each candidate
   starts with an empty logical stack and retains the existing work charges,

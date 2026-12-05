@@ -1,5 +1,54 @@
 # MoonJMES acceptance evidence
 
+## Array membership scratch (0.1.26)
+
+Source `c6ecf176f4a1daa5fd024c62b850433301566c5d` passed complete local
+verification and [Windows/Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/47544235418),
+including Windows PowerShell 5.1. Debug and release each passed 101 unit
+tests, 892 pinned official cases, 20,625 equality-property queries and
+8,207 composition queries. The existing timed parser/evaluator regressions,
+batch isolation, examples and JSON round trips remain in full verification.
+
+The standard release benchmark passed 34 workloads on that clean source.
+All seven new membership workloads also passed a debug build, with case,
+sample and checksum checks. They cover scalars, empty arrays, first/last
+matches, missing values, objects and 64-level nested arrays.
+[Nine-pair timing and memory measurements](performance.md#array-membership-in-0126)
+record the benefit and limits of the change.
+
+Scratch is local to one array-membership call. The comparator clears its
+logical stack before each candidate and keeps the original cumulative work
+budget. Three public-API regression units check:
+
+- leftover object/array cursors at candidate changes, with exact required
+  budgets of 15, 14 and 9 and adjacent limits;
+- shared-child mutation, exhaustion and successful reuse of the same compiled
+  query after restoration;
+- type/arity error ordering and the empty-array result under low budgets.
+
+### Registry release 0.1.26 (2026-12-06)
+
+[JingLan0v0/jmespath@0.1.26](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.26)
+returned **200 OK** after a **202 Accepted** preflight. The 95-file archive
+matches the source above and excludes credentials, Git metadata, toolchains,
+hidden caches and build output. SHA-256:
+`a1a6a3671bf02337fdef00fdf4f3dce6582d197b0f17a79f7d8c5913eea962a4`.
+
+An independent extraction passed strict checks and both modes' 101 units,
+public API examples, CLI integration, JSON round trips, adversarial tests,
+equality/composition properties, scenarios and all 892 official cases.
+A new consumer ran `moon add JingLan0v0/jmespath@0.1.26` without a local
+override. All 95 installed files are byte-identical to the uploaded archive.
+Its public API checks passed debug and release for candidate switching at
+exact/adjacent budgets, shared-reference membership recovery, ordinary
+equality, Unicode keys, the September three-request parser-isolation case
+and bounded serialization, including preserved and forged numeric text.
+
+The consumer's manifest and `version()` report 0.1.26. Package documentation
+is captured before publication; this GitHub follow-up records the observed
+release without changing that immutable archive. Technical verification
+and publication do not establish organizer acceptance.
+
 ## Structural equality cursors (2026-12-05)
 
 Source `25b6fdf19faa10d77034798658e70d2ed177b9e2` passed complete local

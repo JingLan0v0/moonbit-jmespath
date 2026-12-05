@@ -1,14 +1,22 @@
 # Project status and handoff
 
-## Current source (2026-12-06)
+## Current state (2026-12-06)
 
-Source version 0.1.26 reuses equality scratch within a single array membership
-scan. New tests cover candidate changes with open array/object cursors, exact
-and adjacent budgets, shared-reference recovery, and early error ordering.
-Full verification and publication are being prepared; the latest verified
-Mooncakes release remains 0.1.25.
+Mooncakes **0.1.26** is published from `c6ecf17`, which passed full local and
+[Windows/Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/47544235418)
+verification. Both modes passed 101 units and 892 official cases.
+The standard release benchmark passed 34 workloads and the seven new cases
+also passed debug. Array membership reuses comparison scratch within one
+call while preserving budget accounting, short-circuit and error order.
 
-## Latest verified release (2026-12-06)
+Preflight returned 202 Accepted and formal publication returned 200 OK.
+Independent package checks and a fresh registry consumer passed in both
+modes; all 95 installed files match the upload byte for byte.
+[Release evidence](acceptance.md#array-membership-scratch-0126) and
+[paired performance measurements](performance.md#array-membership-in-0126)
+include the exact source and observed tradeoffs.
+
+## Earlier release (0.1.25)
 
 Mooncakes **0.1.25** is published from `684d391`. Preflight returned
 202 Accepted and formal publication returned 200 OK. The independently
