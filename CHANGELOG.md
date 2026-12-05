@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.1.27 (Unreleased) - singleton array comparisons
+## 0.1.27 - singleton array comparisons
+
+Published on 2026-12-06.
 
 - Compare the only child of a singleton array without storing a continuation
   cursor, preserving every pair visit and work charge.

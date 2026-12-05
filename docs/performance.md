@@ -63,6 +63,41 @@ total batch cost. Different allocations and garbage collection can affect
 each measurement. Use the regular verification command to check semantics and
 resource boundaries. Performance measurements have no CI time threshold.
 
+## Singleton array comparisons in 0.1.27
+
+When both arrays have one element, equality continues directly with their
+children. Existing array/object ancestors remain on the traversal stack.
+Every pair is still visited and charged; input/output validation and
+short-circuit order are preserved.
+
+The comparison uses runtime code from `45bc0d1` and `8193b67` with the same
+new harness. Nine pairs of fresh release processes alternated which build
+ran first on Windows x64, Node.js 24.14.0 and MoonBit 0.10.20+65efd5b93.
+Each process used a 256 MiB old-space limit, three warm-ups and nine measured
+samples. Values are medians of the nine process medians and peaks. The final
+standard harness is byte-identical to the measured candidate artifact.
+
+| Workload | Before (ms) | Tail descent (ms) | Before peak RSS (KiB) | After peak RSS (KiB) |
+| --- | ---: | ---: | ---: | ---: |
+| 1,024 arrays nested 64 levels, missing member | 5.392975 | 5.116975 | 70,588 | 69,612 |
+| Same shape, first member matches | 3.135600 | 2.814900 | 71,528 | 71,404 |
+| Same missing-member input, `length(items)` control | 2.637200 | 2.674325 | 71,484 | 71,368 |
+| Equality of two 128-level singleton arrays | 0.0087003 | 0.0069223 | 52,780 | 51,964 |
+| Existing eight-number arrays, last member matches | 4.220525 | 4.054800 | 87,976 | 88,296 |
+| Existing two-member objects, last member matches | 3.138550 | 3.203150 | 71,720 | 71,812 |
+| Existing 100,000-element equality | 3.139600 | 3.116100 | 66,012 | 66,036 |
+| Existing three-record filter | 0.0019179 | 0.0017478 | 52,116 | 51,712 |
+| Existing 100,000-scalar missing-member scan | 2.002800 | 2.034800 | 66,184 | 66,348 |
+
+Direct singleton equality took about 20% less time, the deep missing-member
+scan about 5%, and the deep first-match case about 10%. The object/scalar
+control medians were about 2% higher. The `length(items)` control still
+performs normal input/output validation and query evaluation; its timing
+does not isolate pure validation CPU time. Process peak RSS includes setup
+and warm-up; differences ranged from -976 to +320 KiB. Results describe
+these workloads on this host and establish no general memory or speed
+guarantee. See [release verification](acceptance.md#singleton-array-comparisons-0127).
+
 ## Array membership in 0.1.26
 
 Array `contains` reuses a logical comparison stack within one function
