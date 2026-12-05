@@ -103,7 +103,7 @@ fn validate_limits(limits : Limits) -> Unit raise JmesPathError {
 
 ///|
 pub fn version() -> String {
-  "0.1.27"
+  "0.1.28"
 }
 
 ///|

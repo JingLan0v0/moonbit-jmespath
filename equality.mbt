@@ -47,6 +47,11 @@ fn json_equal(
         if x.length() != y.length() {
           return false
         }
+        if x.length() == 1 && x.iter().next() is Some((key, value)) {
+          state.charge(key.length())
+          guard y.get(key) is Some(other_value) else { return false }
+          continue compare~ value, other_value
+        }
         stack.push(Objects(x.iter(), y))
       }
       _ => return false

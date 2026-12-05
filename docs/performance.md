@@ -29,6 +29,7 @@ Save a copy of the report before running another version in the same mode.
 | First/last array mismatch | The same 100,000-element arrays with one changed value | Compare with a compiled expression and verify false |
 | Array membership | 100,000 scalars; 20,000 eight-number arrays or two-member objects; 1,024 arrays nested 64 levels; or an empty array | Search with compiled `contains`, including input validation; check early/late matches and missing values |
 | Deep comparison controls | The 1,024-by-64 nested membership input, plus two 128-level singleton arrays | Compare missing/first-match membership with an input-validation control and direct equality |
+| Single-member object comparisons | Two 128-level objects; 512 objects nested 64 levels with CJK/emoji keys; or 20,000 simple objects | Direct equality, deep missing/first membership, validation control and absent-key membership |
 | Large sort | 8,192 integers in a fixed permutation | Sort with a compiled expression |
 | Long string | 524,288 UTF-16 units containing ASCII, CJK and emoji | Search with compiled `length(@)` |
 | Wide object validation | 60,000 null members with CJK, emoji and escaped punctuation in keys | Validate input and search with compiled `length(@)` |

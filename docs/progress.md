@@ -1,6 +1,14 @@
 # Project status and handoff
 
-## Current state (2026-12-06)
+## Current source (2026-12-06)
+
+Source version 0.1.28 compares a single object member without storing its
+continuation. Left-key charges, missing-key behavior and existing ancestors
+are preserved. New tests cover exact budgets, special/long keys, shared
+references, input depth and recovery. Full verification and publication
+are being prepared; the latest verified Mooncakes release remains 0.1.27.
+
+## Latest verified release (0.1.27)
 
 Mooncakes **0.1.27** is published from `8193b67`, which passed complete local
 and [Windows/Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/47546641223)

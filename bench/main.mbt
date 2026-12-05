@@ -28,7 +28,9 @@ let case_names : Array[String] = [
   "equality-array", "equality-object", "equality-first-mismatch", "equality-last-mismatch",
   "equality-nested", "contains-scalar-missing", "contains-empty", "contains-array-first",
   "contains-array-last", "contains-array-missing", "contains-object-last", "contains-deep-missing",
-  "contains-deep-first", "contains-deep-validate", "equality-singleton",
+  "contains-deep-first", "contains-deep-validate", "equality-singleton", "equality-singleton-object",
+  "contains-deep-object-missing", "contains-deep-object-first", "contains-deep-object-validate",
+  "contains-singleton-key-missing",
 ]
 
 ///|
@@ -502,6 +504,117 @@ fn make_case(name : String) -> BenchCase raise {
           match query.search(data) {
             True => 1
             _ => fail("expected equal singleton arrays")
+          }
+        },
+      }
+    }
+    "equality-singleton-object" => {
+      let depth = 128
+      let mut left = Json::number(1.0)
+      let mut right = Json::number(1.0)
+      for _ in 0..<depth {
+        left = Json::object(Map([("月😀", left)]))
+        right = Json::object(Map([("月😀", right)]))
+      }
+      let data = Json::object(Map([("a", left), ("b", right)]))
+      let query = @jmes.compile("a == b")
+      assert_eq(query.search(data), Json::boolean(true))
+      {
+        input_size: depth,
+        input_unit: "single-member object levels",
+        iterations: 1000,
+        expected: 1,
+        run: () => {
+          match query.search(data) {
+            True => 1
+            _ => fail("expected equal single-member objects")
+          }
+        },
+      }
+    }
+    "contains-deep-object-missing"
+    | "contains-deep-object-first"
+    | "contains-deep-object-validate" => {
+      let size = 512
+      let items = Array::makei(size, i => {
+        let mut value = Json::number(
+          if name == "contains-deep-object-first" && i == 0 {
+            1.0
+          } else {
+            0.0
+          },
+        )
+        for _ in 0..<64 {
+          value = Json::object(Map([("月😀", value)]))
+        }
+        value
+      })
+      let mut needle = Json::number(1.0)
+      for _ in 0..<64 {
+        needle = Json::object(Map([("月😀", needle)]))
+      }
+      let data = Json::object(
+        Map([("items", Json::array(items)), ("needle", needle)]),
+      )
+      let query = @jmes.compile(
+        if name == "contains-deep-object-validate" {
+          "length(items)"
+        } else {
+          "contains(items,needle)"
+        },
+      )
+      let expected = if name == "contains-deep-object-validate" {
+        size
+      } else if name == "contains-deep-object-first" {
+        1
+      } else {
+        0
+      }
+      assert_eq(
+        query.search(data),
+        if name == "contains-deep-object-validate" {
+          Json::number(size.to_double())
+        } else {
+          Json::boolean(name == "contains-deep-object-first")
+        },
+      )
+      {
+        input_size: size,
+        input_unit: "64-level single-member candidate objects",
+        iterations: 4,
+        expected,
+        run: () => {
+          match query.search(data) {
+            True => 1
+            False => 0
+            Number(count, ..) => count.to_int()
+            _ => fail("unexpected deep object result")
+          }
+        },
+      }
+    }
+    "contains-singleton-key-missing" => {
+      let size = 20000
+      let items = Array::makei(size, i => {
+        Json::object(Map([("月😀", Json::number(i.to_double()))]))
+      })
+      let data = Json::object(
+        Map([
+          ("items", Json::array(items)),
+          ("needle", Json::object(Map([("x", Json::number(0.0))]))),
+        ]),
+      )
+      let query = @jmes.compile("contains(items,needle)")
+      assert_eq(query.search(data), Json::boolean(false))
+      {
+        input_size: size,
+        input_unit: "single-member objects with a missing key",
+        iterations: 4,
+        expected: 0,
+        run: () => {
+          match query.search(data) {
+            False => 0
+            _ => fail("expected missing-key membership")
           }
         },
       }

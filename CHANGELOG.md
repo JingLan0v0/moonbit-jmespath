@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.28 (Unreleased) - single-member object comparisons
+
+- Compare a single object member without storing a continuation cursor.
+  Preserve left-key UTF-16 charges before lookup and existing ancestor traversal.
+- Cover empty, Unicode, long and special-name keys, shared-reference work,
+  depth rejection and query recovery.
+- Add direct/deep object, first-match, validation-control and missing-key benchmarks.
+
 ## 0.1.27 - singleton array comparisons
 
 Published on 2026-12-06.
