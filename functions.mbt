@@ -517,7 +517,7 @@ fn evaluate_function(
         String(text) => {
           // Only a numeric scalar may reach the JSON parser. Parsing arbitrary
           // encoded arrays/objects here can allocate millions of discarded nodes.
-          // Keep the parser responsible for exact JSON-number grammar.
+          // Validate JSON-number grammar before normalizing long exponents.
           for c in text.iter() {
             state.tick()
             if !(is_digit(c) ||
@@ -530,11 +530,9 @@ fn evaluate_function(
               return Json::null()
             }
           }
-          let parsed = @json.parse(text) catch { _ => return Json::null() }
-          if parsed is Number(_, ..) {
-            parsed
-          } else {
-            Json::null()
+          match parse_number_text(text) {
+            Some(parsed) => parsed
+            None => Json::null()
           }
         }
         _ => Json::null()

@@ -65,14 +65,14 @@ function validateData(data) {
   }
 }
 // null denotes a variadic function accepting at least one argument.
-const functionArity = {contains: 2, type: 1, length: 1, not_null: null};
+const functionArity = {contains: 2, type: 1, length: 1, not_null: null, reverse: 1, to_number: 1};
 
 // This deliberately small grammar is parsed with precedence layers, independently
 // of the production Pratt parser. Validate skipped branches too, so replay cannot
 // smuggle unsupported expressions past a successful short circuit.
 function parseModelExpression(expression) {
   assert.ok(typeof expression === 'string' && expression.length <= 512, 'Model expression exceeds 512 characters');
-  const tokens = expression.match(/contains|not_null|length|type|[ab@]|&&|\|\||==|!=|[!|(),]|[ \t\r\n]+/g) || [];
+  const tokens = expression.match(/contains|not_null|length|type|reverse|to_number|[ab@]|&&|\|\||==|!=|[!|(),]|[ \t\r\n]+/g) || [];
   assert.equal(tokens.join(''), expression, 'Unsupported model expression');
   const input = tokens.filter(t => !/^[ \t\r\n]+$/.test(t));
   assert.ok(input.length > 0 && input.length <= 128, 'Model expression exceeds token bounds');
@@ -138,7 +138,8 @@ function interpret(expression, data, coverage) {
   // The harness sees JSON transport, which normalizes negative zero and key order.
   data = JSON.parse(JSON.stringify(data));
   const tree = parseModelExpression(expression);
-  const count = name => { if (coverage) coverage[name]++; };
+  const count = (name, amount = 1) => { if (coverage) coverage[name] += amount; };
+  let arrayElementsCopied = 0;
   function visit(tree, context) {
     const {op, children} = tree;
     if (op === '@') return {required: 1, result: context};
@@ -196,6 +197,56 @@ function interpret(expression, data, coverage) {
         count('lengthInvalid');
         return {required, code: 'invalid_type'};
       }
+      if (op === 'reverse') {
+        if (typeof subject === 'string') {
+          count('reverseString');
+          return {required: required + subject.length, result: [...subject].reverse().join('')};
+        }
+        if (Array.isArray(subject)) {
+          arrayElementsCopied += subject.length;
+          assert.ok(arrayElementsCopied <= 100000,
+            'Model array copies exceed default max_results 100000');
+          count('reverseArray'); count('arrayElementsCopied', subject.length);
+          return {required, result: [...subject].reverse()};
+        }
+        count('reverseInvalid');
+        return {required, code: 'invalid_type'};
+      }
+      if (op === 'to_number') {
+        if (typeof subject === 'number') {
+          count('numberIdentity');
+          return {required, result: subject};
+        }
+        if (typeof subject !== 'string') {
+          count('numberRejectedType');
+          return {required, result: null};
+        }
+        let scanned = 0;
+        for (const scalar of subject) {
+          scanned++;
+          if (!/^[0-9 \t\r\n+eE.-]$/.test(scalar)) {
+            count('numberEarlyRejected'); count('numberScanScalars', scanned);
+            return {required: required + scanned, result: null};
+          }
+        }
+        count('numberScanScalars', scanned);
+        required += scanned;
+        // The whitelist alone permits +1, 01, or isolated signs. Check the
+        // complete JSON-number grammar before delegating binary64 conversion
+        // to the host, independently of the MoonBit JSON parser.
+        const numeric = /^[ \t\r\n]*-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?[ \t\r\n]*$/;
+        if (!numeric.test(subject)) {
+          count('numberStringInvalid');
+          return {required, result: null};
+        }
+        const result = Number(subject);
+        if (!Number.isFinite(result)) {
+          count('numberOverflow');
+          return {required, code: 'invalid_value'};
+        }
+        count('numberStringValid');
+        return {required, result};
+      }
       assert.equal(op, 'contains');
       if (Array.isArray(subject)) {
         const result = subject.some(candidate => {
@@ -229,8 +280,16 @@ function interpret(expression, data, coverage) {
     return {required, result: op === '!=' ? !equal : equal};
   }
   const result = visit(tree, data);
-  if (coverage) count(result.code ? result.code === 'invalid_arity' ? 'invalidArity' : 'invalidType' :
-    typeof result.result === 'boolean' ? 'booleanResults' : 'valueResults');
+  if (coverage) {
+    const category = result.code ?
+      {invalid_arity: 'invalidArity', invalid_type: 'invalidType', invalid_value: 'invalidValue'}[result.code] :
+      typeof result.result === 'boolean' ? 'booleanResults' : 'valueResults';
+    assert.ok(category, 'Unsupported model error category');
+    count(category);
+  }
+  // Keep conversion-produced -0 internally; the supported operations cannot
+  // observe its sign. MoonJMES emits a scalar numeric zero as JSON 0.
+  if (!result.code && Object.is(result.result, -0)) result.result = 0;
   return result;
 }
 export function model(expression, data) {
@@ -307,6 +366,25 @@ export function buildCases() {
     const b = i % 5 === 0 ? value(3) : functionInputs[(i * 7 + 3) % functionInputs.length];
     for (const expression of functionCompositions) add(expression, a, b, 'generated-function-' + i);
   }
+  const transformCompositions = [
+    'reverse(a)', 'reverse(b)', 'reverse(reverse(a))', 'length(reverse(a))',
+    'type(reverse(a))', 'not_null(reverse(a),reverse(a))', 'reverse(a) == a',
+    'reverse(a) == reverse(b)', 'a | reverse(@)', 'a || reverse(b)',
+    'a && reverse(b)', 'reverse(a,b)', 'to_number(a)', 'to_number(b)',
+    'to_number(to_number(a))', 'type(to_number(a))', 'to_number(reverse(a))',
+    'reverse(to_number(a))', 'not_null(a,to_number(b))', 'to_number(a) || b',
+    'to_number(a) && b', 'to_number(a) | type(@)', 'a || to_number()',
+    'to_number(a,reverse(b))',
+  ];
+  const transformInputs = [null, false, 0, 1.25, '', [], {}, [1, 2],
+    '月😀', 'e\u0301', '\0', '-0', ' 1 ', '+1', '01', '1e309', '-1e-999',
+    '1😀999', '0x10', '1e309x', '\u00a01', '👨‍👩‍👧‍👦', {a: '12', b: [1, 2]}];
+  for (let i = 0; i < 128; i++) {
+    const a = i % 4 === 0 ? value(4) : transformInputs[i % transformInputs.length];
+    const b = i % 5 === 0 ? value(3) : transformInputs[(i * 7 + 3) % transformInputs.length];
+    for (const expression of transformCompositions) add(expression, a, b, 'generated-transform-' + i);
+  }
+  const generatedScenarios = scenarios.length;
   const fixed = [
     ['a == b', {}, {}, 4, true],
     ['a == b', [1, 2], [1, 2], 6, true],
@@ -415,6 +493,61 @@ export function buildCases() {
     ['contains(a,type())', 0, null, 3, 'invalid_arity'],
     ['type(not_null(a,b))', 0, null, 4, 'number'],
   );
+  fixed.push(
+    ['reverse(a)', '', null, 2, ''],
+    ['reverse(a)', '月😀', null, 5, '😀月'],
+    ['reverse(a)', 'e\u0301', null, 4, '\u0301e'],
+    ['reverse(a)', '\0', null, 3, '\0'],
+    ['reverse(a)', '👨‍👩‍👧‍👦', null, 13, '👦‍👧‍👩‍👨'],
+    ['reverse(a)', [1, 2], null, 2, [2, 1]],
+    ['reverse(a)', [{x: 1}, [2, 3]], null, 2, [[2, 3], {x: 1}]],
+    ['reverse(a)', {}, null, 2, 'invalid_type'],
+    ['reverse(a)', 0, null, 2, 'invalid_type'],
+    ['not_null(reverse(a),reverse(a))', [1, 2], null, 5, [2, 1]],
+    ['reverse(a) == a', [1, 2], null, 6, false],
+    ['reverse(reverse(a))', [1, 2], null, 3, [1, 2]],
+    ['reverse(a,b)', [], null, 3, 'invalid_arity'],
+    ['a || reverse()', 0, null, 2, 0],
+    ['a || reverse()', {}, null, 3, 'invalid_arity'],
+    ['to_number(a)', '-0', null, 4, 0],
+    ['to_number(a)', '-0.0', null, 6, 0],
+    ['to_number(a)', '-0e-999', null, 9, 0],
+    ['to_number(a)', ' 1 ', null, 5, 1],
+    ['to_number(a)', '0.1', null, 5, 0.1],
+    ['to_number(a)', 1.25, null, 2, 1.25],
+    ['to_number(a)', [1], null, 2, null],
+    ['to_number(a)', false, null, 2, null],
+    ['to_number(a)', '', null, 2, null],
+    ['to_number(a)', '01', null, 4, null],
+    ['to_number(a)', '+1', null, 4, null],
+    ['to_number(a)', '1e+', null, 5, null],
+    ['to_number(a)', '0x10', null, 4, null],
+    ['to_number(a)', '123x999', null, 6, null],
+    ['to_number(a)', '1😀999', null, 4, null],
+    ['to_number(a)', '\u00a01', null, 3, null],
+    ['to_number(a)', '1e309x', null, 8, null],
+    ['to_number(a)', '1e309', null, 7, 'invalid_value'],
+    ['to_number(a)', '-1e309', null, 8, 'invalid_value'],
+    ['to_number(a)', '1e-999', null, 8, 0],
+    ['to_number(a)', '-1e-999', null, 9, 0],
+    ['type(to_number(a))', '1e309', 0, 8, 'invalid_value'],
+    ['not_null(b,to_number(a))', '1e309', 0, 9, 'invalid_value'],
+    ['to_number(a,b)', '1', null, 3, 'invalid_arity'],
+    ['reverse(a,to_number(b))', [], '1e309', 9, 'invalid_value'],
+    ['to_number(reverse(a))', '12', null, 7, 21],
+    ['to_number(reverse(a))', '😀1', null, 8, null],
+    ['reverse(to_number(a))', '12', null, 5, 'invalid_type'],
+    ['length(reverse(a))', '😀e\u0301\0', null, 12, 4],
+    ['a | to_number(@)', '-0', null, 6, 0],
+    ['to_number(a) | type(@)', 'invalid', null, 6, 'null'],
+    ['length(reverse(a)) == to_number(b)', '😀', '1', 11, true],
+    ['to_number(a) || b', '0', 'fallback', 4, 0],
+    ['to_number(a) || b', 'junk', 7, 5, 7],
+    ['not_null(a,to_number(b))', 0, '-0', 6, 0],
+    // A long decimal with a large positive exponent must still overflow. This
+    // remains inside the replay string domain and exposed a real parser defect.
+    ['to_number(a)', '0.' + '0'.repeat(65227) + '1e655360', null, 65239, 'invalid_value'],
+  );
   let left = 0, right = 1;
   for (let i = 0; i < 64; i++) { left = [left]; right = [right]; }
   fixed.push(['a == b', [left, 2], [right, 2], 69, false]);
@@ -430,11 +563,15 @@ export function buildCases() {
     pipes: 0, negations: 0, booleanResults: 0, valueResults: 0, invalidType: 0,
     notNullCalls: 0, notNullFound: 0, notNullAllNull: 0, typeCalls: 0,
     lengthString: 0, lengthArray: 0, lengthObject: 0, lengthInvalid: 0,
-    eagerArgumentErrors: 0, arityErrors: 0, invalidArity: 0};
+    eagerArgumentErrors: 0, arityErrors: 0, invalidArity: 0,
+    reverseString: 0, reverseArray: 0, reverseInvalid: 0, arrayElementsCopied: 0,
+    numberIdentity: 0, numberRejectedType: 0, numberStringValid: 0,
+    numberStringInvalid: 0, numberEarlyRejected: 0, numberOverflow: 0,
+    numberScanScalars: 0, invalidValue: 0};
   for (const c of scenarios) {
     const required = interpret(c.expression, c.data, coverage).required;
     for (const budget of [required - 1, required, required + 1]) probes.push(probe(c.expression, c.data, budget, c.label));
   }
   const corpusHash = createHash('sha256').update(JSON.stringify(probes)).digest('hex');
-  return {probes, scenarios: scenarios.length, generatedScenarios: 6144, normativeScenarios: fixed.length, seed, corpusHash, coverage};
+  return {probes, scenarios: scenarios.length, generatedScenarios, normativeScenarios: fixed.length, seed, corpusHash, coverage};
 }

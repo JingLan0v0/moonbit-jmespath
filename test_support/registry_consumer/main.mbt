@@ -195,6 +195,154 @@ fn check_functions() -> Unit raise {
 }
 
 ///|
+fn check_string_conversion() -> Unit raise {
+  for
+    (source, text, steps, expected) in [
+      (
+        "reverse(a)", "{\"a\":\"月😀e\\u0301\",\"b\":null}", 7, "\"\\u0301e😀月\"",
+      ),
+      ("length(reverse(a))", "{\"a\":\"月😀e\\u0301\",\"b\":null}", 12, "4"),
+      ("to_number(a)", "{\"a\":[0],\"b\":null}", 2, "null"),
+      ("to_number(a)", "{\"a\":\"1😀9999\",\"b\":null}", 4, "null"),
+      ("to_number(a)", "{\"a\":\"01\",\"b\":null}", 4, "null"),
+      ("to_number(a)", "{\"a\":\" 125\\r\\n\\t\",\"b\":null}", 9, "125"),
+      ("to_number(reverse(a))", "{\"a\":\"12😀\",\"b\":null}", 8, "null"),
+      ("not_null(to_number(a),b)", "{\"a\":\"12x999\",\"b\":[0]}", 7, "[0]"),
+    ] {
+    assert_work(source, text, steps, expected)
+  }
+  let source = "type(to_number(a))"
+  let limits = { ..@jmespath.default_limits(), max_steps: 8, }
+  let query = @jmespath.compile(source, limits~)
+  let valid = @json.parse("{\"a\":\"12\",\"b\":null}")
+  for
+    (text, code) in [
+      ("{\"a\":\"1e999\",\"b\":null}", "invalid_value"),
+      ("{\"a\":\"123456\",\"b\":null}", "limit_exceeded"),
+    ] {
+    let input = @json.parse(text)
+    let error = try {
+      query.search(input) |> ignore
+      None
+    } catch {
+      @jmespath.JmesPathError(d) => Some(d.code)
+    }
+    assert_eq(error, Some(code))
+    assert_eq(query.search(valid), Json::string("number"))
+  }
+  let negative_zero = @jmespath.search(
+    "to_number(a)",
+    @json.parse("{\"a\":\"-0\"}"),
+  )
+  assert_eq(@jmespath.stringify_bounded(negative_zero), "0")
+  let explicit_zero = Json::object(Map([("a", Json::number(0.0, repr="-0"))]))
+  assert_eq(
+    @jmespath.stringify_bounded(@jmespath.search("to_number(a)", explicit_zero)),
+    "-0",
+  )
+  let requests = @json.parse(
+    "[{\"expression\":\"@\",\"data\":\"before\"},{\"expression\":\"type(to_number(a))\",\"data\":{\"a\":\"1e999\"}},{\"expression\":\"to_number(a)\",\"data\":{\"a\":\"-0\"}},{\"expression\":\"@\",\"data\":\"after\"}]",
+  )
+  guard @jmespath.search_batch(requests, limits~) is Array(replies) else {
+    fail("expected isolated conversion batch replies")
+  }
+  assert_eq(replies.length(), 4)
+  assert_eq(replies[0], @json.parse("{\"ok\":true,\"result\":\"before\"}"))
+  assert_eq(
+    @jmespath.search("error.code", replies[1]),
+    Json::string("invalid_value"),
+  )
+  assert_eq(
+    @jmespath.stringify_bounded(@jmespath.search("result", replies[2])),
+    "0",
+  )
+  assert_eq(replies[3], @json.parse("{\"ok\":true,\"result\":\"after\"}"))
+}
+
+///|
+fn check_long_conversion() -> Unit raise {
+  let cancelled = "0." + "0".repeat(100000) + "1e100001"
+  assert_eq(
+    @jmespath.search("to_number(@)", Json::string(cancelled)),
+    Json::number(1.0),
+  )
+  assert_eq(
+    @jmespath.search_json("value", "{\"value\":" + cancelled + "}"),
+    Json::number(1.0),
+  )
+  assert_eq(
+    @jmespath.stringify_bounded(Json::number(1.0, repr=cancelled)),
+    cancelled,
+  )
+  let forged = try {
+    @jmespath.stringify_bounded(Json::number(0.1, repr=cancelled)) |> ignore
+    None
+  } catch {
+    @jmespath.JmesPathError(d) => Some(d.code)
+  }
+  assert_eq(forged, Some("invalid_value"))
+  let short_integer = "9007199254740993"
+  assert_eq(
+    @jmespath.stringify_bounded(
+      @jmespath.search(
+        "to_number(@)",
+        Json::string(" ".repeat(1024) + short_integer),
+      ),
+    ),
+    short_integer,
+  )
+  let prefix = "0." + "0".repeat(65227)
+  let first = prefix + "1e655360"
+  let second = "0." + "0".repeat(65520) + "1e6553600000"
+  for text in [first, second, "-" + first] {
+    let input = Json::object(Map([("a", Json::string(text))]))
+    let valid = @json.parse("{\"a\":\"1\"}")
+    for budget in [text.length() + 2, text.length() + 3, text.length() + 4] {
+      let limits = { ..@jmespath.default_limits(), max_steps: budget, }
+      let query = @jmespath.compile("type(to_number(a))", limits~)
+      let error = try {
+        query.search(input) |> ignore
+        None
+      } catch {
+        @jmespath.JmesPathError(d) => Some(d.code)
+      }
+      assert_eq(
+        error,
+        Some(
+          if budget < text.length() + 3 {
+            "limit_exceeded"
+          } else {
+            "invalid_value"
+          },
+        ),
+      )
+      assert_eq(query.search(valid), Json::string("number"))
+    }
+  }
+  for
+    (text, expected) in [
+      (prefix + "1e65228", "1"),
+      (prefix + "1e-6553600000", "0"),
+      (prefix + "17976931348623158e65536", "1.7976931348623157e308"),
+      (prefix + "24703282292062328e64904", "5e-324"),
+      (first + "e0", "null"),
+    ] {
+    assert_work(
+      "to_number(a)",
+      "{\"a\":\"" + text + "\"}",
+      text.length() + 2,
+      expected,
+    )
+  }
+  assert_work(
+    "to_number(a)",
+    "{\"a\":\"" + first + "x99\"}",
+    first.length() + 3,
+    "null",
+  )
+}
+
+///|
 fn check_batch() -> Unit raise {
   let requests = Json::array([
     @json.parse("{\"expression\":\"@\",\"data\":\"before\"}"),
@@ -273,6 +421,8 @@ fn main raise {
   check_queries()
   check_logic()
   check_functions()
+  check_string_conversion()
+  check_long_conversion()
   check_batch()
   check_serialization()
   println("REGISTRY_CONSUMER_VERSION " + @jmespath.version())

@@ -13,13 +13,14 @@ moon build test_support/work_budget --target js --release
 node scripts/work-budget-properties.mjs --release
 ```
 
-The deterministic seed is `0x20261206`. There are 6,144 generated scenarios
-and 103 explicit reference cases. Each checks one step below, at and above its
-required budget: **18,741 boundary queries per mode**. The current corpus has
-181 batches and 362 valid before/after neighbors. Every corpus scenario needs
-at least two steps, so its lower probe is a valid positive budget.
-A bare field/current node or a zero-argument function call can cost one step.
-Such models can be probed at budget one, but budget zero is invalid configuration.
+The deterministic seed is `0x20261206`. There are 9,216 generated scenarios
+and 154 explicit reference cases. Each checks one step below, at and above its
+required budget: **28,110 boundary queries per mode**. Summaries record the
+actual batch count and two valid before/after neighbors for each batch.
+Every corpus scenario needs at least two steps, so its lower probe is a valid
+positive budget. A bare field/current node or a zero-argument function call
+can cost one step. Such models can be probed at budget one, but budget zero
+is invalid configuration.
 
 Canonical JSON independently determines equality. A recursive visit model
 determines work, without using the library's cursor implementation:
@@ -42,20 +43,24 @@ determines work, without using the library's cursor implementation:
 | `type` | Return the JSON type label after argument evaluation; no additional work |
 | String `length` | One extra step per Unicode scalar, without normalization |
 | Array/object `length` | Return the immediate member count; no per-child work |
+| String `reverse` | Charge the UTF-16 length before copying; reverse Unicode scalars |
+| Array `reverse` | No extra work steps; copy the immediate elements in reverse order and charge `max_results` |
+| String `to_number` | One extra step per scanned Unicode scalar, including the first rejected scalar |
+| Other `to_number` inputs | Numbers keep their numeric value; other JSON types return null; no additional work |
 
 The bounded grammar supports `a`, `b`, `@`, parentheses, `!`, `==`, `!=`, `&&`, `||`, `|`
-and calls to `contains`, `not_null`, `type` and `length`.
+and calls to `contains`, `not_null`, `type`, `length`, `reverse` and `to_number`.
 An independent precedence-layer parser validates the whole expression,
 including skipped branches. Expressions are bounded to 512 characters,
 128 tokens, 96 AST nodes and 64 nested grammar entries. This remains a
 verification subset, not a second complete query-language implementation.
 
 Function arity is checked after arguments succeed. `contains` expects two;
-`type` and `length` expect one; `not_null` expects at least one.
-Validly parsed calls with a wrong count produce `invalid_arity` only if
-execution reaches that check. An inner argument error can precede an outer
-arity error. For example, `length(a,length(b))` with null `b` fails at the
-inner type check after four AST visits, before the outer count is checked.
+`type`, `length`, `reverse` and `to_number` expect one; `not_null` expects
+at least one. Validly parsed calls with a wrong count produce `invalid_arity`
+only if execution reaches that check. An inner argument error can precede an
+outer arity error. For example, `length(a,length(b))` with null `b` fails at
+the inner type check after four AST visits, before the outer count is checked.
 With a smaller budget, work exhaustion must be reported first.
 
 Only null, false, empty string, empty array and empty object are false.
@@ -64,19 +69,46 @@ operand and keep the original input on their right side. Pipes change that
 input, including to null. Ordinary functions evaluate their arguments before
 dispatch; `not_null(a,length(b))` therefore evaluates the second argument
 even when `a` is non-null. A string such as `月😀` has two scalar length
-steps, while equality still charges three UTF-16 units.
+steps, while equality and string reversal charge three UTF-16 units.
+Reversal preserves surrogate pairs, but reverses combining marks and joiners
+as separate scalars; it does not preserve grapheme clusters or normalize text.
+Array reversal creates a new outer array, preserving later uses of the
+original operand and results selected before another argument is evaluated.
 See [function evaluation](https://jmespath.org/specification.html#function-expressions),
 [the reference evaluator](https://github.com/jmespath/jmespath.py/blob/develop/jmespath/visitor.py)
 and [length semantics](https://jmespath.org/specification.html#length).
 
-Model-side coverage records both decisions of logical branches, pipes,
-negations, null selection, function entry/length-type branches, argument
-failures and arity failures. Final scenario outcomes are Boolean results,
-other JSON results, invalid-type errors or invalid-arity errors.
-These counters describe model traces, not instrumented production coverage.
-Full verification requires every category and matching debug/release counts
-and corpus hashes. Only executed argument visits and string scans count;
-errors stop later arguments.
+Numeric conversion scans only ASCII digits, space, tab, line feed, carriage
+return, `+`, `-`, `.`, `e` and `E`. It charges and returns null at the first
+other scalar, leaving the remaining suffix unvisited. A numeric-looking
+prefix such as `1e309` followed by `x` therefore returns null rather than
+overflowing. If every scalar passes, a complete JSON-number grammar check
+precedes numeric conversion: leading/trailing ASCII whitespace is accepted,
+while `+1`, `01`, incomplete exponents and embedded whitespace return null.
+Unicode whitespace is rejected by the scanner. The independent model uses
+that grammar and host binary64 conversion, rather than the MoonBit JSON
+parser's conversion implementation.
+
+A parsed non-finite numeric result raises `invalid_value` at the conversion
+node, before an outer `type`, `not_null` or wrong-arity call can hide it.
+The fixed corpus includes `"0." + "0".repeat(65227) + "1e655360"`: its
+65,237 scanned ASCII scalars require 65,239 steps, then produce `invalid_value`.
+It remains inside the model's string bounds. Budget 65,238 must fail with
+work exhaustion first. Conversion-produced negative zero is kept internally;
+the final modeled numeric result is positive zero, matching the harness's
+JSON output. This differs from comparing a raw JS `JSON.parse("-0")` result.
+
+Model-side coverage has 32 counters. It records both decisions of logical
+branches, pipes, negations, null selection, function entry/type branches,
+argument and arity failures, reversal copies, numeric scan outcomes and
+scanned scalars. Final scenario outcomes are Boolean results, other JSON
+results, `invalid_type`, `invalid_arity` or `invalid_value` errors. Their
+five counts must sum to the scenario count. Arity errors must match final
+invalid-arity outcomes, and numeric overflows must match final invalid-value
+outcomes. These counters describe model traces, not instrumented production
+coverage. Full verification requires every category and matching debug/release
+counts and corpus hashes. Only executed argument visits and string scans
+count; errors stop later arguments.
 
 The root data object must contain exactly its own `a` and `b` fields.
 Their finite JSON values share an 8,192-node bound, with depth at most 128
@@ -84,11 +116,22 @@ and at most 65,536 UTF-16 units per string/key. Strings and keys must contain
 well-formed UTF-16, matching the harness's strict JSON decoding.
 Extra root fields are rejected instead of being sent without modeling
 their shape. Inputs are validated before the JSON wire round trip;
-the round trip normalizes negative zero and fixes member order.
+the round trip normalizes input negative zero and fixes member order.
 Canonical key sorting is used only for semantic equality; comparison work
 uses transmitted key order and own-key lookups for special names.
 Shared references cannot survive JSON transport; the MoonBit mutation
 and shared-reference regressions remain.
+
+Within one modeled query, executed array reversals may copy at most 100,000
+elements cumulatively. The model explicitly rejects inputs exceeding this
+bound, keeping work-budget probes independent of the library's default
+`max_results` limit; the harness does not raise that limit. Empty arrays add
+zero, skipped branches add nothing, and evaluated arguments add their copies
+even when an earlier non-null value will be selected. The accumulated count
+resets for every interpretation. For example, twenty reversals of a
+5,000-element array are allowed, while twenty-one are outside the model domain.
+`arrayElementsCopied` in a corpus summary totals copies across its scenarios;
+the 100,000 bound applies separately to each query.
 
 The harness receives only expressions, data and budgets; expectations stay
 in the controller. Full verification removes the prior executable, requires

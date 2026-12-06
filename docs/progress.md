@@ -2,6 +2,16 @@
 
 ## Current state (2026-12-06)
 
+Source candidate **0.1.33** repairs long-number exponent cancellation in
+to_number, bounded JSON input and numeric representation validation.
+The previous registry release is 0.1.32 until formal publication is confirmed.
+The public regression fixture now includes conversion and rounding cases.
+Independent reverse/to_number budget checks cover 28,110 queries per mode.
+Four numeric workloads extend the release benchmark to 49 cases.
+[Repair and release status](acceptance.md#long-number-conversion-repair-0133).
+
+## Earlier release (0.1.32)
+
 Mooncakes **0.1.32** is published from `3eb6095`, which passed complete local
 and [Windows/Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/47615608533)
 verification. Each mode passed 116 units, 892 official cases, 18,741 budget

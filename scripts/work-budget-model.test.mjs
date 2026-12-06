@@ -123,8 +123,8 @@ test('the complete bounded grammar is checked before short-circuit evaluation', 
 
 test('seeded corpus and three boundary probes are reproducible', () => {
   const a = buildCases(), b = buildCases();
-  assert.ok(a.generatedScenarios > 3072);
-  assert.ok(a.normativeScenarios > 50);
+  assert.ok(a.generatedScenarios > 6144);
+  assert.ok(a.normativeScenarios > 103);
   assert.equal(a.scenarios, a.generatedScenarios + a.normativeScenarios);
   const expressions = new Set(a.probes.map(c => c.expression));
   for (const operator of ['&&', '||', '|', '!']) {
@@ -132,26 +132,29 @@ test('seeded corpus and three boundary probes are reproducible', () => {
   }
   assert.ok([...expressions].some(source =>
     source.includes('contains(') && /&&|\|\||==|!=/.test(source)));
-  for (const name of ['not_null', 'type', 'length']) {
+  for (const name of ['not_null', 'type', 'length', 'reverse', 'to_number']) {
     assert.ok([...expressions].some(source => source.includes(name + '(')), name);
   }
   const coverageNames = ['andTaken', 'andSkipped', 'orTaken', 'orSkipped',
     'pipes', 'negations', 'booleanResults', 'valueResults', 'invalidType',
     'notNullCalls', 'notNullFound', 'notNullAllNull', 'typeCalls',
     'lengthString', 'lengthArray', 'lengthObject', 'lengthInvalid', 'eagerArgumentErrors',
-    'arityErrors', 'invalidArity'];
+    'arityErrors', 'invalidArity', 'reverseString', 'reverseArray', 'reverseInvalid',
+    'arrayElementsCopied', 'numberIdentity', 'numberRejectedType', 'numberStringValid',
+    'numberStringInvalid', 'numberEarlyRejected', 'numberOverflow', 'numberScanScalars', 'invalidValue'];
   assert.deepEqual(Object.keys(a.coverage).sort(), coverageNames.sort());
   for (const [name, count] of Object.entries(a.coverage)) {
     assert.ok(Number.isSafeInteger(count) && count > 0, name);
   }
-  const resultCounts = {booleanResults: 0, valueResults: 0, invalidType: 0, invalidArity: 0};
+  const resultCounts = {booleanResults: 0, valueResults: 0, invalidType: 0, invalidArity: 0, invalidValue: 0};
   for (let i = 1; i < a.probes.length; i += 3) {
     const expected = a.probes[i].expected;
     if (Object.hasOwn(expected, 'result')) {
       resultCounts[typeof expected.result === 'boolean' ? 'booleanResults' : 'valueResults']++;
     } else {
-      assert.ok(['invalid_type', 'invalid_arity'].includes(expected.code));
-      resultCounts[expected.code === 'invalid_type' ? 'invalidType' : 'invalidArity']++;
+      const errorCategory = {invalid_type: 'invalidType', invalid_arity: 'invalidArity', invalid_value: 'invalidValue'}[expected.code];
+      assert.ok(errorCategory, expected.code);
+      resultCounts[errorCategory]++;
     }
   }
   for (const [name, count] of Object.entries(resultCounts)) assert.equal(a.coverage[name], count, name);
@@ -160,6 +163,10 @@ test('seeded corpus and three boundary probes are reproducible', () => {
   assert.ok(abortedNotNull >= 0 && abortedNotNull <= a.coverage.eagerArgumentErrors + a.coverage.arityErrors);
   assert.ok(a.coverage.lengthInvalid <= a.coverage.invalidType);
   assert.equal(a.coverage.arityErrors, a.coverage.invalidArity);
+  assert.equal(a.coverage.numberOverflow, a.coverage.invalidValue);
+  assert.ok(a.coverage.reverseInvalid <= a.coverage.invalidType);
+  assert.ok(a.coverage.numberScanScalars >=
+    a.coverage.numberStringValid + a.coverage.numberEarlyRejected + a.coverage.numberOverflow);
   assert.equal(a.probes.length, a.scenarios * 3);
   assert.equal(a.corpusHash, b.corpusHash);
   assert.deepEqual(a, b);
@@ -295,6 +302,7 @@ test('function arity is checked after entered arguments and skipped calls are ha
   for (const [expression, required] of [
     ['contains()', 1], ['contains(a)', 2], ['contains(a,b,a)', 4],
     ['type()', 1], ['type(a,b)', 3], ['length()', 1], ['length(a,b)', 3], ['not_null()', 1],
+    ['reverse()', 1], ['reverse(a,b)', 3], ['to_number()', 1], ['to_number(a,b)', 3],
   ]) {
     assert.deepEqual(model(expression, data), {required, code: 'invalid_arity'}, expression);
     assert.deepEqual(probe(expression, data, required).expected, {code: 'invalid_arity'}, expression);
@@ -314,4 +322,127 @@ test('function arity is checked after entered arguments and skipped calls are ha
   assert.deepEqual(model('length(a,length(b))', {a: [], b: '😀'}),
     {required: 5, code: 'invalid_arity'});
   assert.deepEqual(model('type(length(),a)', data), {required: 2, code: 'invalid_arity'});
+});
+
+
+test('reverse preserves Unicode scalars while charging UTF-16 copy units', () => {
+  for (const [a, required, result] of [
+    ['', 2, ''], ['月', 3, '月'], ['😀', 4, '😀'], ['😀a', 5, 'a😀'],
+    ['e\u0301', 4, '\u0301e'], ['\0', 3, '\0'],
+    ['月😀e\u0301\0', 8, '\0\u0301e😀月'],
+    ['👨‍👩‍👧‍👦', 13, '👦‍👧‍👩‍👨'],
+  ]) {
+    const data = {a, b: null};
+    assert.deepEqual(model('reverse(a)', data), {required, result});
+    assert.deepEqual(probe('reverse(a)', data, required - 1).expected, {code: 'limit_exceeded'});
+    assert.deepEqual(probe('reverse(a)', data, required).expected, {result});
+  }
+});
+
+test('reverse copies array order without corrupting subsequent argument aliases', () => {
+  const a = [{nested: [1, 2]}, 0, '😀'];
+  const original = JSON.parse(JSON.stringify(a));
+  assert.deepEqual(model('reverse(a)', {a, b: null}),
+    {required: 2, result: ['😀', 0, {nested: [1, 2]}]});
+  assert.deepEqual(a, original);
+  assert.deepEqual(model('reverse(reverse(a))', {a, b: null}), {required: 3, result: original});
+  assert.deepEqual(model('not_null(reverse(a),reverse(a))', {a: [1, 2], b: null}),
+    {required: 5, result: [2, 1]});
+  assert.deepEqual(model('reverse(a) == a', {a: [1, 2], b: null}), {required: 6, result: false});
+  assert.deepEqual(model('length(reverse(a))', {a, b: null}), {required: 3, result: 3});
+  for (const a of [null, true, false, 0, 1.25, {}]) {
+    assert.deepEqual(model('reverse(a)', {a, b: null}), {required: 2, code: 'invalid_type'});
+  }
+});
+
+test('to_number converts strict finite JSON numbers and normalizes zero only at the result wire', () => {
+  for (const [a, required, result] of [
+    ['0', 3, 0], ['-0', 4, 0], ['-0.0', 6, 0], ['-0e-999', 9, 0],
+    ['0.1', 5, 0.1], ['-2.5E-1', 9, -0.25], [' 1 ', 5, 1],
+    ['\t-1.25e+2\r\n', 13, -125], ['1e-999', 8, 0], ['-1e-999', 9, 0],
+    ['9007199254740993', 18, 9007199254740992],
+  ]) {
+    const data = {a, b: null};
+    const actual = model('to_number(a)', data);
+    assert.deepEqual(actual, {required, result});
+    if (result === 0) assert.equal(Object.is(actual.result, -0), false);
+    assert.deepEqual(probe('to_number(a)', data, required - 1).expected, {code: 'limit_exceeded'});
+    assert.deepEqual(probe('to_number(a)', data, required).expected, {result});
+  }
+  for (const a of [0, -0, 1.25, -7]) {
+    assert.deepEqual(model('to_number(a)', {a, b: null}), {required: 2, result: a === 0 ? 0 : a});
+  }
+  for (const a of [null, false, true, [], [1], {}, {x: 1}]) {
+    assert.deepEqual(model('to_number(a)', {a, b: null}), {required: 2, result: null});
+  }
+  assert.deepEqual(model('to_number(a) || b', {a: '-0', b: 'fallback'}), {required: 5, result: 0});
+});
+
+test('to_number charges the first rejected scalar and leaves the remaining suffix unvisited', () => {
+  for (const [a, required] of [
+    ['😀999', 3], ['1😀999', 4], ['123x999', 6], ['1_000', 4],
+    ['1e309x', 8], ['1e309😀', 8],
+    ['1\0' + '9'.repeat(1000), 4], ['0x10', 4], ['١', 3],
+    ['\v1', 3], ['\f1', 3], ['\u00a01', 3], ['\ufeff1', 3], ['\u20281', 3],
+    ['Infinity', 3], ['NaN', 3], ['true', 3], ['null', 3], ['[1,2]', 3],
+  ]) {
+    const data = {a, b: null};
+    assert.deepEqual(model('to_number(a)', data), {required, result: null});
+    assert.deepEqual(probe('to_number(a)', data, required - 1).expected, {code: 'limit_exceeded'});
+    assert.deepEqual(probe('to_number(a)', data, required).expected, {result: null});
+  }
+});
+
+test('to_number scans the complete numeric alphabet before rejecting invalid JSON number grammar', () => {
+  for (const a of ['', ' ', '\t\r\n ', '+1', '01', '.1', '1.', '-', '1e', '1e+', '--1', '1 2', '1\n2', 'e-1']) {
+    // Every character here belongs to the scanner alphabet, even when the full
+    // text is not a number. Empty text still visits the call and its operand.
+    const required = 2 + a.length;
+    assert.deepEqual(model('to_number(a)', {a, b: null}), {required, result: null});
+    assert.deepEqual(probe('to_number(a)', {a, b: null}, required).expected, {result: null});
+  }
+});
+
+test('numeric overflow is raised at its node before a parent can hide it or check arity', () => {
+  for (const [a, required] of [['1e309', 7], ['-1e309', 8], ['1e9999', 8], [' 1e309 ', 9]]) {
+    const data = {a, b: null};
+    assert.deepEqual(model('to_number(a)', data), {required, code: 'invalid_value'});
+    assert.deepEqual(probe('to_number(a)', data, required - 1).expected, {code: 'limit_exceeded'});
+    assert.deepEqual(probe('to_number(a)', data, required).expected, {code: 'invalid_value'});
+  }
+  const data = {a: '1e309', b: 0};
+  assert.deepEqual(model('type(to_number(a))', data), {required: 8, code: 'invalid_value'});
+  assert.deepEqual(model('not_null(b,to_number(a))', data), {required: 9, code: 'invalid_value'});
+  assert.deepEqual(model('type(to_number(a),b)', data), {required: 8, code: 'invalid_value'});
+  assert.deepEqual(model('reverse(a,to_number(b))', {a: [], b: '1e309'}),
+    {required: 9, code: 'invalid_value'});
+  assert.deepEqual(model('to_number(a,reverse(b))', {a: 1, b: 0}),
+    {required: 4, code: 'invalid_type'});
+  assert.deepEqual(model('b || to_number(a)', {a: '1e309', b: 0}), {required: 2, result: 0});
+});
+
+test('reverse and to_number compose their distinct work rules through functions and pipes', () => {
+  assert.deepEqual(model('to_number(reverse(a))', {a: '12', b: null}), {required: 7, result: 21});
+  assert.deepEqual(model('to_number(reverse(a))', {a: '😀1', b: null}), {required: 8, result: null});
+  assert.deepEqual(model('reverse(to_number(a))', {a: '12', b: null}), {required: 5, code: 'invalid_type'});
+  assert.deepEqual(model('length(reverse(a))', {a: '😀e\u0301\0', b: null}), {required: 12, result: 4});
+  assert.deepEqual(model('a | to_number(@)', {a: '-0', b: null}), {required: 6, result: 0});
+  assert.deepEqual(model('to_number(a) | type(@)', {a: 'invalid', b: null}), {required: 6, result: 'null'});
+  assert.deepEqual(model('length(reverse(a)) == to_number(b)', {a: '😀', b: '1'}),
+    {required: 11, result: true});
+});
+
+test('array reverse materialization is bounded independently and only on executed paths', () => {
+  const nested = (count, operand) => 'reverse('.repeat(count) + operand + ')'.repeat(count);
+  const wide = Array(5000).fill(null);
+  const data = {a: wide, b: null};
+  // Twenty copies use the exact default result allowance without extra work
+  // visits for the array elements; the next copy exceeds this model domain.
+  assert.deepEqual(model(nested(20, 'a'), data), {required: 21, result: wide});
+  assert.throws(() => model(nested(21, 'a'), data), /100000|max_results|copied|copies/i);
+  assert.deepEqual(model('a || ' + nested(21, 'b'), {a: 0, b: wide}), {required: 2, result: 0});
+  assert.throws(() => model('not_null(a,' + nested(21, 'b') + ')', {a: 0, b: wide}),
+    /100000|max_results|copied|copies/i);
+  // A rejected interpretation cannot consume the next interpretation's budget.
+  assert.deepEqual(model(nested(20, 'a'), data), {required: 21, result: wide});
 });

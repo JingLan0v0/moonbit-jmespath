@@ -31,7 +31,8 @@ let case_names : Array[String] = [
   "contains-deep-first", "contains-deep-validate", "equality-singleton", "equality-singleton-object",
   "contains-deep-object-missing", "contains-deep-object-first", "contains-deep-object-validate",
   "contains-singleton-key-missing", "equality-empty-objects", "equality-empty-one",
-  "equality-object-first-missing",
+  "equality-object-first-missing", "to-number-short", "to-number-overflow", "to-number-cancelled-exponent",
+  "to-number-long-significand",
 ]
 
 ///|
@@ -682,6 +683,72 @@ fn make_case(name : String) -> BenchCase raise {
             False => 0
             _ => fail("expected missing object key")
           }
+        },
+      }
+    }
+    "to-number-short"
+    | "to-number-cancelled-exponent"
+    | "to-number-long-significand" => {
+      let text = if name == "to-number-short" {
+        "125.5"
+      } else if name == "to-number-cancelled-exponent" {
+        "0." + "0".repeat(100000) + "1e100001"
+      } else {
+        // The nonzero tail lies below the next rounding midpoint. It must
+        // still be scanned; truncating by text length must not alter the value.
+        "1.0000000000000002" + "1".repeat(65536)
+      }
+      let expected_value = if name == "to-number-short" {
+        125.5
+      } else if name == "to-number-cancelled-exponent" {
+        1.0
+      } else {
+        1.0000000000000002
+      }
+      let data = Json::object(Map([("value", Json::string(text))]))
+      let query = @jmes.compile("to_number(value)")
+      assert_eq(query.search(data), Json::number(expected_value))
+      {
+        input_size: text.length(),
+        input_unit: "numeric string UTF-16 units",
+        iterations: if name == "to-number-short" {
+          2000
+        } else {
+          2
+        },
+        expected: 1,
+        run: () => {
+          assert_eq(query.search(data), Json::number(expected_value))
+          1
+        },
+      }
+    }
+    "to-number-overflow" => {
+      // Previously exponent saturation incorrectly returned finite 1e15.
+      let text = "0." + "0".repeat(65520) + "1e6553600000"
+      let data = Json::object(Map([("value", Json::string(text))]))
+      let query = @jmes.compile("to_number(value)")
+      let code = try {
+        query.search(data) |> ignore
+        ""
+      } catch {
+        @jmes.JmesPathError(d) => d.code
+      }
+      assert_eq(code, "invalid_value")
+      {
+        input_size: text.length(),
+        input_unit: "overflowing numeric string UTF-16 units",
+        iterations: 4,
+        expected: 1,
+        run: () => {
+          let code = try {
+            query.search(data) |> ignore
+            ""
+          } catch {
+            @jmes.JmesPathError(d) => d.code
+          }
+          assert_eq(code, "invalid_value")
+          1
         },
       }
     }

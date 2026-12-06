@@ -63,10 +63,7 @@ fn validate_number_repr(
       fail("invalid_value", 0, "invalid numeric representation")
     }
   }
-  let parsed = @json.parse(text) catch {
-    _ => fail("invalid_value", 0, "invalid numeric representation")
-  }
-  guard parsed is Number(value, ..) && value == number else {
+  guard parse_number_text(text) is Some(Number(value, ..)) && value == number else {
     fail("invalid_value", 0, "numeric representation disagrees with value")
   }
 }

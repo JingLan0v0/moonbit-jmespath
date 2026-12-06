@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.33 - long-number conversion correctness
+
+- Fix exponent truncation/saturation that could turn an overflowing decimal
+  into a finite value, or change a long exponent-cancelled value from 1 to 0.1.
+- Normalize complete valid long number tokens with a length-aware exponent
+  bound; retain every significant digit and delegate boundary rounding to
+  the binary64 converter. Keep ordinary short-number representation behavior.
+- Apply the repair to to_number, bounded JSON text input and numeric repr
+  validation; preserve syntax/error priority, Unicode work charges and batch
+  recovery. Do not rewrite quoted strings or keys in JSON documents.
+- Extend independent work-budget checks to reverse and to_number, including
+  scalar scanning, UTF-16 reversal fees, non-finite errors and array-copy bounds.
+- Add public-API, raw-JSON, rounding and registry-consumer regressions.
+
+
 ## 0.1.32 - ordinary function work-budget verification
 
 Published on 2026-12-06.

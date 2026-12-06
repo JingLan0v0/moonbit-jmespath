@@ -111,6 +111,7 @@ try {
   assert.ok(Array.isArray(names) && names.length > 0 &&
     names.every(name => typeof name === 'string' && name.trim().length > 0) &&
     new Set(names).size === names.length, 'Invalid benchmark case list');
+  report.expectedCaseCount = names.length + 3; // Three process-level cases below.
   for (const name of names) {
     const { stdout, wallMs } = runCase(name);
     const details = JSON.parse(stdout);
@@ -134,6 +135,7 @@ try {
   }));
   processCase('cli-batch', [cli, '--batch', '--compact', '-'],
     JSON.stringify(requests), requests.map(() => ({ ok: true, result: 'ok' })), requests.length);
+  assert.equal(report.cases.length, report.expectedCaseCount, 'Incomplete benchmark case matrix');
   report.status = 'passed';
 } catch (error) {
   report.status = 'failed';

@@ -44,6 +44,12 @@ explicit stack and charges repeated subtrees to query work. `json_safety.mbt`
 walks one child at a time to bound JSON depth, expanded nodes and estimated
 serialized size, including pretty indentation. `api.mbt` reserves batch error
 space and checks successful replies including their envelope before appending.
+`number_text.mbt` validates and normalizes complete long numeric tokens before
+conversion, with a length-aware exponent bound and no significant-digit loss.
+Bounded JSON text applies this only outside quoted strings; to_number and
+numeric repr validation share the same helper. Short tokens retain the core
+parser's original representation behavior. The original text is preflighted
+before document normalization. No host adapter or internal core API is needed.
 See `resource-limits.md` for the exact contract and its limitations.
 
 The conformance runner downloads only a pinned upstream revision into the OS

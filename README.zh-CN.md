@@ -5,14 +5,14 @@
 MoonJMES 是用 MoonBit 实现的 JMESPath JSON 查询库和命令行工具。可以筛选记录、提取字段、
 投影嵌套数据和排序报表。项目支持 JS 后端，命令行工具由 Node.js 运行。
 
-当前已发布版本为 **0.1.32**，详见[验证记录](docs/acceptance.md)。[Mooncakes 包](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.32) · [变更记录](CHANGELOG.md)
+当前版本为 **0.1.33**，修复长数字指数抵消引起的转换错误，并覆盖 JSON 输入和数字表示校验。[验证记录](docs/acceptance.md) · [Mooncakes 包](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.33) · [变更记录](CHANGELOG.md)
 
 ## 安装库
 
 在已有 MoonBit 模块中安装指定版本。
 
 ```sh
-moon add JingLan0v0/jmespath@0.1.32
+moon add JingLan0v0/jmespath@0.1.33
 ```
 
 最小可执行示例的 `moon.pkg` 如下。
@@ -88,9 +88,9 @@ node examples/demo.mjs
 node scripts/verify.mjs
 ```
 
-Windows 和 Ubuntu CI 使用同一命令。调试版和发布版分别运行 116 项单测、
+Windows 和 Ubuntu CI 使用同一命令。调试版和发布版分别运行 单元测试、
 892 条固定版本的 JMESPath 官方用例、演示及资源边界回归。Windows 还检查
-PowerShell。独立模型在每种构建中检查 18,741 个预算边界及 362 次批次邻居恢复，
+PowerShell。独立模型在每种构建中检查 28,110 个预算边界及 458 次批次邻居恢复，
 覆盖函数求参、运行时参数个数、Unicode 标量长度、逻辑短路和管道上下文。
 [预算检查与失败重放](docs/work-budget-checks.md)。完整验收还需要 Python 3.10+（CI 使用 3.13.17），
 并检查离线发布工具及版本无关的公共 API 消费者夹具。验证结果写入 `_build/verification-summary.json`。

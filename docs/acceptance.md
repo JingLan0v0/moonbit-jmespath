@@ -1,5 +1,35 @@
 # MoonJMES acceptance evidence
 
+## Long-number conversion repair (0.1.33)
+
+The release candidate repairs two reproducible debug/release conversion errors:
+`"0." + "0".repeat(65227) + "1e655360"` must overflow (invalid_value),
+but 0.1.32 returned 1e308; `"0." + "0".repeat(100000) + "1e100001"`
+must equal 1, but returned 0.1. Fixed exponent caps in the pinned core's
+JSON and general number parsers caused these results.
+
+Project-local normalization validates the whole long number, combines decimal
+position and exponent using a length-aware cap, removes insignificant zeros
+and retains all significant digits before binary64 rounding. It also protects
+bounded JSON input and explicit numeric repr validation. Quoted strings/keys,
+short-number repr, original input budgets and invalid-grammar priority remain.
+No installed toolchain files are modified. New units and the registry fixture
+check overflow, cancellation, rounding, Unicode scan work and batch recovery.
+
+The independent model now includes reverse and to_number: 9,216 generated
+and 154 fixed scenarios, 28,110 budget probes and 458 batch-neighbor checks
+per mode. Corpus SHA-256:
+`ea30002022ecad3a6c0e2506e648b958be381c1260e4dafa917cad694a922670`.
+All 32 model coverage categories are required; the five outcomes are
+2,149 Boolean results, 4,838 other values, 1,734 invalid-type, 607
+invalid-arity and 42 invalid-value scenarios. Copied array elements are
+bounded independently of logical work. These are model traces, not runtime
+instrumentation. [Work model](work-budget-checks.md).
+
+Publication and clean-source CI are pending at this source snapshot. The
+previous observed registry release remains 0.1.32; a later GitHub evidence
+update will record the actual publication, archive and fresh consumer.
+
 ## Ordinary function work-budget verification (0.1.32)
 
 Source `3eb6095a6ae072dd950061cb10a91d496b0e1f76` passed complete local

@@ -32,6 +32,7 @@ Save a copy of the report before running another version in the same mode.
 | Single-member object comparisons | Two 128-level objects; 512 objects nested 64 levels with CJK/emoji keys; or 20,000 simple objects | Direct equality, deep missing/first membership, validation control and absent-key membership |
 | Empty-object traversal | Two arrays of 20,000 empty objects, one empty object per operand, or two 20,000-member objects with the first left key absent | Compiled equality, including shape validation and expected-result checks |
 | Large sort | 8,192 integers in a fixed permutation | Sort with a compiled expression |
+| Numeric conversion | Short decimal; 65,534-unit overflow; 100,010-unit cancelling exponent; 65,554-unit significant-digit rounding | Reuse compiled to_number, verify exact finite result or invalid_value before timing and during each operation |
 | Long string | 524,288 UTF-16 units containing ASCII, CJK and emoji | Search with compiled `length(@)` |
 | Wide object validation | 60,000 null members with CJK, emoji and escaped punctuation in keys | Validate input and search with compiled `length(@)` |
 | Wide object serialization | The same 60,000-member object | Bounded compact serialization and output length |

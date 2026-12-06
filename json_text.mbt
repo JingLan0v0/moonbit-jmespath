@@ -71,7 +71,7 @@ fn preflight_json_text(text : String) -> Unit raise JmesPathError {
 /// per-query JSON shape limits; batch callers retain independent item checks.
 pub fn parse_json_bounded(text : String) -> Json raise JmesPathError {
   preflight_json_text(text)
-  @json.parse(text) catch {
+  @json.parse(normalize_json_numbers(text)) catch {
     @json.DepthLimitExceeded =>
       fail("limit_exceeded", 0, "JSON nesting exceeds parser limit")
     _ => fail("invalid_json", 0, "input is not valid JSON")

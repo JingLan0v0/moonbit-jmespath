@@ -24,7 +24,10 @@ The library targets MoonBit's JS backend. Resource errors are reported as
 | Batch error messages | 128 UTF-16 units plus ... if truncated | Bounded errors remain possible after the success budget is exhausted |
 
 JSON text parsing now preflights the budgets above in constant extra space,
-then uses the pinned core parser for exact grammar and decoding. The same path
+then normalizes valid long numeric tokens before the pinned core parser
+checks document grammar and decoding. The extra normalization pass is linear
+in bounded text size and allocates a replacement document only when a long
+number changes; the lexical allocation preflight itself remains constant-space. The same path
 serves search_json, CLI batch input and expression JSON literals/quoted identifiers.
 The public parse_json_bounded API applies transport budgets, not the per-query
 depth/node limits. Thus a valid batch retains independent item checks.
@@ -83,6 +86,14 @@ isolated per-item limit_exceeded error in a decoded batch.
 
 Since 0.1.5, `to_number` scans string characters against a scalar-number alphabet
 before calling the JSON parser and charges each scanned character to max_steps.
+The first forbidden Unicode scalar is also charged before returning null;
+only fully valid JSON-number grammar can produce a numeric value. Since
+0.1.33, tokens at least 1,024 UTF-16 units long are normalized before numeric
+conversion, using an exponent cap based on the entire token length. This fixes
+fixed-cap exponent cancellation in the pinned core without changing short
+number representations or dropping significant digits. Overflow still reaches
+the existing invalid_value guard; order -324 and 308 still use exact binary64
+rounding. The same repair protects bounded JSON input and numeric repr checks.
 Non-numeric arrays/objects encoded as strings return null without materializing
 their contents. Extremely long numeric strings can now return limit_exceeded.
 
