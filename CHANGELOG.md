@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.29 (Unreleased) - model-based work-budget verification
+
+- Add an independent recursive work model with canonical semantic results,
+  deterministic generated inputs and hand-checked boundaries.
+- Check 3,129 budget probes and 206 batch neighbors per build mode.
+- Add test-only public-API harness, bounded replay, corpus fingerprints and
+  fail-closed tooling checks; integrate artifact isolation and evidence into CI.
+- Package the earlier empty-object regression and benchmark additions.
+  Evaluation semantics are unchanged.
+
 ## Unreleased - empty-object traversal verification
 
 - Add exact-budget, ancestor-sibling, shared-empty mutation and membership

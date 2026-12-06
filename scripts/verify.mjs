@@ -49,6 +49,23 @@ function runEquality(env, release = false) {
   return counts;
 }
 
+function runWorkBudget(env, release = false) {
+  const output = run(process.execPath, ['scripts/work-budget-properties.mjs', ...(release ? ['--release'] : [])], { env });
+  process.stdout.write(output);
+  const lines = output.split(/\r?\n/).filter(line => line.startsWith('WORK_BUDGET_SUMMARY '));
+  if (lines.length !== 1) throw new Error('Missing or duplicate work-budget summary');
+  const counts = JSON.parse(lines[0].slice('WORK_BUDGET_SUMMARY '.length));
+  if (counts.generatedScenarios !== 1024 || counts.normativeScenarios !== 19 ||
+      counts.scenarios !== counts.generatedScenarios + counts.normativeScenarios ||
+      counts.queries !== counts.scenarios * 3 || counts.seed !== 0x20261206 ||
+      !/^[a-f0-9]{64}$/.test(counts.corpusHash) || counts.baseCorpusHash !== counts.corpusHash ||
+      !Number.isSafeInteger(counts.batches) || counts.batches < 1 ||
+      counts.recoveryChecks !== counts.batches * 2) {
+    throw new Error('Invalid work-budget coverage');
+  }
+  return counts;
+}
+
 function runComposition(env, release = false) {
   const output = run(process.execPath, ['scripts/composition-properties.mjs', ...(release ? ['--release'] : [])], { env });
   process.stdout.write(output);
@@ -102,10 +119,10 @@ const report = {
 // Retire evidence from the preceding run even when Git validation fails.
 add('prepare-reports', null, () => {
   for (const mode of modes) {
-    for (const suite of ['conformance', 'equality', 'composition']) {
+    for (const suite of ['conformance', 'equality', 'composition', 'work-budget']) {
       fs.rmSync(path.join(buildDir, `${suite}-${mode}-summary.json`), { force: true });
     }
-    for (const suite of ['equality', 'composition']) {
+    for (const suite of ['equality', 'composition', 'work-budget']) {
       fs.rmSync(path.join(buildDir, `${suite}-${mode}-failure.json`), { force: true });
     }
   }
@@ -210,6 +227,12 @@ for (const mode of modes) {
     run(moon, ['build', 'cmd/main', '--target', 'js', ...flags]);
     return describeBuiltArtifact(root, cli, 'CLI');
   });
+  if (!release) add('work-budget-tools', null, () => {
+    const output = run(process.execPath, ['--test', '--test-reporter=tap',
+      'scripts/work-budget-model.test.mjs', 'scripts/work-budget-runner.test.mjs']);
+    process.stdout.write(output);
+    return testCounts(output, /^# tests (\d+)$/m, /^# pass (\d+)$/m);
+  });
   add('scenarios', mode, () => runDemo(cli));
   add('cli', mode, () => {
     const output = runHarness('cli-integration');
@@ -236,6 +259,15 @@ for (const mode of modes) {
   });
   add('equality', mode, () => (coverage[mode].equality = runEquality(env, release)));
   add('composition', mode, () => (coverage[mode].composition = runComposition(env, release)));
+  const workBudgetHarness = path.join(buildDir, 'js', mode, 'build', 'test_support', 'work_budget', 'work_budget.js');
+  add('build-work-budget', mode, () => {
+    fs.rmSync(workBudgetHarness, { force: true });
+    run(moon, ['build', 'test_support/work_budget', '--target', 'js', ...flags]);
+    return describeBuiltArtifact(root, workBudgetHarness, 'work-budget harness');
+  });
+  add('work-budget', mode, () => (coverage[mode].workBudget = runWorkBudget(
+    {...env, JMES_WORK_BUDGET_PATH: workBudgetHarness}, release)));
+
 }
 add('compare-coverage', null, () => {
   if (!isDeepStrictEqual(coverage.debug, coverage.release)) {

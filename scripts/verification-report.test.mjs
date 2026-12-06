@@ -76,10 +76,10 @@ test('a source-check failure removes stale suite evidence', t => {
   fs.mkdirSync(build);
   const owned = ['moon-version.txt'];
   for (const mode of ['debug', 'release']) {
-    for (const suite of ['conformance', 'equality', 'composition']) {
+    for (const suite of ['conformance', 'equality', 'composition', 'work-budget']) {
       owned.push(suite + '-' + mode + '-summary.json');
     }
-    for (const suite of ['equality', 'composition']) {
+    for (const suite of ['equality', 'composition', 'work-budget']) {
       owned.push(suite + '-' + mode + '-failure.json');
     }
   }

@@ -49,6 +49,7 @@ jobs:
         # Regression: full verification must select its own debug/release builds.
         env:
           JMES_CLI_PATH: ignored-external-cli.js
+          JMES_WORK_BUDGET_PATH: ignored-external-budget.js
           JMES_VERIFY_PINNED_TOOLCHAIN: '1'
         run: node scripts/verify.mjs
       - name: Check Windows PowerShell 5.1 wrapper
@@ -65,5 +66,6 @@ jobs:
             _build/*-summary.json
             _build/equality-*-failure.json
             _build/composition-*-failure.json
+            _build/work-budget-*-failure.json
             _build/*-minimized.json
           retention-days: 30

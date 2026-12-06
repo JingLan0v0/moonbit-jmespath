@@ -1,6 +1,14 @@
 # Project status and handoff
 
-## Current verification (2026-12-06)
+## Current source (2026-12-06)
+
+Source version 0.1.29 adds independent generated work-budget verification:
+3,129 boundary probes and 206 valid batch-neighbor checks per mode, with
+corpus fingerprints and isolated failure replay. The new test-only executable
+uses public APIs. Evaluator semantics remain those of 0.1.28.
+Full verification and publication are being prepared.
+
+## Earlier verification (2026-12-06)
 
 Empty-object equality and early-key benchmarks now accompany exact-budget,
 ancestor-sibling and mutation/recovery regressions. Source `b5ddfa4` passed
