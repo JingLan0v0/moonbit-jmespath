@@ -2,7 +2,7 @@
 
 ## Long-number normalization allocation reduction (0.1.34)
 
-The source candidate copies significant digits in one or two contiguous
+This release copies significant digits in one or two contiguous
 suffix slices instead of extending a JS string once per digit. Decimal
 point placement comes from the existing full grammar scan. It preserves
 every significant digit, exponent cancellation, binary64 rounding, error
@@ -27,9 +27,40 @@ fake-CLI regressions reject incorrect or incomplete output. Corpus SHA-256:
 `9990622b1c840e5f111fd783344185d38bc40ca850ffd071fa660fe0fb0c11c8`.
 [Numeric verification](numeric-checks.md) describes the corpus and limits.
 
-Complete source verification, CI, archive extraction, publication and fresh
-installation are pending at this source snapshot. The previous observed
-Mooncakes release remains 0.1.33 until actual publication is confirmed.
+Source `09385ea650f2fd3d116bba9ff5e8375722eb7dbe` passed complete local
+verification and [Windows/Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/47622980184),
+including Windows PowerShell 5.1. Each mode passed 129 units, 892 official
+cases, 20,625 equality queries, 8,207 composition queries, 28,110 work-budget
+probes with 458 batch neighbors, and 640 independent numeric checks with
+18 neighbors. All 40 budget-tool, three numeric-tool and seven registry-tool
+Node.js tests passed. CI passed all 24 Python audit tests; local Windows
+passed 23 with one OS-permission-dependent link test skipped. All 51
+standard release benchmark workloads passed on the clean source.
+
+### Registry release 0.1.34 (2026-12-06)
+
+[JingLan0v0/jmespath@0.1.34](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.34)
+returned **200 OK**, after a **202 Accepted** preflight. The actual 124-file
+ZIP was audited against the source and its SHA-256 stayed unchanged:
+`5dfb042421a8e18e3483aec769337ececc0aef048783b8ed22d49e6296d11c78`.
+
+Independent extraction passed strict checks and all four tooling groups,
+then both modes of units, public API examples, registry fixture, CLI,
+JSON roundtrips, adversarial/equality/composition checks, official compliance,
+640 numeric checks, complete work-budget probes and a 200-case deep-result
+replay. No local toolchains, credentials, Git metadata or build output are
+included in the archive.
+
+An empty registry consumer installed exact version 0.1.34 without a local
+override or copied dependencies. All 124 installed files match the upload
+byte for byte. Both public-API fixture modes passed and reported version
+0.1.34, including coefficient layouts, raw numeric input, precise work
+boundaries and invalid-suffix handling.
+
+Generated suites ran on source and extraction; the fresh registry consumer
+checks actual installation and representative public APIs. Package documents
+remain the pre-publication source snapshot. This GitHub follow-up records
+the observed release, which does not establish organizer acceptance.
 
 ## Long-number conversion repair (0.1.33)
 

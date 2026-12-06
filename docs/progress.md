@@ -2,10 +2,23 @@
 
 ## Current state (2026-12-06)
 
-Source candidate **0.1.34** reduces long-number normalization allocations by
-copying contiguous significant digits. Local paired measurements support
-the change; all 129 current MoonBit units passed in debug and release.
-The previous registry release is 0.1.33 until formal publication is observed.
+Mooncakes **0.1.34** is published from `09385ea`, which passed complete local
+and [Windows/Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/47622980184)
+verification. It reduces long-number normalization allocations by copying
+contiguous significant digits. Nine paired rounds show lower time/RSS for
+three measured long-significand inputs; controls and scope are documented.
+
+Each mode passed 129 units, 892 official cases, 28,110 work-budget probes,
+458 budget neighbors and 640 independent numeric checks with 18 neighbors.
+All 40 budget-tool, three numeric-tool and seven registry-tool Node.js tests
+and all 51 standard release benchmark workloads passed. CI passed all 24
+Python audit tests; local Windows passed 23 with one OS-permission skip.
+
+Formal publication returned 200 OK. The audited 124-file ZIP passed complete
+independent extraction checks. A fresh exact-version registry consumer
+verified every installed byte and passed both public-API fixture modes.
+Normal Git ancestry is retained; technical checks do not imply organizer
+acceptance.
 [Candidate and release status](acceptance.md#long-number-normalization-allocation-reduction-0134).
 
 ## Earlier release (0.1.33)

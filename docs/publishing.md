@@ -5,8 +5,8 @@ Repository: https://github.com/JingLan0v0/moonbit-jmespath
 
 Use the existing account session; never commit or paste credentials.json.
 
-Latest observed release: **0.1.33**, published on 2026-12-06 with 200 OK.
-See [release evidence](acceptance.md#long-number-conversion-repair-0133).
+Latest observed release: **0.1.34**, published on 2026-12-06 with 200 OK.
+See [release evidence](acceptance.md#long-number-normalization-allocation-reduction-0134).
 The reusable commands below were verified against this release.
 
 ## Source checks and archive audit

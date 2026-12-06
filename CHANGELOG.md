@@ -2,6 +2,8 @@
 
 ## 0.1.34 - fewer long-number normalization allocations
 
+Published on 2026-12-06.
+
 - Copy significant digits as contiguous slices around the validated decimal
   point instead of building one string fragment per digit. Keep all digits,
   grammar decisions, binary64 rounding and existing work/result limits.
