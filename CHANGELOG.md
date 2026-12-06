@@ -2,6 +2,8 @@
 
 ## 0.1.36 - independent join budget and size-boundary verification
 
+Published on 2026-12-06.
+
 - Extend the independent work model to join, including eager arguments,
   runtime arity/types, inclusive invalid-element work, Unicode concatenation
   and composition with reversal, length, pipes and logical operators.

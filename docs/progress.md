@@ -2,13 +2,26 @@
 
 ## Current state (2026-12-06)
 
-Source candidate **0.1.36** expands independent join work-budget verification
-to 34,350 probes per mode and 38 model counters, preserving all 28,110 earlier
-expectations. Two new public-API boundary units bring the total to 139.
-Both targeted unit modes passed; the registry fixture checks legal outputs
-above the model domain and the inclusive real intermediate-size limit.
-Evaluator semantics and production CLI options are unchanged. Formal
-publication remains pending; the last registry release is 0.1.35.
+Mooncakes **0.1.36** is published from `628448c`, which passed complete local
+and [Windows/Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/47628347120)
+verification. Independent join budget verification now covers 34,350 probes
+and 38 model counters per mode, preserving every earlier probe. Two public
+API units check that model limits do not restrict valid library outputs,
+and verify the real inclusive intermediate-size limit/error priority.
+
+Each mode passed 139 units, 892 official cases, 81 adversarial checks with
+256 mutations, 34,350 budget probes with 518 neighbors and 640 numeric
+checks with 18 neighbors. All 47 budget-tool, three numeric-tool and seven
+registry-tool Node.js tests and 57 standard release workloads passed.
+CI passed all 24 Python audit tests; local Windows passed 23 with one
+OS-permission skip.
+
+Formal publication returned 200 OK. The audited 127-file ZIP passed complete
+independent extraction checks. A fresh exact-version consumer verified every
+installed byte and both public API modes, including outputs above the model
+domain and the real 16Mi intermediate boundary. Evaluator semantics and
+production CLI options are unchanged; no new runtime defect or performance
+gain is claimed.
 [Candidate and release status](acceptance.md#independent-join-work-and-size-boundary-verification-0136).
 
 ## Earlier release (0.1.35)

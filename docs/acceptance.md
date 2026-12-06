@@ -2,7 +2,7 @@
 
 ## Independent join work and size-boundary verification (0.1.36)
 
-The source candidate extends the independent model to join, adding 2,048
+This release extends the independent model to join, adding 2,048
 generated scenarios and 32 hand-checked references. The complete corpus
 contains 11,264 generated plus 186 fixed scenarios, for 34,350 exact-budget
 probes per mode. All 28,110 earlier probes retain their order, labels,
@@ -29,9 +29,40 @@ error priority at the next item. The registry API fixture includes these
 boundaries. Evaluator behavior and production CLI options are unchanged;
 no new runtime defect or performance gain is claimed.
 
-Complete source verification, CI, archive extraction, publication and fresh
-installation are pending at this source snapshot. The previous observed
-Mooncakes release remains 0.1.35 until publication is confirmed.
+Source `628448c899cdb45fa885c2b120b4042f82664264` passed complete local
+verification and [Windows/Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/47628347120),
+including Windows PowerShell 5.1. Each mode passed 139 units, 892 official
+cases, 81 adversarial checks with 256 grammar mutations, 20,625 equality
+queries, 8,207 composition queries, 34,350 work-budget probes with 518
+neighbors, and 640 numeric checks with 18 neighbors. All 47 budget-tool,
+three numeric-tool and seven registry-tool Node.js tests passed. CI passed
+all 24 Python audit tests; local Windows passed 23 and skipped one real-link
+creation test due to OS permissions. All 57 standard release workloads
+passed on the clean source.
+
+### Registry release 0.1.36 (2026-12-06)
+
+[JingLan0v0/jmespath@0.1.36](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.36)
+returned **200 OK** after a **202 Accepted** preflight. The actual 127-file
+ZIP was audited against the source and its SHA-256 stayed unchanged:
+`755164a9ce19cbbf3d8f1eaf2b2b106043f28460094c6e9ee34dd18877a8ce69`.
+
+Independent extraction passed strict checks and tooling regressions, then
+both modes of units, public APIs, registry fixture, CLI/JSON roundtrips,
+adversarial/equality/composition checks, official compliance, complete
+numeric/work-budget probes and a 200-case deep-result replay.
+
+An empty registry consumer installed exact version 0.1.36 without a local
+override or copied dependencies. All 127 installed files match the upload
+byte for byte. Both public-API fixture modes passed and reported version
+0.1.36, including a legal 65,537-unit output, Unicode composition and the
+inclusive real 16Mi intermediate/error boundary.
+
+The generated model suite ran on source and extraction. The fresh consumer
+checks actual installation and representative public APIs. Package documents
+remain the pre-publication snapshot; this GitHub follow-up records the
+observed release. Engineering evidence does not establish organizer
+acceptance or imply a new runtime defect was found.
 
 ## Serialization work and join allocation bounds (0.1.35)
 
