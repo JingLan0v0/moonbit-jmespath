@@ -2,11 +2,18 @@
 
 ## Current verification (2026-12-06)
 
-The current Git checkout adds empty-object equality and early-key benchmarks,
-plus exact-budget and recovery regressions for ancestor traversal and shared
-empty values. Two runtime candidates were withdrawn after timing successful
-empty-object cases alongside other workloads. Full verification is being
-prepared. Library code and published Mooncakes version remain 0.1.28.
+Empty-object equality and early-key benchmarks now accompany exact-budget,
+ancestor-sibling and mutation/recovery regressions. Source `b5ddfa4` passed
+complete local and [Windows/Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/47603345571)
+verification: 111 units and 892 official cases per mode. The release benchmark
+passed 45 workloads and the three new cases also passed debug.
+
+Both runtime candidates were withdrawn after comparing gains in empty-object
+cases with other workloads. The final benchmark matches the experimental
+baseline byte for byte. Runtime code and published Mooncakes version remain
+**0.1.28**; this round retains tests, benchmarks and documentation.
+[Verification evidence](acceptance.md#empty-object-traversal-verification-2026-12-06)
+and [experiment results](performance.md#empty-object-traversal-experiments-2026-12-06).
 
 ## Latest verified release (0.1.28)
 

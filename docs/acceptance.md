@@ -1,5 +1,35 @@
 # MoonJMES acceptance evidence
 
+## Empty-object traversal verification (2026-12-06)
+
+Source `b5ddfa4d8fff92a0e3766bf0af4bdc8482140600` passed complete local
+verification and [Windows/Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/47603345571),
+including Windows PowerShell 5.1. Each build mode passed 111 unit tests,
+892 pinned official cases, 20,625 equality-property queries and 8,207
+composition queries, alongside existing timed isolation/recovery checks,
+examples and JSON round trips.
+
+The standard release benchmark passed 45 workloads on the clean source.
+All three new empty-object/early-key workloads passed debug builds with
+case, sample and checksum checks. After withdrawing both runtime candidates,
+the final benchmark artifact was verified byte-identical to the baseline
+used in the [experiments](performance.md#empty-object-traversal-experiments-2026-12-06).
+
+Three new public-API regression units verify:
+
+- seven empty-value, sibling, size-mismatch, missing-first-key and value-type
+  scenarios at exact work budgets and one step below/above them;
+- repeated shared empty objects at six steps, ten steps after mutation,
+  budget exhaustion under the original compiled limits and recovery;
+- membership resuming after an empty child, thirteen steps before mutation,
+  fifteen afterward, and successful compiled-query reuse after restoration.
+
+Only tests, benchmark coverage and documentation are retained. Library code
+and the module version remain those of published 0.1.28. This round makes
+no new Mooncakes publication; the existing release and its separate
+108-unit source/archive checks remain recorded below. No new runtime defect
+was reproduced, and finite verification does not establish organizer acceptance.
+
 ## Single-member object comparisons (0.1.28)
 
 Source `049ecc8962128d9ca073153804c16872c01f0ba0` passed complete local

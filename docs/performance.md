@@ -65,6 +65,46 @@ total batch cost. Different allocations and garbage collection can affect
 each measurement. Use the regular verification command to check semantics and
 resource boundaries. Performance measurements have no CI time threshold.
 
+## Empty-object traversal experiments (2026-12-06)
+
+Three workloads now check equality of two arrays of 20,000 empty objects,
+a single empty object per operand, and two 20,000-member objects whose first
+left key is absent on the right. Each checks expected output before timing.
+
+Two candidates were compared with the 0.1.28 runtime from `a7748fd`, using
+the same new harness. One unified object traversal around its first member;
+the other kept the existing paths and skipped iterator/frame creation only
+for empty objects. Each initial comparison used nine alternating pairs of
+fresh release processes on Windows x64, Node.js 24.14.0 and MoonBit
+0.10.20+65efd5b93. Processes used a 256 MiB old-space limit, three warm-ups
+and nine measured samples. Values below are medians of process medians.
+
+| Candidate / set | Workload | Baseline (ms) | Candidate (ms) |
+| --- | --- | ---: | ---: |
+| Unified first-member entry | Empty-object arrays | 1.772700 | 1.548100 |
+| Unified first-member entry | Deep-object first match | 3.276475 | 3.901550 |
+| Unified first-member entry | Deep-object missing-member scan | 4.559775 | 6.416775 |
+| Empty-object guard, initial | Empty-object arrays | 1.726625 | 1.315825 |
+| Empty-object guard, initial | Wide-object member scan | 3.165350 | 3.289700 |
+| Empty-object guard, initial | Deep-object missing-member scan | 3.835650 | 4.210350 |
+| Empty-object guard, targeted repeat | Empty-object arrays | 1.797925 | 1.296675 |
+| Empty-object guard, targeted repeat | Wide-object member scan | 3.381475 | 3.389875 |
+| Empty-object guard, targeted repeat | Deep-object missing-member scan | 4.289025 | 4.363500 |
+
+The guard's targeted repeat used another nine pairs over five workloads
+with the same artifacts and settings. Its empty-object benefit was stable,
+about 24–28% across sets. Initial control costs narrowed in the repeat:
+the deep scan was about 10% higher initially and about 2% higher on repeat,
+while the wide scan changed from about 4% higher to less than 1% higher.
+Other controls also varied. These observations do not establish a stable
+10% deep-scan regression or a general improvement.
+
+Both candidates were withdrawn because an overall benefit was insufficiently
+established. The published runtime remains 0.1.28. The final standard harness
+is byte-identical to the experimental baseline artifact.
+[Verification evidence](acceptance.md#empty-object-traversal-verification-2026-12-06)
+records the retained tests and benchmark checks.
+
 ## Single-member object comparisons in 0.1.28
 
 For a one-member object, equality takes the left member, charges its key's
