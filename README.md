@@ -6,14 +6,14 @@ MoonJMES is a MoonBit library and command-line tool for querying JSON with
 JMESPath. Use it to filter records, extract fields, project nested data, and
 sort reports. It supports the JS backend, with Node.js as the CLI host.
 
-Published version **0.1.30**. See the [release verification record](docs/acceptance.md). [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.30) · [Changelog](CHANGELOG.md)
+Source version **0.1.31**. See the [release verification record](docs/acceptance.md). [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.31) · [Changelog](CHANGELOG.md)
 
 ## Install the library
 
 From an existing MoonBit module, install the exact release.
 
 ```sh
-moon add JingLan0v0/jmespath@0.1.30
+moon add JingLan0v0/jmespath@0.1.31
 ```
 
 Use this `moon.pkg` for the minimal executable.
@@ -99,6 +99,8 @@ Windows and Ubuntu CI use this command. Debug and release each run 113 unit
 tests, 892 pinned official JMESPath cases, the demos and resource-limit
 regressions. An independent model checks 9,366 work-budget boundaries and
 268 batch neighbors per mode, including short-circuit logic and pipe contexts. [Budget checks and replay](docs/work-budget-checks.md).
+Verification also requires Python 3.10+ (CI: 3.13.7). Offline release-tool
+regressions and the version-independent public-API consumer fixture are included.
 Windows also checks PowerShell. The command writes
 `_build/verification-summary.json`. [Verification setup](CONTRIBUTING.md#verification) · [GitHub Actions](https://github.com/JingLan0v0/moonbit-jmespath/actions/workflows/ci.yml)
 

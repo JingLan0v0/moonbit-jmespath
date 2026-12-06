@@ -27,6 +27,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24.14.0'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13.7'
       - name: Check verification failure and cache recovery
         run: node --test scripts/verification-report.test.mjs scripts/conformance-vectors.test.mjs
       - name: Read MoonBit version
@@ -68,4 +71,9 @@ jobs:
             _build/composition-*-failure.json
             _build/work-budget-*-failure.json
             _build/*-minimized.json
+            _build/package-audits/**/summary.json
+            _build/registry-consumers/**/summary.json
+            _build/registry-consumers/**/commands.log
+            _build/registry-consumers/**/package-audit.json
+            _build/registry-consumers/**/installed-audit.json
           retention-days: 30

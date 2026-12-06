@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.31 (Unreleased) - reproducible release verification
+
+- Add bounded, source-bound ZIP auditing and safe extraction with explicit
+  installed-file comparison and independent failure receipts.
+- Add a reusable registry consumer command deriving the exact version and
+  API fixture from the audited release source, resolving dependencies before
+  byte comparison and debug/release API checks.
+- Record tool/release identities and fixture hashes separately; keep previous
+  attempts and reject missing installations or ambiguous success markers.
+- Run offline release-tool regression tests and the source API fixture in CI;
+  keep real registry installation as a post-publication check.
+- Keep evaluator semantics and production CLI options unchanged.
+
 ## 0.1.30 - short-circuit work-budget verification
 
 Published on 2026-12-06.

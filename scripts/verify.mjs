@@ -239,6 +239,32 @@ for (const mode of modes) {
     process.stdout.write(output);
     return testCounts(output, /^# tests (\d+)$/m, /^# pass (\d+)$/m);
   });
+  if (!release) add('release-tools', null, () => {
+    const nodeOutput = run(process.execPath, ['--test', '--test-reporter=tap', 'scripts/registry-consumer.test.mjs']);
+    process.stdout.write(nodeOutput);
+    const node = testCounts(nodeOutput, /^# tests (\d+)$/m, /^# pass (\d+)$/m);
+    const pythonExecutable = process.env.PYTHON_BIN || 'python';
+    const pythonVersion = run(pythonExecutable, ['--version']).trim();
+    const pythonOutput = run(pythonExecutable, ['-B', 'scripts/test_package_audit.py']);
+    process.stdout.write(pythonOutput);
+    const lines = pythonOutput.split(/\r?\n/).filter(line => line.startsWith('PACKAGE_AUDIT_TEST_SUMMARY '));
+    if (lines.length !== 1) throw new Error('Missing or duplicate package audit test summary');
+    const python = JSON.parse(lines[0].slice('PACKAGE_AUDIT_TEST_SUMMARY '.length));
+    if (!Number.isSafeInteger(python.tests) || python.tests < 1 ||
+        !Number.isSafeInteger(python.passed) || python.passed < 1 ||
+        !Number.isSafeInteger(python.skipped) || python.skipped < 0 ||
+        python.passed + python.skipped !== python.tests) throw new Error('Invalid package audit test counts');
+    return {node, python, pythonVersion};
+  });
+  add('registry-fixture', mode, () => {
+    const output = run(moon, ['run', 'test_support/registry_consumer', '--target', 'js', ...flags]);
+    const versions = [...fs.readFileSync(path.join(root, 'moon.mod'), 'utf8').matchAll(/^version\s*=\s*"([^"]+)"\s*$/gm)];
+    if (versions.length !== 1 || output.trim().replaceAll('\r', '') !==
+        'REGISTRY_CONSUMER_VERSION ' + versions[0][1] + '\nREGISTRY_CONSUMER_OK') {
+      throw new Error('Registry API fixture version/output mismatch');
+    }
+    return {version: versions[0][1], context: 'source checkout; not a registry installation'};
+  });
   add('scenarios', mode, () => runDemo(cli));
   add('cli', mode, () => {
     const output = runHarness('cli-integration');

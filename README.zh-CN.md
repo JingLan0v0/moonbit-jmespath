@@ -5,14 +5,14 @@
 MoonJMES 是用 MoonBit 实现的 JMESPath JSON 查询库和命令行工具。可以筛选记录、提取字段、
 投影嵌套数据和排序报表。项目支持 JS 后端，命令行工具由 Node.js 运行。
 
-当前已发布版本为 **0.1.30**，详见[验证记录](docs/acceptance.md)。[Mooncakes 包](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.30) · [变更记录](CHANGELOG.md)
+当前源码版本为 **0.1.31**，详见[验证记录](docs/acceptance.md)。[Mooncakes 包](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.31) · [变更记录](CHANGELOG.md)
 
 ## 安装库
 
 在已有 MoonBit 模块中安装指定版本。
 
 ```sh
-moon add JingLan0v0/jmespath@0.1.30
+moon add JingLan0v0/jmespath@0.1.31
 ```
 
 最小可执行示例的 `moon.pkg` 如下。
@@ -92,7 +92,8 @@ Windows 和 Ubuntu CI 使用同一命令。调试版和发布版分别运行 113
 892 条固定版本的 JMESPath 官方用例、演示及资源边界回归。Windows 还检查
 PowerShell。独立模型在每种构建中检查 9,366 个预算边界及 268 次批次邻居恢复，
 覆盖逻辑短路、JSON 原值返回与管道上下文切换。
-[预算检查与失败重放](docs/work-budget-checks.md)。验证结果写入 `_build/verification-summary.json`。
+[预算检查与失败重放](docs/work-budget-checks.md)。完整验收还需要 Python 3.10+（CI 使用 3.13.7），
+并检查离线发布工具及版本无关的公共 API 消费者夹具。验证结果写入 `_build/verification-summary.json`。
 [验收设置](CONTRIBUTING.md#verification) · [GitHub Actions](https://github.com/JingLan0v0/moonbit-jmespath/actions/workflows/ci.yml)
 
 验收记录按提交保存测试结果、历史修复、归档检查和新项目安装证据。
