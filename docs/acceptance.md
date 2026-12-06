@@ -33,9 +33,42 @@ Unicode, type/arity/depth-error priority, join fees and compiled/batch
 recovery. The registry fixture includes the default-budget escaped-alias
 regression and representative exact boundaries.
 
-Complete source verification, CI, extraction, formal publication and fresh
-installation are pending at this source snapshot. The previous observed
-Mooncakes release is 0.1.34 until publication is confirmed.
+Source `08f2d5548794ab76a2a97010de2330cf9933e800` passed complete local
+verification and [Windows/Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/47626042930),
+including Windows PowerShell 5.1. Each mode passed 137 units, 892 official
+cases, 81 adversarial boundary/isolation checks, 256 grammar mutations,
+20,625 equality queries, 8,207 composition queries, 28,110 work-budget
+probes with 458 neighbors, and 640 numeric checks with 18 neighbors.
+All 40 budget-tool, three numeric-tool and seven registry-tool Node.js tests
+passed. CI passed all 24 Python audit tests; local Windows passed 23 and
+skipped one real-link creation test due to OS permissions. All 57 standard
+release benchmark workloads passed on the clean source.
+
+### Registry release 0.1.35 (2026-12-06)
+
+[JingLan0v0/jmespath@0.1.35](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.35)
+returned **200 OK** after a **202 Accepted** preflight. The actual 126-file
+ZIP was audited against the source; its SHA-256 stayed unchanged through
+publication:
+`eb67beffc514244fe9100d4df16aa3db6768770c859d5d987e8caf08bef5db23`.
+
+Independent extraction passed strict checks, all tooling regressions and
+both modes of units, public APIs, registry fixture, CLI/JSON roundtrips,
+adversarial checks (including escaped-alias recovery), equality/composition,
+official compliance, complete numeric/work-budget checks and a 200-case
+deep-result replay.
+
+An empty registry consumer installed exact version 0.1.35 without local
+overrides or copied dependencies. All 126 installed files match the upload
+byte for byte. Both public-API fixture modes passed and reported version
+0.1.35, including exact serialization work and the original default-budget
+NUL/alias batch regression with successful neighboring requests.
+
+Generated suites ran on source and extraction. The fresh consumer verifies
+actual installation and representative public APIs. Package documents
+remain the pre-publication source snapshot; this GitHub follow-up records
+the observed release. Technical checks and publication do not establish
+organizer acceptance.
 
 ## Long-number normalization allocation reduction (0.1.34)
 

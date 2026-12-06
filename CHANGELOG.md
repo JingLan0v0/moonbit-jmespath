@@ -2,6 +2,8 @@
 
 ## 0.1.35 - bounded JSON conversion work and leaner join
 
+Published on 2026-12-06.
+
 - Charge non-string to_string conversions by their conservative JSON size
   estimate after preflight and before serializing. Repeated aliases pay each
   time. Existing strings keep their identity behavior and AST-only fee.

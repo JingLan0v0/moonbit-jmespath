@@ -2,13 +2,24 @@
 
 ## Current state (2026-12-06)
 
-Source candidate **0.1.35** bounds non-string to_string work before output
-allocation, fixing a reproduced escaped-alias batch heap exhaustion.
-It also reduces join allocations while preserving its existing fees.
-All 137 current units passed in both modes, and the API fixture covers the
-original three-request amplification input. Six new benchmark cases
-extend the standard suite to 57 workloads; local paired evidence is recorded.
-Formal publication remains pending; the previous registry release is 0.1.34.
+Mooncakes **0.1.35** is published from `08f2d55`, which passed complete local
+and [Windows/Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/47626042930)
+verification. It charges non-string to_string serialization before output
+allocation, fixing reproduced escaped-alias batch heap exhaustion. It also
+reduces join allocations with unchanged join fees and error priority.
+
+Each mode passed 137 units, 892 official cases, 81 adversarial checks with
+256 mutations, 28,110 work-budget probes with 458 neighbors and 640 numeric
+checks with 18 neighbors. All 40 budget-tool, three numeric-tool and seven
+registry-tool Node.js tests and 57 standard release workloads passed.
+CI passed all 24 Python audit tests; local Windows passed 23 with one
+OS-permission skip.
+
+Formal publication returned 200 OK. The audited 126-file ZIP passed complete
+independent extraction checks. A fresh exact-version consumer verified every
+installed byte and both API fixture modes, including the original NUL/alias
+recovery. Normal Git ancestry is retained; engineering checks do not imply
+organizer acceptance.
 [Candidate and release status](acceptance.md#serialization-work-and-join-allocation-bounds-0135).
 
 ## Earlier release (0.1.34)
