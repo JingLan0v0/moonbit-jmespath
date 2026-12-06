@@ -13,7 +13,7 @@ pending validation.
 ## Source checks and archive audit
 
 Use the toolchain in `toolchain.json`, Node.js and Python 3.10 or newer
-(CI uses Python 3.13.7). `MOON_BIN` and `PYTHON_BIN` can name executables;
+(CI uses Python 3.13.17). `MOON_BIN` and `PYTHON_BIN` can name executables;
 each value is an executable path, including spaces, without shell arguments.
 The helper uses `moon` and `python` on PATH by default. When using the local
 Windows toolchain selected by `scripts/moon.ps1`, set these before the Node

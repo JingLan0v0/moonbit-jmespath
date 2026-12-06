@@ -99,7 +99,7 @@ Windows and Ubuntu CI use this command. Debug and release each run 113 unit
 tests, 892 pinned official JMESPath cases, the demos and resource-limit
 regressions. An independent model checks 9,366 work-budget boundaries and
 268 batch neighbors per mode, including short-circuit logic and pipe contexts. [Budget checks and replay](docs/work-budget-checks.md).
-Verification also requires Python 3.10+ (CI: 3.13.7). Offline release-tool
+Verification also requires Python 3.10+ (CI: 3.13.17). Offline release-tool
 regressions and the version-independent public-API consumer fixture are included.
 Windows also checks PowerShell. The command writes
 `_build/verification-summary.json`. [Verification setup](CONTRIBUTING.md#verification) · [GitHub Actions](https://github.com/JingLan0v0/moonbit-jmespath/actions/workflows/ci.yml)

@@ -92,7 +92,7 @@ Windows 和 Ubuntu CI 使用同一命令。调试版和发布版分别运行 113
 892 条固定版本的 JMESPath 官方用例、演示及资源边界回归。Windows 还检查
 PowerShell。独立模型在每种构建中检查 9,366 个预算边界及 268 次批次邻居恢复，
 覆盖逻辑短路、JSON 原值返回与管道上下文切换。
-[预算检查与失败重放](docs/work-budget-checks.md)。完整验收还需要 Python 3.10+（CI 使用 3.13.7），
+[预算检查与失败重放](docs/work-budget-checks.md)。完整验收还需要 Python 3.10+（CI 使用 3.13.17），
 并检查离线发布工具及版本无关的公共 API 消费者夹具。验证结果写入 `_build/verification-summary.json`。
 [验收设置](CONTRIBUTING.md#verification) · [GitHub Actions](https://github.com/JingLan0v0/moonbit-jmespath/actions/workflows/ci.yml)
 

@@ -11,6 +11,8 @@
   attempts and reject missing installations or ambiguous success markers.
 - Run offline release-tool regression tests and the source API fixture in CI;
   keep real registry installation as a post-publication check.
+- Pin CI Python 3.13.17, which has official Ubuntu 26.04 builds; record the
+  interpreter actually used by local verification.
 - Keep evaluator semantics and production CLI options unchanged.
 
 ## 0.1.30 - short-circuit work-budget verification
