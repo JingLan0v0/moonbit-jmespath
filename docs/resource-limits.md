@@ -1,4 +1,4 @@
-# Resource contract (0.1.14)
+# Resource contract
 
 The library targets MoonBit's JS backend. Resource errors are reported as
 `JmesPathError`. These limits are not a wall-clock deadline or OS memory sandbox.
@@ -57,6 +57,16 @@ replies use the reserved space outside the success budget.
 If no success budget remains, later requests may also get `limit_exceeded`.
 Logical work is not a CPU instruction counter: other core string routines and
 shape preflight have bounded inputs but are not charged per machine instruction.
+
+Ordinary functions evaluate arguments from left to right before checking their
+count or types. Each visited function/argument AST node costs one step. Thus
+`not_null(a,length(b))` still evaluates `length(b)` when `a` is non-null;
+an argument error stops later arguments and can precede an outer arity error.
+Logical operators charge only branches they execute. String `length` charges
+one step per Unicode scalar; array/object length uses the immediate member
+count without traversing child values. `type` and `not_null` add no work beyond
+their AST/argument visits. These existing rules have independent boundary
+checks described in [work-budget verification](work-budget-checks.md).
 
 Since 0.1.10 ordering type scans charge one step per element; comparisons charge
 one step plus one per Unicode iterator advance for strings. Sorting charges

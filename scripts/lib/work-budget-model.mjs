@@ -64,12 +64,15 @@ function validateData(data) {
     }
   }
 }
+// null denotes a variadic function accepting at least one argument.
+const functionArity = {contains: 2, type: 1, length: 1, not_null: null};
+
 // This deliberately small grammar is parsed with precedence layers, independently
 // of the production Pratt parser. Validate skipped branches too, so replay cannot
 // smuggle unsupported expressions past a successful short circuit.
 function parseModelExpression(expression) {
   assert.ok(typeof expression === 'string' && expression.length <= 512, 'Model expression exceeds 512 characters');
-  const tokens = expression.match(/contains|[ab@]|&&|\|\||==|!=|[!|(),]|[ \t\r\n]+/g) || [];
+  const tokens = expression.match(/contains|not_null|length|type|[ab@]|&&|\|\||==|!=|[!|(),]|[ \t\r\n]+/g) || [];
   assert.equal(tokens.join(''), expression, 'Unsupported model expression');
   const input = tokens.filter(t => !/^[ \t\r\n]+$/.test(t));
   assert.ok(input.length > 0 && input.length <= 128, 'Model expression exceeds token bounds');
@@ -102,10 +105,15 @@ function parseModelExpression(expression) {
     return nested(() => {
       if (take('!')) return node('!', primary());
       if (take('(')) { const inner = layer(0); expect(')'); return inner; }
-      if (take('contains')) {
-        expect('('); const left = layer(0); expect(',');
-        const right = layer(0); expect(')');
-        return node('contains', left, right);
+      if (Object.hasOwn(functionArity, input[pos])) {
+        const name = input[pos++];
+        expect('(');
+        const args = [];
+        if (!take(')')) {
+          do { args.push(layer(0)); } while (take(','));
+          expect(')');
+        }
+        return node(name, ...args);
       }
       const token = input[pos++];
       assert.ok(['a', 'b', '@'].includes(token), 'Unsupported model operand');
@@ -137,6 +145,70 @@ function interpret(expression, data, coverage) {
     if (op === 'a' || op === 'b') return {required: 1, result:
       context !== null && typeof context === 'object' && !Array.isArray(context) &&
       Object.hasOwn(context, op) ? context[op] : null};
+    if (Object.hasOwn(functionArity, op)) {
+      let required = 1;
+      if (op === 'not_null') count('notNullCalls');
+      if (op === 'type') count('typeCalls');
+      const values = [];
+      // Functions evaluate all arguments from left to right before validating
+      // arity/types or choosing a not_null result.
+      for (const child of children) {
+        const value = visit(child, context);
+        required += value.required;
+        if (value.code) {
+          count('eagerArgumentErrors');
+          return {required, code: value.code};
+        }
+        values.push(value.result);
+      }
+      const expected = functionArity[op];
+      if (expected === null ? values.length < 1 : values.length !== expected) {
+        count('arityErrors');
+        return {required, code: 'invalid_arity'};
+      }
+      const subject = values[0];
+      if (op === 'type') return {required, result: kind(subject)};
+      if (op === 'not_null') {
+        for (const value of values) {
+          if (value !== null) {
+            count('notNullFound');
+            return {required, result: value};
+          }
+        }
+        count('notNullAllNull');
+        return {required, result: null};
+      }
+      if (op === 'length') {
+        if (typeof subject === 'string') {
+          count('lengthString');
+          let result = 0;
+          for (const _ of subject) result++;
+          return {required: required + result, result};
+        }
+        if (Array.isArray(subject)) {
+          count('lengthArray');
+          return {required, result: subject.length};
+        }
+        if (subject !== null && typeof subject === 'object') {
+          count('lengthObject');
+          return {required, result: Object.keys(subject).length};
+        }
+        count('lengthInvalid');
+        return {required, code: 'invalid_type'};
+      }
+      assert.equal(op, 'contains');
+      if (Array.isArray(subject)) {
+        const result = subject.some(candidate => {
+          required += 1 + equalityWork(candidate, values[1]);
+          return canonical(candidate) === canonical(values[1]);
+        });
+        return {required, result};
+      }
+      if (typeof subject === 'string' && typeof values[1] === 'string') {
+        return {required, result: subject.includes(values[1])};
+      }
+      return {required, code: 'invalid_type'};
+    }
     const left = visit(children[0], context);
     let required = 1 + left.required;
     if (left.code) return {required, code: left.code};
@@ -151,26 +223,14 @@ function interpret(expression, data, coverage) {
     required += right.required;
     if (right.code) return {required, code: right.code};
     if (['&&', '||', '|'].includes(op)) return {required, result: right.result};
-    if (op === '==' || op === '!=') {
-      required += equalityWork(left.result, right.result);
-      const equal = canonical(left.result) === canonical(right.result);
-      return {required, result: op === '!=' ? !equal : equal};
-    }
-    assert.equal(op, 'contains');
-    if (Array.isArray(left.result)) {
-      const result = left.result.some(candidate => {
-        required += 1 + equalityWork(candidate, right.result);
-        return canonical(candidate) === canonical(right.result);
-      });
-      return {required, result};
-    }
-    if (typeof left.result === 'string' && typeof right.result === 'string') {
-      return {required, result: left.result.includes(right.result)};
-    }
-    return {required, code: 'invalid_type'};
+    assert.ok(op === '==' || op === '!=');
+    required += equalityWork(left.result, right.result);
+    const equal = canonical(left.result) === canonical(right.result);
+    return {required, result: op === '!=' ? !equal : equal};
   }
   const result = visit(tree, data);
-  if (coverage) count(result.code ? 'invalidType' : typeof result.result === 'boolean' ? 'booleanResults' : 'valueResults');
+  if (coverage) count(result.code ? result.code === 'invalid_arity' ? 'invalidArity' : 'invalidType' :
+    typeof result.result === 'boolean' ? 'booleanResults' : 'valueResults');
   return result;
 }
 export function model(expression, data) {
@@ -228,6 +288,25 @@ export function buildCases() {
     const b = value(3);
     for (const expression of compositions) add(expression, a, b, 'generated-composition-' + i);
   }
+  const functionCompositions = [
+    'not_null(a,b)', 'not_null(a)', 'not_null(a,b,a)',
+    'not_null(a,length(b))', 'not_null(length(a),length(b))',
+    'not_null(a,b) | length(@)', 'not_null(a || b,b)',
+    'not_null(a && b,type(a))', 'not_null(type(a),length(b))',
+    'type(a)', 'type(b)', 'type(length(a))', 'length(type(a))',
+    'length(a)', 'length(b)', 'length(not_null(a,b))',
+    'a | length(@)', 'a | type(length(@))',
+    'length(a) == length(b)', 'contains(a,type(b))',
+    'a || length()', 'a && type(a,b)', 'not_null(a,length())',
+    'length(a,length(b))',
+  ];
+  const functionInputs = [null, false, 0, '', [], {}, '月😀', 'e\u0301',
+    [null, false], {x: []}, '\0', '👨‍👩‍👧‍👦'];
+  for (let i = 0; i < 128; i++) {
+    const a = i % 3 === 0 ? value(4) : functionInputs[i % functionInputs.length];
+    const b = i % 5 === 0 ? value(3) : functionInputs[(i * 7 + 3) % functionInputs.length];
+    for (const expression of functionCompositions) add(expression, a, b, 'generated-function-' + i);
+  }
   const fixed = [
     ['a == b', {}, {}, 4, true],
     ['a == b', [1, 2], [1, 2], 6, true],
@@ -281,6 +360,61 @@ export function buildCases() {
     ['a || b | @', 0, 9, 4, 0],
     ['a || (b | @)', 0, 9, 2, 0],
   );
+  fixed.push(
+    ['not_null(a,b)', null, null, 3, null],
+    ['not_null(a,b)', false, null, 3, false],
+    ['not_null(a,b)', 0, 1, 3, 0],
+    ['not_null(a,b)', '', 'fallback', 3, ''],
+    ['not_null(a,b)', [], [1], 3, []],
+    ['not_null(a,b)', {}, {x: 1}, 3, {}],
+    ['not_null(a)', null, 0, 2, null],
+    ['not_null(a,b,a)', null, '月😀', 4, '月😀'],
+    ['not_null(a,length(b))', 0, null, 4, 'invalid_type'],
+    ['not_null(a,length(b))', 0, '月😀', 6, 0],
+    ['not_null(a,length(b))', 0, '😀'.repeat(64), 68, 0],
+    ['not_null(a,type(b))', 0, null, 4, 0],
+    ['not_null(length(a),length(b))', '月😀', 'e\u0301', 9, 2],
+    ['not_null(length(a),length(a))', 0, '', 3, 'invalid_type'],
+    ['type(a)', null, 0, 2, 'null'],
+    ['type(a)', false, 0, 2, 'boolean'],
+    ['type(a)', 0, 0, 2, 'number'],
+    ['type(a)', '月😀', 0, 2, 'string'],
+    ['type(a)', [], 0, 2, 'array'],
+    ['type(a)', {}, 0, 2, 'object'],
+    ['length(a)', '月😀', 0, 4, 2],
+    ['length(a)', 'e\u0301', 0, 4, 2],
+    ['length(a)', '\0', 0, 3, 1],
+    ['length(a)', '', 0, 2, 0],
+    ['length(a)', '👨‍👩‍👧‍👦', 0, 9, 7],
+    ['length(a)', 'abc', 0, 5, 3],
+    ['length(a)', ['😀', null], 0, 2, 2],
+    ['length(a)', {}, 0, 2, 0],
+    ['length(a)', Object.fromEntries([['__proto__', [1, 2]], ['月😀', {}]]), 0, 2, 2],
+    ['length(a)', false, 0, 2, 'invalid_type'],
+    ['length(a)', null, 0, 2, 'invalid_type'],
+    ['length(a)', 0, 0, 2, 'invalid_type'],
+    ['type(length(a))', '月😀', 0, 5, 'number'],
+    ['length(type(a))', null, 0, 7, 4],
+    ['length(type(a))', 0, 0, 9, 6],
+    ['a | type(length(@))', '月😀', 0, 7, 'number'],
+    ['not_null(a,b) | length(@)', '月😀', 'fallback', 8, 2],
+    ['length(a) == length(b)', '月😀', 'e\u0301', 10, true],
+    ['contains(a,type(b))', ['null', 'number'], 0, 20, true],
+    ['not_null(a && b,type(a))', 0, false, 6, false],
+    ['type(a,b)', 0, 0, 3, 'invalid_arity'],
+    ['length(a,b)', 0, 0, 3, 'invalid_arity'],
+    ['not_null(a,length())', 0, null, 3, 'invalid_arity'],
+    ['length(a,length(b))', 0, null, 4, 'invalid_type'],
+    ['length(a,length(b))', 0, [], 4, 'invalid_arity'],
+    ['a || length()', 0, null, 2, 0],
+    ['a || length()', {}, null, 3, 'invalid_arity'],
+    ['a && not_null()', [], null, 2, []],
+    ['a && not_null()', 0, null, 3, 'invalid_arity'],
+    ['not_null(a,contains())', 0, null, 3, 'invalid_arity'],
+    ['length(type(a,b))', 0, null, 4, 'invalid_arity'],
+    ['contains(a,type())', 0, null, 3, 'invalid_arity'],
+    ['type(not_null(a,b))', 0, null, 4, 'number'],
+  );
   let left = 0, right = 1;
   for (let i = 0; i < 64; i++) { left = [left]; right = [right]; }
   fixed.push(['a == b', [left, 2], [right, 2], 69, false]);
@@ -293,11 +427,14 @@ export function buildCases() {
   }
   const probes = [];
   const coverage = {andTaken: 0, andSkipped: 0, orTaken: 0, orSkipped: 0,
-    pipes: 0, negations: 0, booleanResults: 0, valueResults: 0, invalidType: 0};
+    pipes: 0, negations: 0, booleanResults: 0, valueResults: 0, invalidType: 0,
+    notNullCalls: 0, notNullFound: 0, notNullAllNull: 0, typeCalls: 0,
+    lengthString: 0, lengthArray: 0, lengthObject: 0, lengthInvalid: 0,
+    eagerArgumentErrors: 0, arityErrors: 0, invalidArity: 0};
   for (const c of scenarios) {
     const required = interpret(c.expression, c.data, coverage).required;
     for (const budget of [required - 1, required, required + 1]) probes.push(probe(c.expression, c.data, budget, c.label));
   }
   const corpusHash = createHash('sha256').update(JSON.stringify(probes)).digest('hex');
-  return {probes, scenarios: scenarios.length, generatedScenarios: 3072, normativeScenarios: fixed.length, seed, corpusHash, coverage};
+  return {probes, scenarios: scenarios.length, generatedScenarios: 6144, normativeScenarios: fixed.length, seed, corpusHash, coverage};
 }

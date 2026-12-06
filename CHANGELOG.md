@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.32 (Unreleased) - ordinary function work-budget verification
+
+- Extend the independent model to not_null, type and length, including eager
+  argument evaluation and runtime arity/error precedence.
+- Verify Unicode scalar length fees separately from UTF-16 equality charges;
+  cover container lengths, non-null false/zero/empty values and nested pipes.
+- Check 18,741 budget probes and 362 batch neighbors per mode, with 20 model
+  coverage categories and four result/error categories.
+- Add public-API regressions and extend the version-independent registry
+  consumer fixture with function argument and budget recovery cases.
+- Keep evaluator semantics and production CLI options unchanged.
+
 ## 0.1.31 - reproducible release verification
 
 Published on 2026-12-06.

@@ -1,6 +1,14 @@
 # Project status and handoff
 
-## Current state (2026-12-06)
+## Current source (2026-12-06)
+
+Source version 0.1.32 extends independent work-budget verification to ordinary
+function arguments, runtime arity, Unicode scalar lengths and null selection.
+The corpus contains 18,741 probes per mode with explicit model coverage.
+Public API and registry-consumer regressions cover error priority and recovery.
+Evaluator semantics are unchanged. Full validation and publication are pending.
+
+## Earlier release (0.1.31)
 
 Mooncakes **0.1.31** is published from `0998dd1`, which passed complete local
 and [Windows/Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/47612354913)
