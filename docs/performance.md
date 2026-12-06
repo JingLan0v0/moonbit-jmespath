@@ -32,6 +32,7 @@ Save a copy of the report before running another version in the same mode.
 | Single-member object comparisons | Two 128-level objects; 512 objects nested 64 levels with CJK/emoji keys; or 20,000 simple objects | Direct equality, deep missing/first membership, validation control and absent-key membership |
 | Empty-object traversal | Two arrays of 20,000 empty objects, one empty object per operand, or two 20,000-member objects with the first left key absent | Compiled equality, including shape validation and expected-result checks |
 | Large sort | 8,192 integers in a fixed permutation | Sort with a compiled expression |
+| join / to_string | Short, Unicode, large and empty joins; container serialization and String identity | Compiled calls with preflight/result assertions; precise workload sizes in the comparison below |
 | Numeric conversion | Short decimal; 65,534-unit overflow; 100,010-unit cancelling exponent; 65,554-unit significant-digit rounding; 65,544-unit split coefficient; 65,543-unit integer coefficient | Reuse compiled to_number, verify exact finite result or invalid_value before timing and during each operation |
 | Long string | 524,288 UTF-16 units containing ASCII, CJK and emoji | Search with compiled `length(@)` |
 | Wide object validation | 60,000 null members with CJK, emoji and escaped punctuation in keys | Validate input and search with compiled `length(@)` |
@@ -65,6 +66,39 @@ the median. Batch compilation in isolation provides a comparison point for
 total batch cost. Different allocations and garbage collection can affect
 each measurement. Use the regular verification command to check semantics and
 resource boundaries. Performance measurements have no CI time threshold.
+
+## String construction comparison (2026-12-06)
+
+The 0.1.35 candidate removes join's temporary string array and per-part
+StringView conversions. It first completes the existing element work,
+type and UTF-16 size checks, then writes strings in a second pass. The
+same candidate also charges non-string to_string serialization work
+before allocation. Its preflight/output representation is unchanged.
+
+The 0.1.34 runtime from `56c0f2c` and candidate used the same six new
+API workloads on the local Windows x64 host, MoonBit 0.10.20+65efd5b93
+and Node.js 24.14.0. Nine rounds alternated AB/BA order per case; each
+fresh process used three warm-ups, nine measured samples and a 256 MiB
+old-space limit. Values are medians of nine process medians; peak RSS
+includes setup, input validation and JIT work.
+
+| Case | Input | Baseline ms | Candidate ms | Baseline RSS KiB | Candidate RSS KiB |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Many short joins | 60,000 one-character parts | 3.708125 | 3.044700 | 93,844 | 79,656 |
+| Unicode joins | 20,000 CJK/emoji parts, slash/newline separator | 1.863175 | 1.511975 | 68,356 | 63,396 |
+| Large parts | 64 parts of 8,192 units | 2.634050 | 2.621050 | 46,320 | 46,104 |
+| Empty join | Empty input array | 0.000579 | 0.000586 | 51,188 | 51,140 |
+| Container to_string | 2,048 records and metadata | 2.096050 | 2.050750 | 64,384 | 64,348 |
+| String to_string | 65,536-unit existing string | 0.365069 | 0.363213 | 44,824 | 44,856 |
+
+The two many-part joins improved by about 18–19% in local median time;
+the controls were similar within overlapping process ranges. This is
+workload-specific evidence, not a general speed or memory guarantee.
+The standard release benchmark now includes all six cases, for 57 total
+workloads. The shared benchmark source SHA-256 is
+`745a5a6ea94c985936c7bcd3eaea99957eb7a97f921999d718df26b3bcab8e95`.
+Raw paired processes and executable/source hashes are retained locally
+under `_build/0135-string-pair/`.
 
 ## Long-number normalization comparison (2026-12-06)
 

@@ -416,6 +416,72 @@ fn check_batch() -> Unit raise {
 }
 
 ///|
+fn check_serialization_work() -> Unit raise {
+  // String identity costs only two AST visits. Non-strings additionally pay
+  // the conservative compact JSON estimate, including caller-supplied repr.
+  for
+    (input, required, expected) in [
+      (Json::string("月😀"), 2, Json::string("月😀")),
+      (Json::array([Json::null()]), 10, Json::string("[null]")),
+      (
+        Json::object(Map([("x", Json::null())])),
+        15,
+        Json::string("{\"x\":null}"),
+      ),
+      (Json::number(0.0, repr="-0"), 4, Json::string("-0")),
+    ] {
+    for budget in [required - 1, required, required + 1] {
+      let limits = { ..@jmespath.default_limits(), max_steps: budget, }
+      let query = @jmespath.compile("to_string(@)", limits~)
+      if budget < required {
+        let error = try {
+          query.search(input) |> ignore
+          None
+        } catch {
+          @jmespath.JmesPathError(d) => Some((d.code, d.message))
+        }
+        assert_eq(
+          error,
+          Some(("limit_exceeded", "evaluation exceeds max_steps")),
+        )
+        if budget >= 2 {
+          assert_eq(query.search(Json::string("kept")), Json::string("kept"))
+        }
+      } else {
+        assert_eq(query.search(input), expected)
+      }
+    }
+  }
+  assert_work(
+    "join(a,b)", "{\"a\":\"月😀\",\"b\":[\"\",\"x\"]}", 5, "\"月😀x\"",
+  )
+  assert_work("join(a,b)", "{\"a\":\"-\",\"b\":[]}", 3, "\"\"")
+  // Keep the large value in the input only once. The expression creates
+  // aliases; the first unaffordable escaping pass must fail before allocation.
+  let payload = Json::object(
+    Map([("payload", Json::string("\u0000".repeat(512 * 1024)))]),
+  )
+  let source = "map(&to_string(@),[" + Array::make(64, "@").join(",") + "])"
+  let requests = Json::array([
+    @json.parse("{\"expression\":\"@\",\"data\":\"before\"}"),
+    Json::object(Map([("expression", Json::string(source)), ("data", payload)])),
+    @json.parse("{\"expression\":\"@\",\"data\":\"after\"}"),
+  ])
+  guard @jmespath.search_batch(requests) is Array(replies) else {
+    fail("expected isolated serialization work replies")
+  }
+  assert_eq(replies.length(), 3)
+  assert_eq(replies[0], @json.parse("{\"ok\":true,\"result\":\"before\"}"))
+  assert_eq(
+    replies[1],
+    @json.parse(
+      "{\"ok\":false,\"error\":{\"code\":\"limit_exceeded\",\"message\":\"evaluation exceeds max_steps\",\"offset\":5}}",
+    ),
+  )
+  assert_eq(replies[2], @json.parse("{\"ok\":true,\"result\":\"after\"}"))
+}
+
+///|
 fn check_serialization() -> Unit raise {
   let value = @jmespath.parse_json_bounded(
     "{\"月😀\":\"月\\n\\\"\\\\/\",\"items\":[true,null,1]}",
@@ -468,6 +534,7 @@ fn main raise {
   check_number_normalization()
   check_batch()
   check_serialization()
+  check_serialization_work()
   println("REGISTRY_CONSUMER_VERSION " + @jmespath.version())
   println("REGISTRY_CONSUMER_OK")
 }

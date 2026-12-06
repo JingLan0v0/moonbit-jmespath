@@ -1,5 +1,42 @@
 # MoonJMES acceptance evidence
 
+## Serialization work and join allocation bounds (0.1.35)
+
+A valid batch could previously exhaust the Node heap before its final
+size check. A 148-character map/to_string expression expands 64 aliases
+of a 512 Ki-unit NUL payload; the input is 3,145,986 bytes. Both 0.1.34
+debug/release processes exited 134 with empty stdout under a 192 MiB
+old-space limit, losing the valid before/after replies.
+
+Non-string to_string now performs the existing JSON preflight, charges
+its conservative compact output estimate to max_steps, then serializes.
+Each repeated conversion pays separately. The same input now exits 0
+in both modes with before/limit_exceeded/after and a max_steps diagnostic
+at scalar offset 5. The timed CLI regression is part of adversarial
+verification. This addresses the reproduced path; resource limits are
+not a general OS memory sandbox.
+
+The new fee can reject large conversions that previously fit the same
+work budget. String identity calls keep their AST-only behavior.
+Size/depth/finite/repr preflight remains before the serialization fee.
+[Exact contract and migration](resource-limits.md#json-conversion-work).
+
+join validates all visited element types, sizes and work before building
+its output, and now builds without a temporary string array. Fees and
+error precedence remain unchanged. Nine alternating baseline/candidate
+rounds show about 18–19% lower local median time for two many-part joins;
+large/empty joins and to_string controls are similar.
+[Method and measurements](performance.md#string-construction-comparison-2026-12-06).
+
+Eight new public-API units cover precise serialization estimates, repr,
+Unicode, type/arity/depth-error priority, join fees and compiled/batch
+recovery. The registry fixture includes the default-budget escaped-alias
+regression and representative exact boundaries.
+
+Complete source verification, CI, extraction, formal publication and fresh
+installation are pending at this source snapshot. The previous observed
+Mooncakes release is 0.1.34 until publication is confirmed.
+
 ## Long-number normalization allocation reduction (0.1.34)
 
 This release copies significant digits in one or two contiguous

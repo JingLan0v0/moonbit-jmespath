@@ -2,6 +2,17 @@
 
 ## Current state (2026-12-06)
 
+Source candidate **0.1.35** bounds non-string to_string work before output
+allocation, fixing a reproduced escaped-alias batch heap exhaustion.
+It also reduces join allocations while preserving its existing fees.
+All 137 current units passed in both modes, and the API fixture covers the
+original three-request amplification input. Six new benchmark cases
+extend the standard suite to 57 workloads; local paired evidence is recorded.
+Formal publication remains pending; the previous registry release is 0.1.34.
+[Candidate and release status](acceptance.md#serialization-work-and-join-allocation-bounds-0135).
+
+## Earlier release (0.1.34)
+
 Mooncakes **0.1.34** is published from `09385ea`, which passed complete local
 and [Windows/Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/47622980184)
 verification. It reduces long-number normalization allocations by copying

@@ -6,14 +6,14 @@ MoonJMES is a MoonBit library and command-line tool for querying JSON with
 JMESPath. Use it to filter records, extract fields, project nested data, and
 sort reports. It supports the JS backend, with Node.js as the CLI host.
 
-Published version **0.1.34** reduces long-number normalization allocations while preserving numeric correctness and work limits. See the [release verification record](docs/acceptance.md). [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.34) · [Changelog](CHANGELOG.md)
+Version **0.1.35** charges non-string JSON conversion before allocation and reduces join allocations. See the [release verification record](docs/acceptance.md). [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.35) · [Changelog](CHANGELOG.md)
 
 ## Install the library
 
 From an existing MoonBit module, install the exact release.
 
 ```sh
-moon add JingLan0v0/jmespath@0.1.34
+moon add JingLan0v0/jmespath@0.1.35
 ```
 
 Use this `moon.pkg` for the minimal executable.
@@ -83,7 +83,8 @@ Default query limits include 16,384 Unicode scalars for the expression, AST
 depth 256, one million work steps, and 100,000 materialized result elements.
 The evaluator also caps active call depth at 128. The CLI reads at most 16 MiB
 of input, and a batch accepts at most 10,000 requests. Input and output shape
-checks bound JSON expansion. [Resource limits](docs/resource-limits.md)
+checks bound JSON expansion. Non-string `to_string` conversions charge their
+conservative JSON size estimate before allocation. [Resource limits](docs/resource-limits.md#json-conversion-work)
 
 Function error positions count Unicode scalars from zero. Results can share
 collections with caller input, and reused compiled queries keep independent

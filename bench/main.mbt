@@ -33,12 +33,20 @@ let case_names : Array[String] = [
   "contains-singleton-key-missing", "equality-empty-objects", "equality-empty-one",
   "equality-object-first-missing", "to-number-short", "to-number-overflow", "to-number-cancelled-exponent",
   "to-number-long-significand", "to-number-split-significand", "to-number-integer-significand",
+  "join-many-short", "join-unicode", "join-large-parts", "join-empty", "to-string-object",
+  "to-string-string",
 ]
 
 ///|
 fn array_count(value : Json) -> Int32 {
   guard value is Array(items) else { panic() }
   items.length()
+}
+
+///|
+fn string_units(value : Json) -> Int32 {
+  guard value is String(text) else { panic() }
+  text.length()
 }
 
 ///|
@@ -684,6 +692,119 @@ fn make_case(name : String) -> BenchCase raise {
             _ => fail("expected missing object key")
           }
         },
+      }
+    }
+    "join-many-short" | "join-unicode" | "join-large-parts" | "join-empty" => {
+      let size = if name == "join-many-short" {
+        60000
+      } else if name == "join-unicode" {
+        20000
+      } else if name == "join-large-parts" {
+        64
+      } else {
+        0
+      }
+      let part = if name == "join-unicode" {
+        "月😀"
+      } else if name == "join-large-parts" {
+        "x".repeat(8192)
+      } else {
+        "a"
+      }
+      let separator = if name == "join-unicode" {
+        "/\n"
+      } else if name == "join-large-parts" {
+        ","
+      } else {
+        "-"
+      }
+      let data = Json::object(
+        Map([
+          ("separator", Json::string(separator)),
+          ("parts", Json::array(Array::make(size, Json::string(part)))),
+        ]),
+      )
+      let expected = if size == 0 {
+        ""
+      } else {
+        (part + separator).repeat(size - 1) + part
+      }
+      assert_eq(
+        expected.length(),
+        if size == 0 {
+          0
+        } else {
+          size * part.length() + (size - 1) * separator.length()
+        },
+      )
+      let query = @jmes.compile("join(separator,parts)")
+      assert_eq(query.search(data), Json::string(expected))
+      {
+        input_size: size,
+        input_unit: if name == "join-unicode" {
+          "3-unit Unicode strings with a 2-unit separator"
+        } else if name == "join-large-parts" {
+          "8192-unit ASCII strings"
+        } else {
+          "1-unit ASCII strings"
+        },
+        iterations: if size == 0 {
+          2000
+        } else if name == "join-large-parts" {
+          2
+        } else {
+          4
+        },
+        expected: expected.length(),
+        run: () => string_units(query.search(data)),
+      }
+    }
+    "to-string-object" => {
+      let size = 2048
+      let records = Json::array(
+        Array::makei(size, i => {
+          Json::object(
+            Map([
+              ("id", Json::number(i.to_double())),
+              ("name", Json::string("月😀/\n")),
+              ("active", Json::boolean(i % 2 == 0)),
+            ]),
+          )
+        }),
+      )
+      let data = Json::object(
+        Map([
+          ("items", records),
+          (
+            "meta",
+            Json::object(Map([("count", Json::number(size.to_double()))])),
+          ),
+        ]),
+      )
+      let expected = @jmes.stringify_bounded(data)
+      assert_eq(@json.parse(expected), data)
+      let query = @jmes.compile("to_string(@)")
+      assert_eq(query.search(data), Json::string(expected))
+      {
+        input_size: size,
+        input_unit: "three-field records in an object with metadata",
+        iterations: 2,
+        expected: expected.length(),
+        run: () => string_units(query.search(data)),
+      }
+    }
+    "to-string-string" => {
+      let text = "月😀".repeat(21845) + "x"
+      let data = Json::string(text)
+      let query = @jmes.compile("to_string(@)")
+      assert_eq(text.length(), 65536)
+      assert_eq(query.search(data), data)
+      {
+        input_size: text.length(),
+        input_unit: "string UTF-16 units passed through unchanged",
+        iterations: 16,
+        expected: text.length(),
+        run: () => string_units(query.search(data)),
       }
     }
     "to-number-short"

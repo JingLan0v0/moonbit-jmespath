@@ -397,16 +397,12 @@ fn evaluate_function(
       guard values[0] is String(separator) && values[1] is Array(items) else {
         return invalid_type(name)
       }
-      let strings : Array[String] = []
+      let mut first = true
       let mut units = 0
       for item in items {
         state.tick()
         guard item is String(text) else { return invalid_type(name) }
-        let separator_size = if strings.is_empty() {
-          0
-        } else {
-          separator.length()
-        }
+        let separator_size = if first { 0 } else { separator.length() }
         if separator_size > 16777216 - units {
           fail("limit_exceeded", 0, "join exceeds string size budget")
         }
@@ -415,9 +411,19 @@ fn evaluate_function(
           fail("limit_exceeded", 0, "join exceeds string size budget")
         }
         units += text.length()
-        strings.push(text)
+        first = false
       }
-      Json::string(strings.join(separator))
+      // Complete type/size/work validation before allocating the joined text.
+      // The second pass avoids a temporary string array and per-item views.
+      let output = StringBuilder()
+      for i in 0..<items.length() {
+        guard items[i] is String(text) else { return invalid_type(name) }
+        if i > 0 {
+          output.write_string(separator)
+        }
+        output.write_string(text)
+      }
+      Json::string(output.to_string())
     }
     "keys" => {
       require_arity(name, values.length(), 1)
@@ -542,7 +548,14 @@ fn evaluate_function(
       require_arity(name, values.length(), 1)
       match values[0] {
         String(_) => values[0]
-        value => Json::string(stringify_bounded(value))
+        value => {
+          // Preflight before charging, then reject unaffordable serialization
+          // before core.stringify allocates escaped output. Repeated aliases
+          // must pay again; only an existing String remains an identity call.
+          let estimate = measure_json(value, false)
+          state.charge(estimate.units)
+          Json::string(value.stringify())
+        }
       }
     }
     "type" => {

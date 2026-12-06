@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.1.35 - bounded JSON conversion work and leaner join
+
+- Charge non-string to_string conversions by their conservative JSON size
+  estimate after preflight and before serializing. Repeated aliases pay each
+  time. Existing strings keep their identity behavior and AST-only fee.
+- Fix a reproducible batch heap exhaustion: 64 escaped conversions of a
+  512 Ki-unit NUL payload previously terminated both debug/release processes
+  with no replies under 192 MiB; it now returns an isolated max_steps error.
+- Keep join's complete work/type/size validation before output construction,
+  and remove the temporary string array and per-item string views.
+- Add exact-fee, diagnostic-priority, shared-input and batch recovery tests
+  and a persistent timed CLI crash regression. Extend the registry fixture.
+- Add six string benchmarks. Nine alternating pairs show about 18–19% lower
+  time for two measured many-part joins, with stable controls on the local host.
+
+
 ## 0.1.34 - fewer long-number normalization allocations
 
 Published on 2026-12-06.

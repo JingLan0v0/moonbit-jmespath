@@ -57,6 +57,11 @@ for (const suffix of ['', '|to_string(@)', '|@ == @', '|contains([@], @)']) {
   isolated(`expanded output ${suffix}`, expansion+suffix, 0);
 }
 isolated('join amplification', 'join(separator, items)', {separator:'x'.repeat(1024*1024),items:Array(32).fill('')});
+// Repeated escaped serialization must reject on work before allocating a large
+// independent string for every alias, preserving both neighboring responses.
+isolated('to_string escaped alias amplification',
+  'map(&to_string(@),[' + Array(64).fill('@').join(',') + '])',
+  {payload: String.fromCharCode(0).repeat(512 * 1024)});
 isolated('non-finite arithmetic', 'sum(@)', [1e308,1e308], 'invalid_value');
 isolated('hidden non-finite arithmetic', 'type(sum(@))', [1e308,1e308], 'invalid_value');
 isolated('hidden non-finite conversion', 'type(to_number(@))', '1e999', 'invalid_value');

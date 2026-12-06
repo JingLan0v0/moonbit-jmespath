@@ -8,7 +8,7 @@ The library targets MoonBit's JS backend. Resource errors are reported as
 | Expression length | 16,384 Unicode scalar values by default | Check UTF-16 length as a fast bound, then count scalars if needed before allocation; configurable in Limits |
 | Parser recursion and AST depth | 256 maximum | Checked while parsing and constructing nodes; configurable downward |
 | Active evaluator calls | 128 hard cap | Separate from AST depth because function evaluation uses multiple host frames |
-| Logical evaluation work | 1,000,000 by default | AST visits, equality visits/string comparisons, reductions, array membership, join and merge iterations, and one step per JSON node on the first copy of each container literal per search |
+| Logical evaluation work | 1,000,000 by default | AST visits, equality visits/string comparisons, reductions, array membership, join/merge iterations, non-string to_string output estimates, and one step per JSON node on the first copy of each container literal per search |
 | Materialized result elements | 100,000 by default | Query-operator/function array elements and unique object keys, including intermediate results; JSON shape guards also apply |
 | In-memory JSON input/result | Depth 256, root at 0; 1,000,000 expanded nodes | Iterative traversal; shared references count per occurrence |
 | Output estimate | 16,777,216 UTF-16 units | Conservative estimate includes escaping and pretty indentation; checked before serialization |
@@ -122,12 +122,60 @@ using scaled addition with rounding residuals if the running sum overflows.
 The additional pass charges for each element and each residual visited.
 `sum` still reports a non-finite result as `invalid_value`.
 
+## JSON conversion work
+
+Since 0.1.35, each non-string `to_string` call validates its input with the
+existing compact JSON preflight, then charges the resulting conservative
+UTF-16 output estimate to max_steps **before** constructing the serialized
+string. Reusing the same object or array pays again on every conversion.
+This prevents cheap repeated conversion of shared escaped input from
+allocating many large strings before the final result-size check.
+
+Existing String arguments are returned directly and pay only their visited
+AST nodes. The separate `stringify_bounded` API keeps its shape/output
+preflight; it does not run inside an evaluator work state.
+
+These are estimate units, not exact output characters:
+
+| JSON value | Additional conversion work |
+| --- | --- |
+| Number without repr | 32 |
+| Number with validated repr | repr UTF-16 length |
+| Null or Boolean | 5 |
+| String nested in a container | length + 2; add 5 per control unit, 1 per quote/backslash/slash |
+| Array | 2 + one separator unit per member + each member estimate |
+| Object | 2 + each key string estimate + 3 per member + each value estimate |
+
+For `to_string(@)`, add two AST visits to these estimates. Thus null costs
+7 steps, an ordinary number 34, an empty array 4, `[null]` 10 and
+`{"x":1}` 42. A top-level String remains a two-step identity call. Function
+arguments are still evaluated eagerly before arity checks; preflight size,
+depth and representation errors precede this new serialization fee.
+The preflight remains a bounded traversal, rather than a step-by-step CPU
+deadline. Resource budgets do not guarantee a universal heap bound.
+
+Large non-string conversions that formerly fit the same max_steps may now
+return limit_exceeded. Trusted callers can set a larger valid work limit;
+that does not replace host memory/time controls. The reproduced regression
+maps 64 copies of a 512 Ki-unit NUL payload through to_string. Under the
+default budget it now reports max_steps before allocating the first escaped
+copy, preserving the valid neighboring batch replies.
+
+`join` keeps its existing fee: one step for each visited array element,
+including the first invalid element, after argument/type/arity checks.
+It performs its complete type, size and work preflight before constructing
+output; the construction pass is covered by that fee. It does not charge
+max_results for a string result. Separator and text size checks use UTF-16
+units, and final output escaping can impose a stricter size limit.
+
 ## Regression inputs
 
 - 4,000 exclamation marks plus @: the September parser failure.
 - 255 nested to_array calls: the separately reproduced October evaluator crash.
 - Thirty [@,@] stages: exponential output expansion despite a small syntax tree.
 - Expanded results passed to to_string, equality and contains.
+- 64 repeated escaped to_string conversions of a 512 Ki-unit NUL payload,
+  preserving batch neighbors under a 192 MiB test old-space limit.
 - A large join separator, deep JSON data/literals, non-finite arithmetic, and
   cumulative large batch results followed by a small normal request.
 

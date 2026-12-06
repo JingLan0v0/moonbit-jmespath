@@ -74,6 +74,14 @@ The emoji counts as one Unicode scalar.
 See [resource-limits.md](resource-limits.md) before accepting untrusted input.
 Budgets provide bounded operations/input/output, not an OS isolation boundary.
 
+## JSON conversion budgets
+
+Non-string `to_string` calls now pay the compact JSON preflight estimate to
+max_steps before serialization. Large conversions can therefore exhaust the
+work budget even when their final text fits the output-size limit. Repeated
+conversions pay separately; String arguments return their existing value.
+[Exact fees and examples](resource-limits.md#json-conversion-work).
+
 ## CLI automation
 
 Run `moon run cmd/main --target js -- --help` for options. `--compact` changes
