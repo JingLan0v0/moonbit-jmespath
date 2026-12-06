@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.1.29 (Unreleased) - model-based work-budget verification
+## 0.1.29 - model-based work-budget verification
+
+Published on 2026-12-06.
 
 - Add an independent recursive work model with canonical semantic results,
   deterministic generated inputs and hand-checked boundaries.
@@ -10,7 +12,7 @@
 - Package the earlier empty-object regression and benchmark additions.
   Evaluation semantics are unchanged.
 
-## Unreleased - empty-object traversal verification
+### Empty-object traversal verification
 
 - Add exact-budget, ancestor-sibling, shared-empty mutation and membership
   recovery regressions.

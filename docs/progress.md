@@ -1,12 +1,23 @@
 # Project status and handoff
 
-## Current source (2026-12-06)
+## Current state (2026-12-06)
 
-Source version 0.1.29 adds independent generated work-budget verification:
-3,129 boundary probes and 206 valid batch-neighbor checks per mode, with
-corpus fingerprints and isolated failure replay. The new test-only executable
-uses public APIs. Evaluator semantics remain those of 0.1.28.
-Full verification and publication are being prepared.
+Mooncakes **0.1.29** is published from `32185b4`, which passed complete local
+and [Windows/Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/47605691866)
+verification. Each mode passed 111 units, 892 official cases and the new
+3,129 work-budget probes with 206 batch neighbors. Ten Node.js tooling tests
+and all 45 standard release benchmarks passed.
+
+The fixed-seed independent model adds precise budget boundaries, bounded
+failure replay and corpus fingerprints. Test-only host code stays outside
+the reusable library; evaluator semantics are unchanged.
+
+Preflight returned 202 Accepted and formal publication returned 200 OK.
+Independent extraction passed both modes including the new budget suite.
+A fresh registry consumer passed public API checks in both modes; all 106
+installed files match the upload byte for byte.
+[Release evidence](acceptance.md#model-based-work-budgets-0129) and
+[budget-check commands](work-budget-checks.md) describe the scope.
 
 ## Earlier verification (2026-12-06)
 
@@ -23,7 +34,7 @@ baseline byte for byte. Runtime code and published Mooncakes version remain
 [Verification evidence](acceptance.md#empty-object-traversal-verification-2026-12-06)
 and [experiment results](performance.md#empty-object-traversal-experiments-2026-12-06).
 
-## Latest verified release (0.1.28)
+## Earlier release (0.1.28)
 
 Mooncakes **0.1.28** is published from `049ecc8`, which passed complete local
 and [Windows/Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/47549235482)

@@ -15,7 +15,7 @@ node scripts/work-budget-properties.mjs --release
 ```
 
 The deterministic seed is `0x20261206`. There are 1,024 generated scenarios
-and 19 hand-checked cases. Each is probed below, at and above its required
+and 19 explicit reference cases. Each is probed below, at and above its required
 budget: **3,129 boundary queries per mode**. Batch neighbors add 206 checks
 that valid requests survive errors in the same batch.
 
@@ -38,6 +38,8 @@ used only for semantic equality. Special names such as `__proto__` use own
 properties. Model values are finite JSON, bounded to 128 levels, 8,192 nodes
 and 65,536 UTF-16 units per key/string. Shared references cannot survive JSON
 transport; existing MoonBit mutation and shared-reference regressions remain.
+The two operands share the model's 8,192-node bound. The harness receives
+only expressions, data and budgets; expectations stay in the controller.
 
 Full verification removes the prior executable, requires a nonempty rebuilt
 artifact and records its SHA-256. It overrides inherited

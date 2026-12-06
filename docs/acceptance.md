@@ -1,5 +1,58 @@
 # MoonJMES acceptance evidence
 
+## Model-based work budgets (0.1.29)
+
+Source `32185b4816521ba789805b6a3754d6d07c3a6960` passed complete local
+verification and [Windows/Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/47605691866),
+including Windows PowerShell 5.1. Each mode passed 111 MoonBit unit tests,
+892 pinned official cases, 20,625 equality-property queries, 8,207 composition
+queries, **3,129 new work-budget boundary queries** and 206 valid batch-neighbor
+checks. Ten Node.js model/protocol/replay tests also passed. The standard
+release benchmark passed all 45 workloads.
+
+The new suite uses a fixed seed, 1,024 generated scenarios and 19 explicit
+reference cases. Each scenario checks one step below, at and above the
+independent model's required work. Canonical JSON determines semantic
+equality; a separate recursive specification counts visits, UTF-16 charges
+and short-circuit work. It uses the actual transmitted member order and
+own-key lookup, including special names and integer-index keys.
+Full-corpus SHA-256:
+`a8388fb5659e28b598b6595fed7992e92ba25aff3e81bc7e6ed3aee7d3ba26f6`.
+
+The test-only MoonBit executable receives expressions, data and a budget,
+then calls public library APIs. Expected results remain in the Node.js
+controller. Full verification deletes/rebuilds each mode's harness and
+records its SHA, overrides inherited artifact paths, and compares coverage
+and corpus fingerprints across modes. Failure replay recalculates
+expectations and preserves full-run evidence in a separate directory.
+[Model scope, commands and replay](work-budget-checks.md) document the bounds.
+
+This release improves verification and packages the earlier regression
+additions. Evaluator semantics are unchanged; no new runtime defect or
+performance improvement is claimed.
+
+### Registry release 0.1.29 (2026-12-06)
+
+[JingLan0v0/jmespath@0.1.29](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.29)
+returned **200 OK** after a **202 Accepted** preflight. The 106-file archive
+matches the source above and excludes credentials, Git metadata, toolchains,
+hidden caches and build output. SHA-256:
+`7e3b0f88c47c20af73ee95bb92a0b1e0c5f540a450aac332c8affe0ddbebf2ec`.
+
+An independent extraction passed strict checks, all ten new Node.js tooling
+tests, and both modes' 111 units, 892 official cases, existing properties,
+CLI/examples, adversarial checks and 3,129 work-budget probes. A new consumer
+ran `moon add JingLan0v0/jmespath@0.1.29` without a local override. All 106
+installed files match the upload byte for byte; the installed dependency's
+manifest and `version()` report 0.1.29.
+
+Both consumer modes passed the empty-object ancestor/mutation regressions,
+earlier singleton and membership budgets, the September three-request parser
+isolation case and bounded serialization, including preserved and forged
+numeric text. Package documents are a pre-publication snapshot. This GitHub
+follow-up records the observed release without overwriting that archive;
+technical verification and publication do not establish organizer acceptance.
+
 ## Empty-object traversal verification (2026-12-06)
 
 Source `b5ddfa4d8fff92a0e3766bf0af4bdc8482140600` passed complete local
