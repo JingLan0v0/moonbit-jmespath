@@ -1,13 +1,26 @@
 # Project status and handoff
 
-## Current source (2026-12-06)
+## Current state (2026-12-06)
 
-Source version 0.1.31 adds reusable release archive auditing and exact-version
-registry-consumer verification, replacing per-version temporary scripts.
-Reports retain source identity, fixture/archive hashes and independent attempts.
-Offline failure regressions and the source API fixture join default verification;
-real registry checks remain an explicit post-publication step.
-Validation and publication are being prepared.
+Mooncakes **0.1.31** is published from `0998dd1`, which passed complete local
+and [Windows/Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/47612354913)
+verification. Each mode passed 113 units, 892 official cases, 9,366 budget
+probes and 268 batch neighbors. All 31 Node.js tooling tests and 45 standard
+release benchmark workloads passed. CI passed all 24 Python audit tests;
+local Windows passed 23 and skipped one OS-permission-dependent link test.
+
+Reusable archive/registry-consumer commands now bind each attempt to source,
+archive and fixture identities. They detect missing downloads, changed files,
+unsafe ZIPs and ambiguous success markers. Default CI runs their offline
+regressions and the API fixture against source. It pins Python 3.13.17 to
+support Ubuntu 26.04 and Windows. Evaluator semantics are unchanged.
+
+Preflight returned 202 Accepted and publication returned 200 OK.
+Independent extraction passed both modes and tooling checks. The new real
+registry-consumer entry point passed both API modes; all 115 installed files
+match the upload byte for byte.
+[Release evidence](acceptance.md#reproducible-release-verification-0131) and
+[release commands](publishing.md) describe the verified stages.
 
 ## Earlier release (0.1.30)
 

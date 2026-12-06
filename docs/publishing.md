@@ -5,10 +5,9 @@ Repository: https://github.com/JingLan0v0/moonbit-jmespath
 
 Use the existing account session; never commit or paste credentials.json.
 
-Latest observed release: **0.1.30**, published on 2026-12-06 with 200 OK.
-See [release evidence](acceptance.md#short-circuit-work-budget-verification-0130).
-Source version 0.1.31 adds the reusable commands below; its publication is
-pending validation.
+Latest observed release: **0.1.31**, published on 2026-12-06 with 200 OK.
+See [release evidence](acceptance.md#reproducible-release-verification-0131).
+The reusable commands below were verified against this release.
 
 ## Source checks and archive audit
 

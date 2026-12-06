@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.1.31 (Unreleased) - reproducible release verification
+## 0.1.31 - reproducible release verification
+
+Published on 2026-12-06.
 
 - Add bounded, source-bound ZIP auditing and safe extraction with explicit
   installed-file comparison and independent failure receipts.

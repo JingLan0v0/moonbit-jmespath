@@ -1,5 +1,68 @@
 # MoonJMES acceptance evidence
 
+## Reproducible release verification (0.1.31)
+
+Source `0998dd1daccfea874b86b545d553f5807b137fc1` passed complete local
+verification and [Windows/Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/47612354913),
+including Windows PowerShell 5.1. Each mode passed 113 unit tests, 892 pinned
+official cases, 20,625 equality queries, 8,207 composition queries, 9,366
+budget probes and 268 batch-neighbor checks. The 24 budget-tool Node.js tests,
+seven new registry-tool tests and all 45 release benchmark workloads passed.
+All 24 Python archive-audit tests passed in each CI job. Local Windows passed
+23 and skipped one real-link creation test because of OS permissions;
+independent reparse-point rejection tests passed.
+
+The reusable archive auditor derives the module/version from a full Git
+commit, checks the complete non-hidden source file set, rejects unsafe ZIP
+members and bounds compressed/uncompressed sizes before extraction. It
+preserves independent receipts and supports exact installed-file comparison.
+Corrupt deflate data, binary newline changes, linked ancestors and destructive
+receipt aliases have failure regressions.
+
+The consumer entry point takes its API fixture from the audited ZIP,
+creates an empty module, declares the exact registry dependency and requires
+resolution/download before byte comparison. It checks version/success markers
+in both modes and records the tool checkout, release commit, ZIP and fixture
+identities separately. Offline tests verify no-download, changed-installation,
+stale-evidence and wrong-marker failures without making registry claims.
+
+Default verification also runs the reusable API fixture against source in
+both modes; actual registry installation is an explicit post-publication
+check. The fixture covers query reuse, equality/membership budgets and
+recovery, logical values, pipe contexts, the September three-request parser
+input and bounded JSON/Unicode/numeric-representation handling.
+[Commands and evidence boundaries](publishing.md) explain the release stages.
+
+The initial Linux CI could not install Python 3.13.7 on Ubuntu 26.04.
+The release pins CI to Python 3.13.17, available for both runner platforms;
+local verification records its actual Python 3.13.7 interpreter. Evaluator
+semantics and production CLI options are unchanged.
+
+### Registry release 0.1.31 (2026-12-06)
+
+[JingLan0v0/jmespath@0.1.31](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.31)
+returned **200 OK**, following a **202 Accepted** preflight. The new auditor
+verified the 115-file archive against the source above and excluded credentials,
+Git metadata, toolchains, hidden caches and build output. SHA-256:
+`a83cdda3476082f7ce64d16e925410db3317c5f07a968eb2c0357261c6d5a0a1`.
+The ZIP remained unchanged through formal publication.
+
+Independent extraction passed formatting/strict checks, all Node.js tooling
+regressions and Python audit regressions (with the same local permission skip),
+and both modes' unit/official/property/CLI/adversarial suites, 9,366 budget
+probes and the 200-case deep-result replay. Its public API fixture also passed.
+
+After publication, the new registry-consumer command successfully installed
+0.1.31 without a local override or copied dependencies/credentials. All 115
+installed files match the ZIP byte for byte. The dependency manifest and both
+runtime version markers report 0.1.31, and both public-API modes passed.
+This consumer evidence verifies registry installation/API behavior; the full
+generated suites ran on source and extraction.
+
+Package documents remain a pre-publication snapshot. This GitHub follow-up
+records the observed release; source tests, archive integrity, publication
+and organizer acceptance remain separate states.
+
 ## Short-circuit work-budget verification (0.1.30)
 
 Source `e75a1cf5dda062ad80f368e9195d1e2098d39a93` passed complete local
