@@ -30,7 +30,8 @@ let case_names : Array[String] = [
   "contains-array-last", "contains-array-missing", "contains-object-last", "contains-deep-missing",
   "contains-deep-first", "contains-deep-validate", "equality-singleton", "equality-singleton-object",
   "contains-deep-object-missing", "contains-deep-object-first", "contains-deep-object-validate",
-  "contains-singleton-key-missing",
+  "contains-singleton-key-missing", "equality-empty-objects", "equality-empty-one",
+  "equality-object-first-missing",
 ]
 
 ///|
@@ -615,6 +616,71 @@ fn make_case(name : String) -> BenchCase raise {
           match query.search(data) {
             False => 0
             _ => fail("expected missing-key membership")
+          }
+        },
+      }
+    }
+    "equality-empty-objects" | "equality-empty-one" => {
+      let size = if name == "equality-empty-one" { 0 } else { 20000 }
+      let left = if size == 0 {
+        Json::object(Map([]))
+      } else {
+        Json::array(Array::makei(size, _ => Json::object(Map([]))))
+      }
+      let right = if size == 0 {
+        Json::object(Map([]))
+      } else {
+        Json::array(Array::makei(size, _ => Json::object(Map([]))))
+      }
+      let data = Json::object(Map([("a", left), ("b", right)]))
+      let query = @jmes.compile("a == b")
+      assert_eq(query.search(data), Json::boolean(true))
+      {
+        input_size: if size == 0 {
+          1
+        } else {
+          size
+        },
+        input_unit: "empty objects per operand",
+        iterations: if size == 0 {
+          1000
+        } else {
+          4
+        },
+        expected: 1,
+        run: () => {
+          match query.search(data) {
+            True => 1
+            _ => fail("expected equal empty objects")
+          }
+        },
+      }
+    }
+    "equality-object-first-missing" => {
+      let size = 20000
+      let left : Map[String, Json] = Map([])
+      let right : Map[String, Json] = Map([])
+      for i in 0..<size {
+        left["月😀" + i.to_string()] = Json::number(i.to_double())
+      }
+      right["absent"] = Json::number(0.0)
+      for i in 1..<size {
+        right["月😀" + i.to_string()] = Json::number(i.to_double())
+      }
+      let data = Json::object(
+        Map([("a", Json::object(left)), ("b", Json::object(right))]),
+      )
+      let query = @jmes.compile("a == b")
+      assert_eq(query.search(data), Json::boolean(false))
+      {
+        input_size: size,
+        input_unit: "object members with the first left key missing",
+        iterations: 4,
+        expected: 0,
+        run: () => {
+          match query.search(data) {
+            False => 0
+            _ => fail("expected missing object key")
           }
         },
       }

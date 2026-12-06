@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - empty-object traversal verification
+
+- Add exact-budget, ancestor-sibling, shared-empty mutation and membership
+  recovery regressions.
+- Add batch/isolated empty-object equality and first-missing-key benchmarks.
+- Retain the published 0.1.28 runtime after comparing traversal candidates.
+
 ## 0.1.28 - single-member object comparisons
 
 Published on 2026-12-06.

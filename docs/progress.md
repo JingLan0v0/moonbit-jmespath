@@ -1,6 +1,14 @@
 # Project status and handoff
 
-## Current state (2026-12-06)
+## Current verification (2026-12-06)
+
+The current Git checkout adds empty-object equality and early-key benchmarks,
+plus exact-budget and recovery regressions for ancestor traversal and shared
+empty values. Two runtime candidates were withdrawn after timing successful
+empty-object cases alongside other workloads. Full verification is being
+prepared. Library code and published Mooncakes version remain 0.1.28.
+
+## Latest verified release (0.1.28)
 
 Mooncakes **0.1.28** is published from `049ecc8`, which passed complete local
 and [Windows/Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/47549235482)
