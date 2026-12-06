@@ -1,5 +1,34 @@
 # MoonJMES acceptance evidence
 
+## Prefix and suffix work-budget verification (0.1.37)
+
+The source candidate adds starts_with and ends_with to the independent
+work model. The corpus contains 13,312 generated scenarios plus 224 fixed
+references, for 40,608 probes per mode. All earlier 34,350 probes retain
+their order, labels, input, budgets and expected results. Corpus SHA-256:
+`878c986add6d0eba09a0f7531a17ac4d9ee686cbbed04054838d2ebaa6cf95f1`.
+
+Eight new prefix/suffix trace counters bring model coverage to 46 categories.
+Entry is counted before eager arguments; match/non-match/type-invalid
+outcomes are counted after argument/arity success. Five scenario outcomes
+are 2,478 Boolean results, 5,553 other JSON values, 4,555 invalid-type,
+890 invalid-arity and 60 invalid-value errors. These are model traces,
+not instrumented production coverage.
+[Semantics and scope](work-budget-checks.md#prefix-and-suffix-matching).
+
+Independent host predicates check Unicode, combining marks, zero-width
+joiners, NUL, empty needles and 64Ki inputs. Composition checks nested
+error priority, pipes and skipped branches. Three new public-API units
+cover precise work, diagnostics, zero result budgets, query reuse and
+batch recovery; the registry fixture includes representative cases.
+
+Evaluator semantics, fees and production CLI options are unchanged. No
+new runtime defect or performance improvement is claimed for this release.
+
+Complete source verification, CI, archive extraction, formal publication
+and fresh installation are pending at this source snapshot. The previous
+observed registry release remains 0.1.36 until publication is confirmed.
+
 ## Independent join work and size-boundary verification (0.1.36)
 
 This release extends the independent model to join, adding 2,048

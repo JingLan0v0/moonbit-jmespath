@@ -65,14 +65,14 @@ function validateData(data) {
   }
 }
 // null denotes a variadic function accepting at least one argument.
-const functionArity = {contains: 2, type: 1, length: 1, not_null: null, reverse: 1, to_number: 1, join: 2};
+const functionArity = {contains: 2, type: 1, length: 1, not_null: null, reverse: 1, to_number: 1, join: 2, starts_with: 2, ends_with: 2};
 
 // This deliberately small grammar is parsed with precedence layers, independently
 // of the production Pratt parser. Validate skipped branches too, so replay cannot
 // smuggle unsupported expressions past a successful short circuit.
 function parseModelExpression(expression) {
   assert.ok(typeof expression === 'string' && expression.length <= 512, 'Model expression exceeds 512 characters');
-  const tokens = expression.match(/contains|not_null|length|type|reverse|to_number|join|[ab@]|&&|\|\||==|!=|[!|(),]|[ \t\r\n]+/g) || [];
+  const tokens = expression.match(/contains|not_null|length|type|reverse|to_number|join|starts_with|ends_with|[ab@]|&&|\|\||==|!=|[!|(),]|[ \t\r\n]+/g) || [];
   assert.equal(tokens.join(''), expression, 'Unsupported model expression');
   const input = tokens.filter(t => !/^[ \t\r\n]+$/.test(t));
   assert.ok(input.length > 0 && input.length <= 128, 'Model expression exceeds token bounds');
@@ -151,6 +151,8 @@ function interpret(expression, data, coverage) {
       if (op === 'not_null') count('notNullCalls');
       if (op === 'type') count('typeCalls');
       if (op === 'join') count('joinCalls');
+      if (op === 'starts_with') count('startsWithCalls');
+      if (op === 'ends_with') count('endsWithCalls');
       const values = [];
       // Functions evaluate all arguments from left to right before validating
       // arity/types or choosing a not_null result.
@@ -179,6 +181,18 @@ function interpret(expression, data, coverage) {
         }
         count('notNullAllNull');
         return {required, result: null};
+      }
+      if (op === 'starts_with' || op === 'ends_with') {
+        const trace = op === 'starts_with' ? 'startsWith' : 'endsWith';
+        if (typeof subject !== 'string' || typeof values[1] !== 'string') {
+          count(trace + 'Invalid');
+          return {required, code: 'invalid_type'};
+        }
+        // The model uses the host's string predicate, without character fees.
+        // Well-formed UTF-16 is already part of the shared input domain.
+        const result = op === 'starts_with' ? subject.startsWith(values[1]) : subject.endsWith(values[1]);
+        count(trace + (result ? 'Matched' : 'NotMatched'));
+        return {required, result};
       }
       if (op === 'join') {
         const items = values[1];
@@ -639,6 +653,70 @@ export function buildCases() {
     assert.deepEqual(actual.code ? actual.code : actual.result, result, 'Normative join result');
     add(expression, a, b, 'normative-' + scenarios.length, true);
   }
+  // Preserve the complete pre-predicate corpus as a stable probe prefix.
+  const predicateCompositions = [
+    'starts_with(a,b)', 'ends_with(a,b)', '!starts_with(a,b)',
+    'starts_with(a,b) && ends_with(a,b)', 'starts_with(a,b) || a',
+    'not_null(a,ends_with(a,b))', 'starts_with(reverse(a),b)', 'ends_with(reverse(a),b)',
+    'a | starts_with(a,b)', 'a | ends_with(a,b)', 'starts_with(a,to_number(b))',
+    'ends_with(length(a),to_number(b))', 'starts_with(a,b,a)', 'a || ends_with()',
+    'starts_with(join(a,b),a)', 'ends_with(join(a,b),a)',
+  ];
+  const predicateSubjects = ['', 'a', '月😀e\u0301', '👨‍👩‍👧‍👦', '\0"\\\n', 'abc', 0, null,
+    {a: '月😀', b: '😀'}, ['x', 'y']];
+  const predicateEdges = ['', 'a', '😀', 'e\u0301', '👨‍', '👧‍👦', '\0', '"\\\n',
+    0, null, ['', 'y'], ['月', ''], '1e309', '1'];
+  for (let i = 0; i < 128; i++) {
+    const a = i % 5 === 0 ? value(2) : predicateSubjects[i % predicateSubjects.length];
+    const b = i % 7 === 0 ? value(2) : predicateEdges[(i * 5 + 1) % predicateEdges.length];
+    for (const expression of predicateCompositions) add(expression, a, b, 'generated-predicate-' + i);
+  }
+  const predicateFixed = [
+    ['starts_with(a,b)', '', '', 3, true],
+    ['ends_with(a,b)', '', '', 3, true],
+    ['starts_with(a,b)', 'x', '', 3, true],
+    ['ends_with(a,b)', 'x', '', 3, true],
+    ['starts_with(a,b)', '', 'x', 3, false],
+    ['ends_with(a,b)', '', 'x', 3, false],
+    ['starts_with(a,b)', '月😀', '月', 3, true],
+    ['ends_with(a,b)', '月😀', '😀', 3, true],
+    ['starts_with(a,b)', '😀月', '😀', 3, true],
+    ['ends_with(a,b)', '月😀', '月', 3, false],
+    ['starts_with(a,b)', 'e\u0301', 'e', 3, true],
+    ['ends_with(a,b)', 'e\u0301', '\u0301', 3, true],
+    ['starts_with(a,b)', 'é', 'e\u0301', 3, false],
+    ['ends_with(a,b)', 'é', '\u0301', 3, false],
+    ['starts_with(a,b)', '👨‍👩‍👧‍👦', '👨‍', 3, true],
+    ['ends_with(a,b)', '👨‍👩‍👧‍👦', '👧‍👦', 3, true],
+    ['starts_with(a,b)', '\0"\\\n', '\0"', 3, true],
+    ['ends_with(a,b)', '\0"\\\n', '\\\n', 3, true],
+    ['starts_with(a,b)', 0, '', 3, 'invalid_type'],
+    ['ends_with(a,b)', '', null, 3, 'invalid_type'],
+    ['starts_with(a,b,a)', 'abc', 'a', 4, 'invalid_arity'],
+    ['a || ends_with()', 0, null, 2, 0],
+    ['a || ends_with()', {}, null, 3, 'invalid_arity'],
+    ['starts_with(a,to_number(b))', 0, '1e309', 9, 'invalid_value'],
+    ['ends_with(length(a),to_number(b))', 0, '1e309', 3, 'invalid_type'],
+    ['starts_with(reverse(a),b)', '月😀', '😀', 7, true],
+    ['ends_with(reverse(a),b)', '月😀', '月', 7, true],
+    ['a | starts_with(a,b)', {a: '月😀', b: '月'}, 0, 5, true],
+    ['a | ends_with(a,b)', {a: '月😀', b: '😀'}, 0, 5, true],
+    ['not_null(a,starts_with(a,b))', 'abc', 'a', 5, 'abc'],
+    ['starts_with(a,b) && ends_with(a,b)', 'aba', 'a', 7, true],
+    ['starts_with(a,b) || ends_with(a,b)', 'aba', 'a', 4, true],
+    ['starts_with(a,b)', 'x'.repeat(65536), 'x'.repeat(65536), 3, true],
+    ['ends_with(a,b)', 'x'.repeat(65536), 'x'.repeat(65536), 3, true],
+    ['starts_with(a,b)', 'x'.repeat(65535) + 'y', 'x'.repeat(65536), 3, false],
+    ['ends_with(a,b)', 'y' + 'x'.repeat(65535), 'x'.repeat(65536), 3, false],
+    ['starts_with(a,b)', '😀'.repeat(32768), '😀'.repeat(32768), 3, true],
+    ['ends_with(a,b)', '😀'.repeat(32768), '😀'.repeat(32768), 3, true],
+  ];
+  for (const [expression, a, b, required, result] of predicateFixed) {
+    const actual = model(expression, clone({a, b}));
+    assert.equal(actual.required, required, 'Normative predicate work: ' + expression);
+    assert.deepEqual(actual.code ? actual.code : actual.result, result, 'Normative predicate result');
+    add(expression, a, b, 'normative-' + scenarios.length, true);
+  }
   const probes = [];
   const coverage = {andTaken: 0, andSkipped: 0, orTaken: 0, orSkipped: 0,
     pipes: 0, negations: 0, booleanResults: 0, valueResults: 0, invalidType: 0,
@@ -650,11 +728,13 @@ export function buildCases() {
     numberStringInvalid: 0, numberEarlyRejected: 0, numberOverflow: 0,
     numberScanScalars: 0, invalidValue: 0,
     joinCalls: 0, joinStringResult: 0, joinArgumentInvalid: 0, joinElementInvalid: 0,
-    joinElementsVisited: 0, joinOutputUnits: 0};
+    joinElementsVisited: 0, joinOutputUnits: 0,
+    startsWithCalls: 0, startsWithMatched: 0, startsWithNotMatched: 0, startsWithInvalid: 0,
+    endsWithCalls: 0, endsWithMatched: 0, endsWithNotMatched: 0, endsWithInvalid: 0};
   for (const c of scenarios) {
     const required = interpret(c.expression, c.data, coverage).required;
     for (const budget of [required - 1, required, required + 1]) probes.push(probe(c.expression, c.data, budget, c.label));
   }
   const corpusHash = createHash('sha256').update(JSON.stringify(probes)).digest('hex');
-  return {probes, scenarios: scenarios.length, generatedScenarios: generatedScenarios + 128 * joinCompositions.length, normativeScenarios: fixed.length + joinFixed.length, seed, corpusHash, coverage};
+  return {probes, scenarios: scenarios.length, generatedScenarios: generatedScenarios + 128 * (joinCompositions.length + predicateCompositions.length), normativeScenarios: fixed.length + joinFixed.length + predicateFixed.length, seed, corpusHash, coverage};
 }

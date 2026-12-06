@@ -467,6 +467,57 @@ fn check_join_output_domain() -> Unit raise {
 }
 
 ///|
+fn check_string_affixes() -> Unit raise {
+  // One small composition distinguishes exact scalar sequences from
+  // normalization/grapheme grouping, and retains a NUL suffix.
+  assert_work(
+    "[starts_with(a,'👩‍'),ends_with(b,`\"\\u0000\"`),starts_with(b,'é')]",
+    "{\"a\":\"👩‍💻\",\"b\":\"e\\u0301\\u0000\"}", 10, "[true,true,false]",
+  )
+  let needle = "月😀".repeat(21845) + "x"
+  assert_eq(needle.length(), 65536)
+  let limits = { ..@jmespath.default_limits(), max_steps: 3, max_results: 0, }
+  let query = @jmespath.compile("starts_with(a,b)", limits~)
+  let long = Json::object(
+    Map([("a", Json::string(needle + "tail")), ("b", Json::string(needle))]),
+  )
+  assert_eq(query.search(long), Json::boolean(true))
+  let nested = Json::object(
+    Map([("a", Json::number(0.0)), ("b", Json::null())]),
+  )
+  for (budget, code) in [(3, "limit_exceeded"), (4, "invalid_type")] {
+    let limits = {
+      ..@jmespath.default_limits(),
+      max_steps: budget,
+      max_results: 0,
+    }
+    let query = @jmespath.compile("starts_with(a,length(b))", limits~)
+    let error = try {
+      query.search(nested) |> ignore
+      None
+    } catch {
+      @jmespath.JmesPathError(d) => Some((d.code, d.offset))
+    }
+    assert_eq(error, Some((code, 14)))
+  }
+  let requests = @json.parse(
+    "[{\"expression\":\"@\",\"data\":\"before\"},{\"expression\":\"starts_with(a,b)\",\"data\":{\"a\":0,\"b\":\"月😀\"}},{\"expression\":\"starts_with(a,b)\",\"data\":{\"a\":\"月😀tail\",\"b\":\"月😀\"}},{\"expression\":\"@\",\"data\":\"after\"}]",
+  )
+  guard @jmespath.search_batch(requests, limits~) is Array(replies) else {
+    fail("expected isolated string affix replies")
+  }
+  assert_eq(replies.length(), 4)
+  assert_eq(replies[0], @json.parse("{\"ok\":true,\"result\":\"before\"}"))
+  assert_eq(
+    @jmespath.search("error.code", replies[1]),
+    Json::string("invalid_type"),
+  )
+  assert_eq(@jmespath.search("error.offset", replies[1]), Json::number(0.0))
+  assert_eq(replies[2], @json.parse("{\"ok\":true,\"result\":true}"))
+  assert_eq(replies[3], @json.parse("{\"ok\":true,\"result\":\"after\"}"))
+}
+
+///|
 fn check_serialization_work() -> Unit raise {
   // String identity costs only two AST visits. Non-strings additionally pay
   // the conservative compact JSON estimate, including caller-supplied repr.
@@ -587,6 +638,7 @@ fn main raise {
   check_serialization()
   check_serialization_work()
   check_join_output_domain()
+  check_string_affixes()
   println("REGISTRY_CONSUMER_VERSION " + @jmespath.version())
   println("REGISTRY_CONSUMER_OK")
 }

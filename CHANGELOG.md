@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.37 - independent prefix and suffix budget verification
+
+- Extend the independent model to starts_with and ends_with, including
+  exact Unicode matching, empty needles, argument evaluation, arity/type
+  errors, pipes, short circuits and nested-function error priority.
+- Preserve all 34,350 earlier probes and add 6,258 budget boundaries;
+  require 46 model coverage categories and matching debug/release traces.
+- Add public API regressions for 64Ki strings, zero result budgets,
+  diagnostic locations, compiled-query reuse and batch recovery.
+- Extend the exact-version registry fixture with representative cases.
+- Keep evaluator semantics, work fees and production CLI options unchanged.
+
+
 ## 0.1.36 - independent join budget and size-boundary verification
 
 Published on 2026-12-06.

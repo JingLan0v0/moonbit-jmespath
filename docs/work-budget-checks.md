@@ -13,9 +13,9 @@ moon build test_support/work_budget --target js --release
 node scripts/work-budget-properties.mjs --release
 ```
 
-The deterministic seed is `0x20261206`. There are 11,264 generated scenarios
-and 186 explicit reference cases. Each checks one step below, at and above its
-required budget: **34,350 boundary queries per mode**. Summaries record the
+The deterministic seed is `0x20261206`. There are 13,312 generated scenarios
+and 224 explicit reference cases. Each checks one step below, at and above its
+required budget: **40,608 boundary queries per mode**. Summaries record the
 actual batch count and two valid before/after neighbors for each batch.
 Every corpus scenario needs at least two steps, so its lower probe is a valid
 positive budget. A bare field/current node or a zero-argument function call
@@ -41,6 +41,7 @@ determines work, without using the library's cursor implementation:
 | Ordinary functions | Visit the function node, then evaluate every argument left to right, stopping on the first error |
 | `not_null` | Select the first non-null argument value after all arguments succeed; no additional work |
 | `type` | Return the JSON type label after argument evaluation; no additional work |
+| starts_with / ends_with | No extra work beyond argument/call AST visits; both arguments must be Strings |
 | `join` | One extra step per visited array element, including the first invalid one; no character work |
 | String `length` | One extra step per Unicode scalar, without normalization |
 | Array/object `length` | Return the immediate member count; no per-child work |
@@ -50,13 +51,15 @@ determines work, without using the library's cursor implementation:
 | Other `to_number` inputs | Numbers keep their numeric value; other JSON types return null; no additional work |
 
 The bounded grammar supports `a`, `b`, `@`, parentheses, `!`, `==`, `!=`, `&&`, `||`, `|`
-and calls to `contains`, `not_null`, `type`, `length`, `reverse`, `to_number` and `join`.
+and calls to `contains`, `not_null`, `type`, `length`, `reverse`, `to_number`,
+`join`, `starts_with` and `ends_with`.
 An independent precedence-layer parser validates the whole expression,
 including skipped branches. Expressions are bounded to 512 characters,
 128 tokens, 96 AST nodes and 64 nested grammar entries. This remains a
 verification subset, not a second complete query-language implementation.
 
-Function arity is checked after arguments succeed. `contains` and `join` expect two;
+Function arity is checked after arguments succeed. `contains`, `join`,
+`starts_with` and `ends_with` expect two;
 `type`, `length`, `reverse` and `to_number` expect one; `not_null` expects
 at least one. Validly parsed calls with a wrong count produce `invalid_arity`
 only if execution reaches that check. An inner argument error can precede an
@@ -99,10 +102,11 @@ work exhaustion first. Conversion-produced negative zero is kept internally;
 the final modeled numeric result is positive zero, matching the harness's
 JSON output. This differs from comparing a raw JS `JSON.parse("-0")` result.
 
-Model-side coverage has 38 counters. It records both decisions of logical
+Model-side coverage has 46 counters. It records both decisions of logical
 branches, pipes, negations, null selection, function entry/type branches,
 argument and arity failures, reversal copies, numeric scan outcomes,
-scanned scalars and join outcomes/visited elements/output units. Final scenario outcomes are Boolean results, other JSON
+scanned scalars, join outcomes/visited elements/output units and prefix/suffix
+matching outcomes. Final scenario outcomes are Boolean results, other JSON
 results, `invalid_type`, `invalid_arity` or `invalid_value` errors. Their
 five counts must sum to the scenario count. Arity errors must match final
 invalid-arity outcomes, and numeric overflows must match final invalid-value
@@ -110,6 +114,36 @@ outcomes. These counters describe model traces, not instrumented production
 coverage. Full verification requires every category and matching debug/release
 counts and corpus hashes. Only executed argument visits and string scans
 count; errors stop later arguments.
+
+## Prefix and suffix matching
+
+The model now includes starts_with and ends_with. Ordinary eager argument
+evaluation and arity/type checks precede matching. Both arguments must be
+Strings; there is no coercion or Unicode normalization. The host's native
+prefix/suffix predicates provide independent semantic expectations.
+
+A direct call with two field arguments requires three AST steps. It adds
+no character-scanning work, even for a 64Ki needle. Logical work is not a
+CPU instruction counter: input size, core routine bounds and host controls
+still matter. These tests preserve the current resource contract.
+
+Empty needles match any String, including the empty String; a longer needle
+does not match a shorter subject. Matching is exact and can end inside a
+grapheme cluster: a combining mark or a component of a zero-width-joined
+emoji remains content. Well-formed UTF-16 in the model's data domain makes
+host UTF-16 matching agree with matching the same code-point sequence.
+
+Nested reversal/length/number conversion, join, pipes and logical operators
+check evaluation order. An earlier argument error can prevent later
+conversion or an outer arity/type check. Validly parsed wrong-arity calls
+in skipped branches are not executed, but the whole expression is still
+parsed. Reused model and public API queries are checked after failures.
+
+Eight new trace counters record entry and matched/not-matched/type-invalid
+outcomes for the two functions. Calls can exceed the sum of their own three
+outcomes because eager argument and arity errors stop matching. Public API
+and exact-version registry tests cover Unicode, long strings, zero result
+budgets, diagnostic positions and before/after recovery.
 
 ## join semantics and model domain
 

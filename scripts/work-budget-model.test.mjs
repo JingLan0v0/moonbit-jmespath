@@ -125,10 +125,10 @@ test('seeded corpus and three boundary probes are reproducible', () => {
   const a = buildCases(), b = buildCases();
   assert.ok(a.generatedScenarios > 6144);
   assert.ok(a.normativeScenarios > 103);
-  assert.equal(a.generatedScenarios, 11264);
-  assert.equal(a.normativeScenarios, 186);
-  assert.equal(a.scenarios, 11450);
-  assert.equal(a.probes.length, 34350);
+  assert.equal(a.generatedScenarios, 13312);
+  assert.equal(a.normativeScenarios, 224);
+  assert.equal(a.scenarios, 13536);
+  assert.equal(a.probes.length, 40608);
   assert.equal(a.scenarios, a.generatedScenarios + a.normativeScenarios);
   const expressions = new Set(a.probes.map(c => c.expression));
   for (const operator of ['&&', '||', '|', '!']) {
@@ -136,7 +136,7 @@ test('seeded corpus and three boundary probes are reproducible', () => {
   }
   assert.ok([...expressions].some(source =>
     source.includes('contains(') && /&&|\|\||==|!=/.test(source)));
-  for (const name of ['not_null', 'type', 'length', 'reverse', 'to_number', 'join']) {
+  for (const name of ['not_null', 'type', 'length', 'reverse', 'to_number', 'join', 'starts_with', 'ends_with']) {
     assert.ok([...expressions].some(source => source.includes(name + '(')), name);
   }
   const coverageNames = ['andTaken', 'andSkipped', 'orTaken', 'orSkipped',
@@ -146,7 +146,9 @@ test('seeded corpus and three boundary probes are reproducible', () => {
     'arityErrors', 'invalidArity', 'reverseString', 'reverseArray', 'reverseInvalid',
     'arrayElementsCopied', 'numberIdentity', 'numberRejectedType', 'numberStringValid',
     'numberStringInvalid', 'numberEarlyRejected', 'numberOverflow', 'numberScanScalars', 'invalidValue', 'joinCalls', 'joinStringResult',
-    'joinArgumentInvalid', 'joinElementInvalid', 'joinElementsVisited', 'joinOutputUnits'];
+    'joinArgumentInvalid', 'joinElementInvalid', 'joinElementsVisited', 'joinOutputUnits',
+    'startsWithCalls', 'startsWithMatched', 'startsWithNotMatched', 'startsWithInvalid',
+    'endsWithCalls', 'endsWithMatched', 'endsWithNotMatched', 'endsWithInvalid'];
   assert.deepEqual(Object.keys(a.coverage).sort(), coverageNames.sort());
   for (const [name, count] of Object.entries(a.coverage)) {
     assert.ok(Number.isSafeInteger(count) && count > 0, name);
@@ -545,4 +547,140 @@ test('join output-domain checks apply only after argument and branch selection',
   // Argument errors likewise precede output-domain checking.
   assert.deepEqual(model('join(a,b,length(@),length(a,b))', data),
     {required: 8, code: 'invalid_arity'});
+});
+
+
+function assertAffixBoundary(expression, data, required, expected) {
+  assert.deepEqual(model(expression, data), {required, ...expected}, expression);
+  if (required > 1) {
+    assert.deepEqual(probe(expression, data, required - 1).expected,
+      {code: 'limit_exceeded'}, expression + ' one step below');
+  }
+  assert.deepEqual(probe(expression, data, required).expected, expected, expression + ' exact budget');
+  assert.deepEqual(probe(expression, data, required + 1).expected, expected, expression + ' one step above');
+}
+
+test('prefix and suffix predicates return literal booleans with only three AST visits', () => {
+  for (const [expression, a, b, result] of [
+    ['starts_with(a,b)', 'abc', 'ab', true],
+    ['starts_with(a,b)', 'abc', 'bc', false],
+    ['ends_with(a,b)', 'abc', 'bc', true],
+    ['ends_with(a,b)', 'abc', 'ab', false],
+    ['starts_with(a,b)', 'abc', '', true],
+    ['ends_with(a,b)', 'abc', '', true],
+    ['starts_with(a,b)', '', '', true],
+    ['ends_with(a,b)', '', '', true],
+    ['starts_with(a,b)', '', 'x', false],
+    ['ends_with(a,b)', '', 'x', false],
+    ['starts_with(a,b)', 'a', 'ab', false],
+    ['ends_with(a,b)', 'a', 'ab', false],
+  ]) assertAffixBoundary(expression, {a, b}, 3, {result});
+});
+
+test('prefix and suffix predicates preserve Unicode code points without normalization or grapheme expansion', () => {
+  for (const [expression, a, b, result] of [
+    ['starts_with(a,b)', '月😀e\u0301', '月😀', true],
+    ['ends_with(a,b)', '月😀e\u0301', '\u0301', true],
+    ['starts_with(a,b)', 'é', 'e\u0301', false],
+    ['ends_with(a,b)', 'e\u0301', 'é', false],
+    ['starts_with(a,b)', '👨‍👩‍👧‍👦', '👨‍', true],
+    ['ends_with(a,b)', '👨‍👩‍👧‍👦', '‍👦', true],
+    ['starts_with(a,b)', '\0x\0', '\0', true],
+    ['ends_with(a,b)', '\0x\0', '\0', true],
+    ['starts_with(a,b)', 'Abc', 'a', false],
+    ['ends_with(a,b)', 'a\nb', '\nb', true],
+  ]) assertAffixBoundary(expression, {a, b}, 3, {result});
+});
+
+test('prefix and suffix matches charge no extra work for 65536 UTF-16 input units', () => {
+  const entire = '😀'.repeat(32768);
+  const lateMismatch = '😀'.repeat(32767) + '😁';
+  for (const [expression, b, result] of [
+    ['starts_with(a,b)', entire, true],
+    ['starts_with(a,b)', lateMismatch, false],
+    ['ends_with(a,b)', entire, true],
+    ['ends_with(a,b)', lateMismatch, false],
+    ['starts_with(a,b)', '', true],
+    ['ends_with(a,b)', '', true],
+  ]) assertAffixBoundary(expression, {a: entire, b}, 3, {result});
+});
+
+test('prefix and suffix arity checks precede argument types after the argument nodes are visited', () => {
+  for (const name of ['starts_with', 'ends_with']) {
+    for (const [a, b] of [[null, ''], [[], ''], ['', 0], ['', {x: '月'}]]) {
+      assertAffixBoundary(name + '(a,b)', {a, b}, 3, {code: 'invalid_type'});
+    }
+    assertAffixBoundary(name + '()', {a: 0, b: null}, 1, {code: 'invalid_arity'});
+    assertAffixBoundary(name + '(a)', {a: 0, b: null}, 2, {code: 'invalid_arity'});
+    assertAffixBoundary(name + '(a,b,a)', {a: 0, b: null}, 4, {code: 'invalid_arity'});
+  }
+});
+
+test('prefix and suffix calls preserve eager argument work and the first nested error', () => {
+  // The failed length prevents all reverse work in the second argument.
+  assertAffixBoundary('starts_with(length(a),reverse(b))', {a: 0, b: '月😀'},
+    3, {code: 'invalid_type'});
+  // Reverse copies three UTF-16 units before the outer invalid type is checked.
+  assertAffixBoundary('ends_with(a,reverse(b))', {a: 0, b: '月😀'},
+    7, {code: 'invalid_type'});
+  // An argument error wins over the outer call's extra-argument error.
+  assertAffixBoundary('starts_with(a,b,length(a))', {a: 0, b: 'x'},
+    5, {code: 'invalid_type'});
+  // A successful third argument is fully charged, then outer arity wins over type.
+  assertAffixBoundary('ends_with(a,b,length(b))', {a: 0, b: '😀'},
+    6, {code: 'invalid_arity'});
+  assertAffixBoundary('not_null(a,starts_with(b,a))', {a: 0, b: 'x'},
+    5, {code: 'invalid_type'});
+});
+
+test('prefix and suffix predicates compose with pipe rebinding and raw logical operands', () => {
+  assertAffixBoundary('a | starts_with(a,b)', {a: {a: '月😀', b: '月'}, b: 'outer'},
+    5, {result: true});
+  assertAffixBoundary('a | ends_with(@,@)', {a: '😀', b: null},
+    5, {result: true});
+  assertAffixBoundary('starts_with(a,b) | ends_with(type(@),type(@))', {a: 'abc', b: 'ab'},
+    9, {result: true});
+  assertAffixBoundary('a || starts_with(a,b)', {a: 0, b: null},
+    2, {result: 0});
+  assertAffixBoundary('a && ends_with(a,b)', {a: false, b: 0},
+    2, {result: false});
+  assertAffixBoundary('starts_with(a,b) && length(a)', {a: '月😀', b: '月'},
+    8, {result: 2});
+  assertAffixBoundary('ends_with(a,b) || b', {a: 'abc', b: 'x'},
+    5, {result: 'x'});
+  assertAffixBoundary('starts_with(a,b) && ends_with(a,b)', {a: 'abc', b: 'bc'},
+    4, {result: false});
+  assertAffixBoundary('ends_with(a,b) || starts_with(a,b)', {a: 'abc', b: 'bc'},
+    4, {result: true});
+});
+
+test('prefix and suffix failures leave subsequent budgets and frozen caller values intact', () => {
+  const nested = Object.freeze({a: '月😀', b: '😀'});
+  const data = Object.freeze({a: nested, b: 'outer'});
+  const original = JSON.stringify(data);
+  assert.deepEqual(probe('a | ends_with(a,b)', data, 4).expected,
+    {code: 'limit_exceeded'});
+  assertAffixBoundary('starts_with(a,b)', data, 3, {code: 'invalid_type'});
+  assertAffixBoundary('a | ends_with(a,b)', data, 5, {result: true});
+  assertAffixBoundary('a | starts_with(a,b)', data, 5, {result: false});
+  assertAffixBoundary('a | ends_with(a,b)', data, 5, {result: true});
+  assert.equal(JSON.stringify(data), original);
+  assert.equal(data.a, nested);
+});
+
+test('prefix and suffix syntax is parsed completely even when a branch would be skipped', () => {
+  const data = {a: 0, b: '😀'};
+  for (const expression of [
+    'a || starts_with(a,c)', 'a || ends_with(a,b[0])',
+    'a || starts_with(a,unsupported(b))',
+    'a || starts_with(a,b,)', 'a || ends_with(a b)',
+    'a || starts_with(a,b))', 'a || starts_withx(a,b)',
+    'a || ends_with(a,b).x',
+  ]) assert.throws(() => model(expression, data), expression);
+  // These calls are syntactically valid and never entered.
+  assertAffixBoundary('a || starts_with()', data, 2, {result: 0});
+  assertAffixBoundary('a || ends_with(a,b,a)', data, 2, {result: 0});
+  // Input validation still applies before short-circuit evaluation.
+  assert.throws(() => model('a || ends_with(a,b)', {a: 0, b: '\ud800'}),
+    /well-formed UTF-16/);
 });

@@ -64,10 +64,12 @@ function runWorkBudget(env, release = false) {
     'numberIdentity', 'numberRejectedType', 'numberStringValid', 'numberStringInvalid',
     'numberEarlyRejected', 'numberOverflow', 'numberScanScalars', 'invalidValue',
     'joinCalls', 'joinStringResult', 'joinArgumentInvalid', 'joinElementInvalid',
-    'joinElementsVisited', 'joinOutputUnits'];
+    'joinElementsVisited', 'joinOutputUnits',
+    'startsWithCalls', 'startsWithMatched', 'startsWithNotMatched', 'startsWithInvalid',
+    'endsWithCalls', 'endsWithMatched', 'endsWithNotMatched', 'endsWithInvalid'];
   const branches = branchNames.map(name => counts.coverage?.[name]);
   if (Object.keys(counts.coverage || {}).length !== branchNames.length ||
-      counts.generatedScenarios !== 11264 || counts.normativeScenarios !== 186 ||
+      counts.generatedScenarios !== 13312 || counts.normativeScenarios !== 224 ||
       branches.some(n => !Number.isSafeInteger(n) || n < 1) ||
       counts.coverage.booleanResults + counts.coverage.valueResults + counts.coverage.invalidType +
         counts.coverage.invalidArity + counts.coverage.invalidValue !== counts.scenarios ||
@@ -75,6 +77,8 @@ function runWorkBudget(env, release = false) {
       counts.coverage.numberOverflow !== counts.coverage.invalidValue ||
       counts.coverage.joinCalls < counts.coverage.joinStringResult + counts.coverage.joinArgumentInvalid + counts.coverage.joinElementInvalid ||
       counts.coverage.joinElementsVisited < counts.coverage.joinElementInvalid ||
+      counts.coverage.startsWithCalls < counts.coverage.startsWithMatched + counts.coverage.startsWithNotMatched + counts.coverage.startsWithInvalid ||
+      counts.coverage.endsWithCalls < counts.coverage.endsWithMatched + counts.coverage.endsWithNotMatched + counts.coverage.endsWithInvalid ||
       counts.scenarios !== counts.generatedScenarios + counts.normativeScenarios ||
       counts.queries !== counts.scenarios * 3 || counts.seed !== 0x20261206 ||
       !/^[a-f0-9]{64}$/.test(counts.corpusHash) || counts.baseCorpusHash !== counts.corpusHash ||
