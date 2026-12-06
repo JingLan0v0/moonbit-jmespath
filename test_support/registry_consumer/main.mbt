@@ -416,6 +416,57 @@ fn check_batch() -> Unit raise {
 }
 
 ///|
+fn check_join_output_domain() -> Unit raise {
+  let left = "x".repeat(65534)
+  let expected = left + "😀y"
+  assert_eq(expected.length(), 65537)
+  let input = Json::object(
+    Map([
+      ("a", Json::string("😀")),
+      ("b", Json::array([Json::string(left), Json::string("y")])),
+    ]),
+  )
+  let limits = { ..@jmespath.default_limits(), max_steps: 5, max_results: 0, }
+  let query = @jmespath.compile("join(a,b)", limits~)
+  assert_eq(query.search(input), Json::string(expected))
+  assert_work(
+    "length(join(a,b))", "{\"a\":\"😀\",\"b\":[\"月\",\"x\"]}", 9, "3",
+  )
+  // The engine's raw string limit is 16Mi UTF-16 units, rather than the
+  // smaller domain of the independent model. type avoids flattening output.
+  let separator = "😀".repeat(262144)
+  assert_eq(32 * separator.length(), 16777216)
+  for count in [33, 34] {
+    let data = Json::object(
+      Map([
+        ("a", Json::string(separator)),
+        ("b", Json::array(Array::make(count, Json::string("")))),
+      ]),
+    )
+    let limits = {
+      ..@jmespath.default_limits(),
+      max_steps: count + 4,
+      max_results: 0,
+    }
+    let query = @jmespath.compile("type(join(a,b))", limits~)
+    if count == 33 {
+      assert_eq(query.search(data), Json::string("string"))
+    } else {
+      let error = try {
+        query.search(data) |> ignore
+        None
+      } catch {
+        @jmespath.JmesPathError(d) => Some((d.code, d.message, d.offset))
+      }
+      assert_eq(
+        error,
+        Some(("limit_exceeded", "join exceeds string size budget", 5)),
+      )
+    }
+  }
+}
+
+///|
 fn check_serialization_work() -> Unit raise {
   // String identity costs only two AST visits. Non-strings additionally pay
   // the conservative compact JSON estimate, including caller-supplied repr.
@@ -535,6 +586,7 @@ fn main raise {
   check_batch()
   check_serialization()
   check_serialization_work()
+  check_join_output_domain()
   println("REGISTRY_CONSUMER_VERSION " + @jmespath.version())
   println("REGISTRY_CONSUMER_OK")
 }

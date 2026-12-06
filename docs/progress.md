@@ -2,6 +2,17 @@
 
 ## Current state (2026-12-06)
 
+Source candidate **0.1.36** expands independent join work-budget verification
+to 34,350 probes per mode and 38 model counters, preserving all 28,110 earlier
+expectations. Two new public-API boundary units bring the total to 139.
+Both targeted unit modes passed; the registry fixture checks legal outputs
+above the model domain and the inclusive real intermediate-size limit.
+Evaluator semantics and production CLI options are unchanged. Formal
+publication remains pending; the last registry release is 0.1.35.
+[Candidate and release status](acceptance.md#independent-join-work-and-size-boundary-verification-0136).
+
+## Earlier release (0.1.35)
+
 Mooncakes **0.1.35** is published from `08f2d55`, which passed complete local
 and [Windows/Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/47626042930)
 verification. It charges non-string to_string serialization before output

@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.36 - independent join budget and size-boundary verification
+
+- Extend the independent work model to join, including eager arguments,
+  runtime arity/types, inclusive invalid-element work, Unicode concatenation
+  and composition with reversal, length, pipes and logical operators.
+- Preserve all 28,110 earlier probes and add 6,240 boundary probes, with six
+  join trace counters. Require 38 model coverage categories in verification.
+- Reject executed join prefixes exceeding the model's 65,536-unit domain;
+  keep this verification bound separate from the library's actual limits.
+- Verify public outputs around 64Ki and the inclusive 16Mi intermediate
+  limit, including work/type/size error priority and input preservation.
+- Expand the exact-version registry API fixture with these boundaries.
+- Keep evaluator semantics and production CLI options unchanged.
+
+
 ## 0.1.35 - bounded JSON conversion work and leaner join
 
 Published on 2026-12-06.

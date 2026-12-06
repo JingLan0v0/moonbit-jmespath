@@ -65,14 +65,14 @@ function validateData(data) {
   }
 }
 // null denotes a variadic function accepting at least one argument.
-const functionArity = {contains: 2, type: 1, length: 1, not_null: null, reverse: 1, to_number: 1};
+const functionArity = {contains: 2, type: 1, length: 1, not_null: null, reverse: 1, to_number: 1, join: 2};
 
 // This deliberately small grammar is parsed with precedence layers, independently
 // of the production Pratt parser. Validate skipped branches too, so replay cannot
 // smuggle unsupported expressions past a successful short circuit.
 function parseModelExpression(expression) {
   assert.ok(typeof expression === 'string' && expression.length <= 512, 'Model expression exceeds 512 characters');
-  const tokens = expression.match(/contains|not_null|length|type|reverse|to_number|[ab@]|&&|\|\||==|!=|[!|(),]|[ \t\r\n]+/g) || [];
+  const tokens = expression.match(/contains|not_null|length|type|reverse|to_number|join|[ab@]|&&|\|\||==|!=|[!|(),]|[ \t\r\n]+/g) || [];
   assert.equal(tokens.join(''), expression, 'Unsupported model expression');
   const input = tokens.filter(t => !/^[ \t\r\n]+$/.test(t));
   assert.ok(input.length > 0 && input.length <= 128, 'Model expression exceeds token bounds');
@@ -150,6 +150,7 @@ function interpret(expression, data, coverage) {
       let required = 1;
       if (op === 'not_null') count('notNullCalls');
       if (op === 'type') count('typeCalls');
+      if (op === 'join') count('joinCalls');
       const values = [];
       // Functions evaluate all arguments from left to right before validating
       // arity/types or choosing a not_null result.
@@ -178,6 +179,30 @@ function interpret(expression, data, coverage) {
         }
         count('notNullAllNull');
         return {required, result: null};
+      }
+      if (op === 'join') {
+        const items = values[1];
+        if (typeof subject !== 'string' || !Array.isArray(items)) {
+          count('joinArgumentInvalid');
+          return {required, code: 'invalid_type'};
+        }
+        // Find the stopping point independently of the production iterator.
+        // Only strings before a bad element contribute output; the bad element
+        // itself is visited before its type error, without adding a separator.
+        const invalid = items.findIndex(value => typeof value !== 'string');
+        const prefixLength = invalid < 0 ? items.length : invalid;
+        const prefixUnits = items.slice(0, prefixLength).reduce((sum, text) => sum + text.length, 0) +
+          Math.max(0, prefixLength - 1) * subject.length;
+        assert.ok(prefixUnits <= 65536,
+          'Join valid prefix exceeds model output domain 65536 UTF-16 units');
+        const visited = invalid < 0 ? items.length : invalid + 1;
+        required += visited; count('joinElementsVisited', visited);
+        if (invalid >= 0) {
+          count('joinElementInvalid');
+          return {required, code: 'invalid_type'};
+        }
+        count('joinStringResult'); count('joinOutputUnits', prefixUnits);
+        return {required, result: items.join(subject)};
       }
       if (op === 'length') {
         if (typeof subject === 'string') {
@@ -558,6 +583,62 @@ export function buildCases() {
     assert.deepEqual(actual.code ? actual.code : actual.result, result, 'Normative result');
     add(expression, a, b, 'normative-' + scenarios.length, true);
   }
+  // Append after the original reference cases so every historical probe,
+  // including its label and order, remains an unchanged prefix of the corpus.
+  const joinCompositions = [
+    'join(a,b)', 'join(a,reverse(b))', 'reverse(join(a,b))', 'length(join(a,b))',
+    'type(join(a,b))', 'not_null(a,join(a,b))', 'join(join(a,b),b)', 'join(a,b) == a',
+    'join(a,b) || a', 'a && join(a,b)', 'a || join(a,b)', 'to_number(join(a,b))',
+    'join(a,b,a)', 'join(a,length(b))', 'a | join(a,b)', 'join(a,not_null(b,a))',
+  ];
+  const separators = ['', '-', '😀', '\0', '"\\\n', 0, null, {a: '-', b: ['x', 'y']}];
+  const joinInputs = [[], ['x'], ['', ''], ['月', 'e\u0301', ''], ['"', '\\', '\n'],
+    ['1', 'e', '3'], ['1', 'e', '309'], ['x', 0, 'later'], ['x', null], [false, 'later'], null, 'not-array'];
+  for (let i = 0; i < 128; i++) {
+    const a = i % 5 === 0 ? value(2) : separators[i % separators.length];
+    const b = i % 7 === 0 ? value(2) : joinInputs[(i * 5 + 1) % joinInputs.length];
+    for (const expression of joinCompositions) add(expression, a, b, 'generated-join-' + i);
+  }
+  const joinFixed = [
+    ['join(a,b)', '-', [], 3, ''],
+    ['join(a,b)', '-', ['x', 'y'], 5, 'x-y'],
+    ['join(a,b)', '', ['a', '', 'b'], 6, 'ab'],
+    ['join(a,b)', '-', ['', ''], 5, '-'],
+    ['join(a,b)', '😀', ['月', 'e\u0301', ''], 6, '月😀e\u0301😀'],
+    ['join(a,b)', '\0', ['"', '\\', '\n'], 6, '"\0\\\0\n'],
+    ['join(a,reverse(b))', '-', ['x', 'y'], 6, 'y-x'],
+    ['length(join(a,b))', '😀', ['月', 'x'], 9, 3],
+    ['reverse(join(a,b))', '😀', ['月', 'x'], 10, 'x😀月'],
+    ['join(join(a,b),b)', '-', ['x', 'y'], 9, 'xx-yy'],
+    ['to_number(join(a,b))', '', ['1', 'e', '3'], 10, 1000],
+    ['to_number(join(a,b))', '', ['1', 'e', '309'], 12, 'invalid_value'],
+    ['a | join(a,b)', {a: '-', b: ['x', 'y']}, 0, 7, 'x-y'],
+    ['a || join(a,b)', 0, null, 2, 0],
+    ['a && join(a,b)', '', null, 2, ''],
+    ['not_null(a,join(a,b))', '-', ['x', 'y'], 7, '-'],
+    ['not_null(a,join(a,b))', '-', ['x', 0], 7, 'invalid_type'],
+    ['join(a,b)', 0, ['x', 'y'], 3, 'invalid_type'],
+    ['join(a,b)', '-', 'not-array', 3, 'invalid_type'],
+    ['join(a,b)', '-', [false, 'later'], 4, 'invalid_type'],
+    ['join(a,b)', '-', ['x', 0, 'later'], 5, 'invalid_type'],
+    ['join(a,b,a)', '-', ['x', 0], 4, 'invalid_arity'],
+    ['join(a,length(b))', '-', null, 4, 'invalid_type'],
+    ['join(a,length())', '-', null, 3, 'invalid_arity'],
+    ['join(a,to_number(b),b)', '-', '1e309', 9, 'invalid_value'],
+    ['join(a,not_null(b,a))', '-', [], 5, ''],
+    ['join(a,b)', 'x'.repeat(65536), [], 3, ''],
+    ['join(a,b)', 'x'.repeat(65536), ['ok'], 4, 'ok'],
+    ['join(a,b)', '', ['x'.repeat(65536)], 4, 'x'.repeat(65536)],
+    ['join(a,b)', 'x'.repeat(65536), ['', ''], 5, 'x'.repeat(65536)],
+    ['a || join()', {}, null, 3, 'invalid_arity'],
+    ['a || join()', 0, null, 2, 0],
+  ];
+  for (const [expression, a, b, required, result] of joinFixed) {
+    const actual = model(expression, clone({a, b}));
+    assert.equal(actual.required, required, 'Normative join work: ' + expression);
+    assert.deepEqual(actual.code ? actual.code : actual.result, result, 'Normative join result');
+    add(expression, a, b, 'normative-' + scenarios.length, true);
+  }
   const probes = [];
   const coverage = {andTaken: 0, andSkipped: 0, orTaken: 0, orSkipped: 0,
     pipes: 0, negations: 0, booleanResults: 0, valueResults: 0, invalidType: 0,
@@ -567,11 +648,13 @@ export function buildCases() {
     reverseString: 0, reverseArray: 0, reverseInvalid: 0, arrayElementsCopied: 0,
     numberIdentity: 0, numberRejectedType: 0, numberStringValid: 0,
     numberStringInvalid: 0, numberEarlyRejected: 0, numberOverflow: 0,
-    numberScanScalars: 0, invalidValue: 0};
+    numberScanScalars: 0, invalidValue: 0,
+    joinCalls: 0, joinStringResult: 0, joinArgumentInvalid: 0, joinElementInvalid: 0,
+    joinElementsVisited: 0, joinOutputUnits: 0};
   for (const c of scenarios) {
     const required = interpret(c.expression, c.data, coverage).required;
     for (const budget of [required - 1, required, required + 1]) probes.push(probe(c.expression, c.data, budget, c.label));
   }
   const corpusHash = createHash('sha256').update(JSON.stringify(probes)).digest('hex');
-  return {probes, scenarios: scenarios.length, generatedScenarios, normativeScenarios: fixed.length, seed, corpusHash, coverage};
+  return {probes, scenarios: scenarios.length, generatedScenarios: generatedScenarios + 128 * joinCompositions.length, normativeScenarios: fixed.length + joinFixed.length, seed, corpusHash, coverage};
 }

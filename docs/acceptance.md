@@ -1,5 +1,38 @@
 # MoonJMES acceptance evidence
 
+## Independent join work and size-boundary verification (0.1.36)
+
+The source candidate extends the independent model to join, adding 2,048
+generated scenarios and 32 hand-checked references. The complete corpus
+contains 11,264 generated plus 186 fixed scenarios, for 34,350 exact-budget
+probes per mode. All 28,110 earlier probes retain their order, labels,
+data, budgets and expectations. Corpus SHA-256:
+`9d353e08758eb56d3f12f1b52318f3d76f620147969b8c70f0a61e77cdfefba9`.
+
+Six new join counters track entry, successful strings, argument-type and
+element-type errors, visited elements and output units. All 38 model
+coverage categories must be positive. Five final outcomes are 2,186 Boolean
+results, 5,383 other JSON results, 3,099 invalid-type, 738 invalid-arity and
+44 invalid-value scenarios. These are model traces, not production
+instrumentation. [Model contract](work-budget-checks.md#join-semantics-and-model-domain).
+
+The model uses host concatenation after independent prefix/type reasoning,
+and tests eager arguments, arity, the first invalid element, Unicode,
+empty separators, nested functions, pipes and short circuits. Executed
+valid prefixes exceeding 65,536 UTF-16 units are rejected as outside its
+verification domain, including prefixes before a later invalid element.
+
+Two public-API units independently check that the real library still
+accepts outputs around and above that model bound. They also observe an
+inclusive 16Mi-unit intermediate through type(join(a,b)), plus work/type/size
+error priority at the next item. The registry API fixture includes these
+boundaries. Evaluator behavior and production CLI options are unchanged;
+no new runtime defect or performance gain is claimed.
+
+Complete source verification, CI, archive extraction, publication and fresh
+installation are pending at this source snapshot. The previous observed
+Mooncakes release remains 0.1.35 until publication is confirmed.
+
 ## Serialization work and join allocation bounds (0.1.35)
 
 A valid batch could previously exhaust the Node heap before its final

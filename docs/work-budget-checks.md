@@ -13,9 +13,9 @@ moon build test_support/work_budget --target js --release
 node scripts/work-budget-properties.mjs --release
 ```
 
-The deterministic seed is `0x20261206`. There are 9,216 generated scenarios
-and 154 explicit reference cases. Each checks one step below, at and above its
-required budget: **28,110 boundary queries per mode**. Summaries record the
+The deterministic seed is `0x20261206`. There are 11,264 generated scenarios
+and 186 explicit reference cases. Each checks one step below, at and above its
+required budget: **34,350 boundary queries per mode**. Summaries record the
 actual batch count and two valid before/after neighbors for each batch.
 Every corpus scenario needs at least two steps, so its lower probe is a valid
 positive budget. A bare field/current node or a zero-argument function call
@@ -41,6 +41,7 @@ determines work, without using the library's cursor implementation:
 | Ordinary functions | Visit the function node, then evaluate every argument left to right, stopping on the first error |
 | `not_null` | Select the first non-null argument value after all arguments succeed; no additional work |
 | `type` | Return the JSON type label after argument evaluation; no additional work |
+| `join` | One extra step per visited array element, including the first invalid one; no character work |
 | String `length` | One extra step per Unicode scalar, without normalization |
 | Array/object `length` | Return the immediate member count; no per-child work |
 | String `reverse` | Charge the UTF-16 length before copying; reverse Unicode scalars |
@@ -49,13 +50,13 @@ determines work, without using the library's cursor implementation:
 | Other `to_number` inputs | Numbers keep their numeric value; other JSON types return null; no additional work |
 
 The bounded grammar supports `a`, `b`, `@`, parentheses, `!`, `==`, `!=`, `&&`, `||`, `|`
-and calls to `contains`, `not_null`, `type`, `length`, `reverse` and `to_number`.
+and calls to `contains`, `not_null`, `type`, `length`, `reverse`, `to_number` and `join`.
 An independent precedence-layer parser validates the whole expression,
 including skipped branches. Expressions are bounded to 512 characters,
 128 tokens, 96 AST nodes and 64 nested grammar entries. This remains a
 verification subset, not a second complete query-language implementation.
 
-Function arity is checked after arguments succeed. `contains` expects two;
+Function arity is checked after arguments succeed. `contains` and `join` expect two;
 `type`, `length`, `reverse` and `to_number` expect one; `not_null` expects
 at least one. Validly parsed calls with a wrong count produce `invalid_arity`
 only if execution reaches that check. An inner argument error can precede an
@@ -98,10 +99,10 @@ work exhaustion first. Conversion-produced negative zero is kept internally;
 the final modeled numeric result is positive zero, matching the harness's
 JSON output. This differs from comparing a raw JS `JSON.parse("-0")` result.
 
-Model-side coverage has 32 counters. It records both decisions of logical
+Model-side coverage has 38 counters. It records both decisions of logical
 branches, pipes, negations, null selection, function entry/type branches,
-argument and arity failures, reversal copies, numeric scan outcomes and
-scanned scalars. Final scenario outcomes are Boolean results, other JSON
+argument and arity failures, reversal copies, numeric scan outcomes,
+scanned scalars and join outcomes/visited elements/output units. Final scenario outcomes are Boolean results, other JSON
 results, `invalid_type`, `invalid_arity` or `invalid_value` errors. Their
 five counts must sum to the scenario count. Arity errors must match final
 invalid-arity outcomes, and numeric overflows must match final invalid-value
@@ -109,6 +110,40 @@ outcomes. These counters describe model traces, not instrumented production
 coverage. Full verification requires every category and matching debug/release
 counts and corpus hashes. Only executed argument visits and string scans
 count; errors stop later arguments.
+
+## join semantics and model domain
+
+The model evaluates all ordinary arguments from left to right before checking
+join's two-argument count, separator String type and array type. It adds one
+step for every visited array element, including the first non-string element.
+A bad element does not add a separator or output text. Empty arrays add no
+element work; separators and text lengths do not add character work.
+
+Semantic concatenation uses the host string-array join after an independent
+type/prefix-length calculation. It preserves empty strings, NUL, quotes,
+backslashes, combining marks and supplementary characters. Nested reversal,
+length, numeric conversion, eager functions, logical branches and pipes
+check composition and error priority.
+
+For this verification subset, each **executed** join's valid string prefix
+must fit 65,536 UTF-16 units, including separators between valid items.
+The model rejects a larger prefix even if a later array element is invalid,
+so another size limit cannot replace the modeled work/type outcome. It does
+not inspect skipped branches. Unused separators on empty/single-item arrays
+do not increase output size. A rejected domain input fails verification;
+it is not counted as a successful SUT check.
+
+This is a conservative model bound, not a new library limit. Public-API
+regressions accept join outputs of 65,535, 65,536 and 65,537 UTF-16 units at
+their exact work fee, with zero materialized-result budget. Another regression
+uses type(join(a,b)) to observe an inclusive 16,777,216-unit intermediate
+without serializing it. One more separator triggers the existing join size
+guard; an invalid next element keeps type-error priority, while lower work
+budgets fail before either check. Production resource limits are unchanged.
+
+Six counters trace join entry, success, argument-type failure, element-type
+failure, visited elements and output UTF-16 units. Their totals describe the
+corpus, not one query's limit or instrumented production coverage.
 
 The root data object must contain exactly its own `a` and `b` fields.
 Their finite JSON values share an 8,192-node bound, with depth at most 128

@@ -125,6 +125,10 @@ test('seeded corpus and three boundary probes are reproducible', () => {
   const a = buildCases(), b = buildCases();
   assert.ok(a.generatedScenarios > 6144);
   assert.ok(a.normativeScenarios > 103);
+  assert.equal(a.generatedScenarios, 11264);
+  assert.equal(a.normativeScenarios, 186);
+  assert.equal(a.scenarios, 11450);
+  assert.equal(a.probes.length, 34350);
   assert.equal(a.scenarios, a.generatedScenarios + a.normativeScenarios);
   const expressions = new Set(a.probes.map(c => c.expression));
   for (const operator of ['&&', '||', '|', '!']) {
@@ -132,7 +136,7 @@ test('seeded corpus and three boundary probes are reproducible', () => {
   }
   assert.ok([...expressions].some(source =>
     source.includes('contains(') && /&&|\|\||==|!=/.test(source)));
-  for (const name of ['not_null', 'type', 'length', 'reverse', 'to_number']) {
+  for (const name of ['not_null', 'type', 'length', 'reverse', 'to_number', 'join']) {
     assert.ok([...expressions].some(source => source.includes(name + '(')), name);
   }
   const coverageNames = ['andTaken', 'andSkipped', 'orTaken', 'orSkipped',
@@ -141,7 +145,8 @@ test('seeded corpus and three boundary probes are reproducible', () => {
     'lengthString', 'lengthArray', 'lengthObject', 'lengthInvalid', 'eagerArgumentErrors',
     'arityErrors', 'invalidArity', 'reverseString', 'reverseArray', 'reverseInvalid',
     'arrayElementsCopied', 'numberIdentity', 'numberRejectedType', 'numberStringValid',
-    'numberStringInvalid', 'numberEarlyRejected', 'numberOverflow', 'numberScanScalars', 'invalidValue'];
+    'numberStringInvalid', 'numberEarlyRejected', 'numberOverflow', 'numberScanScalars', 'invalidValue', 'joinCalls', 'joinStringResult',
+    'joinArgumentInvalid', 'joinElementInvalid', 'joinElementsVisited', 'joinOutputUnits'];
   assert.deepEqual(Object.keys(a.coverage).sort(), coverageNames.sort());
   for (const [name, count] of Object.entries(a.coverage)) {
     assert.ok(Number.isSafeInteger(count) && count > 0, name);
@@ -445,4 +450,99 @@ test('array reverse materialization is bounded independently and only on execute
     /100000|max_results|copied|copies/i);
   // A rejected interpretation cannot consume the next interpretation's budget.
   assert.deepEqual(model(nested(20, 'a'), data), {required: 21, result: wide});
+});
+
+
+function assertJoinBoundary(expression, data, required, expected) {
+  assert.deepEqual(model(expression, data), {required, ...expected}, expression);
+  assert.deepEqual(probe(expression, data, required - 1).expected,
+    {code: 'limit_exceeded'}, expression + ' one step below');
+  assert.deepEqual(probe(expression, data, required).expected, expected, expression + ' exact budget');
+  assert.deepEqual(probe(expression, data, required + 1).expected, expected, expression + ' one step above');
+}
+
+test('join charges one visit per element rather than per separator or text unit', () => {
+  // The call and its two fields cost three; each array element adds one.
+  assertJoinBoundary('join(a,b)', {a: '😀', b: []}, 3, {result: ''});
+  assertJoinBoundary('join(a,b)', {a: 'unused'.repeat(1000), b: ['月😀']},
+    4, {result: '月😀'});
+  assertJoinBoundary('join(a,b)', {a: '/', b: ['月😀', 'e\u0301', '\0']},
+    6, {result: '月😀/e\u0301/\0'});
+});
+
+test('joined strings compose with scalar length and UTF-16 reverse copy work', () => {
+  const data = {a: '😀', b: ['月', 'e\u0301']};
+  // join costs five. Its result has four scalars but five UTF-16 units.
+  assertJoinBoundary('length(join(a,b))', data, 10, {result: 4});
+  assertJoinBoundary('reverse(join(a,b))', data, 11, {result: '\u0301e😀月'});
+});
+
+test('join charges the first invalid element but neither its separator nor later elements', () => {
+  const separator = '😀'.repeat(32768);
+  assertJoinBoundary('join(a,b)', {a: separator, b: ['x', 0, 'late']},
+    5, {code: 'invalid_type'});
+  assertJoinBoundary('join(a,b)', {a: separator, b: [null, 'late']},
+    4, {code: 'invalid_type'});
+  // A correctly typed second argument is not traversed when the separator is invalid.
+  assert.deepEqual(model('join(a,b)', {a: 0, b: ['x', null]}),
+    {required: 3, code: 'invalid_type'});
+});
+
+test('join evaluates arguments before outer type or arity checks and before item visits', () => {
+  // The first failed argument prevents evaluating the Unicode length on the right.
+  assertJoinBoundary('join(length(a),length(b))', {a: 0, b: '😀'},
+    3, {code: 'invalid_type'});
+  // An invalid separator does not suppress the successful later argument's work.
+  assertJoinBoundary('join(a,length(b))', {a: 0, b: '😀'},
+    5, {code: 'invalid_type'});
+  // length(b) costs two, then arity fails before the bad second item is visited.
+  assertJoinBoundary('join(a,b,length(b))', {a: ',', b: ['x', null]},
+    5, {code: 'invalid_arity'});
+  assert.deepEqual(model('join(a,b,length(a))', {a: 0, b: []}),
+    {required: 5, code: 'invalid_type'});
+});
+
+test('join reads frozen input aliases without modifying the items or separator', () => {
+  const items = Object.freeze(['月', '', '😀', 'e\u0301']);
+  const data = Object.freeze({a: '|', b: items});
+  const before = JSON.stringify(data);
+  assert.equal(model('join(a,b)', data).result, '月||😀|e\u0301');
+  assert.equal(model('join(a,reverse(b))', data).result, 'e\u0301|😀||月');
+  assert.equal(model('join(a,b)', data).result, '月||😀|e\u0301');
+  assert.equal(JSON.stringify(data), before);
+  assert.deepEqual(items, ['月', '', '😀', 'e\u0301']);
+});
+
+test('join output-domain limits count consumed UTF-16 prefixes including those before a bad item', () => {
+  const largeSeparator = '😀'.repeat(32768);
+  assert.equal(model('join(a,b)', {a: largeSeparator, b: []}).result, '');
+  assert.equal(model('join(a,b)', {a: largeSeparator, b: ['x']}).result, 'x');
+  assert.equal(model('join(a,b)', {a: largeSeparator, b: ['', '']}).result,
+    largeSeparator);
+  // Exactly 65536 output units fit; one more unit is outside this oracle's domain.
+  assert.equal(model('join(a,b)', {a: '😀', b: ['x'.repeat(65534), '']}).result.length,
+    65536);
+  const outside = /join.*(bound|65536|output)|output.*(bound|65536)|prefix/i;
+  assert.throws(() => model('join(a,b)', {a: '😀', b: ['x'.repeat(65535), '']}), outside);
+  assert.deepEqual(model('join(a,b)', {a: 'x', b: ['y'.repeat(65535), '', null]}),
+    {required: 6, code: 'invalid_type'});
+  assert.throws(() => model('join(a,b)', {a: 'x', b: ['y'.repeat(65536), '', null]}),
+    outside);
+  // A rejected interpretation must leave no domain or work state in the next one.
+  assert.deepEqual(model('join(a,b)', {a: '', b: ['ok']}), {required: 4, result: 'ok'});
+});
+
+test('join output-domain checks apply only after argument and branch selection', () => {
+  const data = {a: '😀'.repeat(32768), b: ['x', 'y']};
+  assert.deepEqual(model('a || join(a,b)', data), {required: 2, result: data.a});
+  assert.deepEqual(model('b && join(a,b)', {a: data.a, b: []}),
+    {required: 2, result: []});
+  const outside = /join.*(bound|65536|output)|output.*(bound|65536)|prefix/i;
+  assert.throws(() => model('a && join(a,b)', data), outside);
+  assert.throws(() => model('not_null(a,join(a,b))', data), outside);
+  // Outer arity is checked before a hypothetical overlong join starts its loop.
+  assert.deepEqual(model('join(a,b,a)', data), {required: 4, code: 'invalid_arity'});
+  // Argument errors likewise precede output-domain checking.
+  assert.deepEqual(model('join(a,b,length(@),length(a,b))', data),
+    {required: 8, code: 'invalid_arity'});
 });

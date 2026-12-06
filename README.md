@@ -6,14 +6,14 @@ MoonJMES is a MoonBit library and command-line tool for querying JSON with
 JMESPath. Use it to filter records, extract fields, project nested data, and
 sort reports. It supports the JS backend, with Node.js as the CLI host.
 
-Published version **0.1.35** charges non-string JSON conversion before allocation and reduces join allocations. See the [release verification record](docs/acceptance.md). [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.35) · [Changelog](CHANGELOG.md)
+Version **0.1.36** extends independent join work-budget verification and public size-boundary regressions. See the [release verification record](docs/acceptance.md). [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.36) · [Changelog](CHANGELOG.md)
 
 ## Install the library
 
 From an existing MoonBit module, install the exact release.
 
 ```sh
-moon add JingLan0v0/jmespath@0.1.35
+moon add JingLan0v0/jmespath@0.1.36
 ```
 
 Use this `moon.pkg` for the minimal executable.
@@ -98,8 +98,8 @@ node scripts/verify.mjs
 
 Windows and Ubuntu CI use this command. Debug and release each run unit
 tests, 892 pinned official JMESPath cases, the demos and resource-limit
-regressions. An independent model checks 28,110 work-budget boundaries and
-458 batch neighbors per mode, including ordinary function arguments, runtime arity,
+regressions. An independent model checks 34,350 work-budget boundaries and
+518 batch neighbors per mode, including ordinary function arguments, runtime arity,
 Unicode scalar lengths, short-circuit logic and pipe contexts. [Budget checks and replay](docs/work-budget-checks.md).
 A separate numeric suite checks 640 string/raw-input cases per mode against
 independent binary64 expectations. [Numeric verification](docs/numeric-checks.md).
