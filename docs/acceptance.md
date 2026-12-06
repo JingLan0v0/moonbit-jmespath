@@ -2,7 +2,7 @@
 
 ## Long-number conversion repair (0.1.33)
 
-The release candidate repairs two reproducible debug/release conversion errors:
+This release repairs two reproducible debug/release conversion errors:
 `"0." + "0".repeat(65227) + "1e655360"` must overflow (invalid_value),
 but 0.1.32 returned 1e308; `"0." + "0".repeat(100000) + "1e100001"`
 must equal 1, but returned 0.1. Fixed exponent caps in the pinned core's
@@ -26,9 +26,38 @@ invalid-arity and 42 invalid-value scenarios. Copied array elements are
 bounded independently of logical work. These are model traces, not runtime
 instrumentation. [Work model](work-budget-checks.md).
 
-Publication and clean-source CI are pending at this source snapshot. The
-previous observed registry release remains 0.1.32; a later GitHub evidence
-update will record the actual publication, archive and fresh consumer.
+Source `4ace3cda0f2741489c15ecd7ae222724ba61c992` passed complete local
+verification and [Windows/Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/47619833133),
+including Windows PowerShell 5.1. Each mode passed 126 units, 892 official
+cases, 20,625 equality queries, 8,207 composition queries and the budget
+checks above. All 40 budget-tool and seven registry-tool Node.js tests passed.
+CI passed all 24 Python audit tests; local Windows passed 23 with one
+OS-permission-dependent link test skipped. All 49 standard release benchmark
+workloads passed; this is a correctness repair, with no performance-gain claim.
+
+### Registry release 0.1.33 (2026-12-06)
+
+[JingLan0v0/jmespath@0.1.33](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.33)
+returned **200 OK**, after a **202 Accepted** preflight. The actual 119-file
+ZIP was audited against the source and its SHA-256 stayed unchanged:
+`c0f4e99aa69d859548a8dc8ea069fa3df0b1812720420b068ebb787102c24d8d`.
+
+Independent extraction passed strict checks, tooling regressions, and both
+modes of units, public API examples, registry fixture, CLI, JSON roundtrips,
+adversarial/equality/composition checks, official compliance, complete work
+budgets and a 200-case deep-result replay.
+
+An empty registry consumer then installed exact version 0.1.33 without a local
+override or copied dependencies. All 119 installed files match the upload
+byte for byte. Both public-API fixture modes passed and reported version
+0.1.33, including long conversion, raw JSON cancellation, repr validation,
+short-integer whitespace compatibility and recovery.
+
+The generated budget corpus was checked on source and extraction. The fresh
+consumer verifies the installation and public APIs. Package documents remain
+the pre-publication source snapshot; this GitHub follow-up records the
+observed release. Technical checks and publication do not establish organizer
+acceptance.
 
 ## Ordinary function work-budget verification (0.1.32)
 

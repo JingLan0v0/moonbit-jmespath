@@ -2,6 +2,8 @@
 
 ## 0.1.33 - long-number conversion correctness
 
+Published on 2026-12-06.
+
 - Fix exponent truncation/saturation that could turn an overflowing decimal
   into a finite value, or change a long exponent-cancelled value from 1 to 0.1.
 - Normalize complete valid long number tokens with a length-aware exponent
