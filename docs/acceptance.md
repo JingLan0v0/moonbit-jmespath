@@ -1,5 +1,70 @@
 # MoonJMES acceptance evidence
 
+## Ordinary function work-budget verification (0.1.32)
+
+Source `3eb6095a6ae072dd950061cb10a91d496b0e1f76` passed complete local
+verification and [Windows/Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/47615608533),
+including Windows PowerShell 5.1. Each mode passed 116 unit tests, 892 pinned
+official cases, 20,625 equality queries, 8,207 composition queries, **18,741
+budget probes** and 362 batch-neighbor checks. The 32 budget-model/runner
+Node.js tests, seven registry-tool tests and all 45 release benchmark
+workloads passed. All 24 Python audit tests passed in each CI job; local
+Windows passed 23 and skipped one real-link creation test due to permissions.
+
+The independent model now covers `not_null`, `type` and `length`,
+including ordinary arguments evaluated left to right before arity/type
+checks. An inner argument error stops later arguments and can precede
+an outer arity error. Wrong-count calls in skipped logical branches remain
+unexecuted. Zero-argument calls can cost one step; they are tested with
+a positive budget rather than an invalid zero-budget probe.
+
+String `length` counts Unicode scalars, while equality keeps its existing
+UTF-16 charge. Fixed cases include emoji, combining characters, NUL,
+empty containers, false/zero non-null values, variadic calls and pipe contexts.
+Three new public-API tests exercise 30 successful exact-boundary scenarios,
+nine arity/error-priority scenarios, diagnostics and compiled/batch recovery.
+The reusable registry fixture includes representative function cases.
+
+The fixed-seed corpus contains 6,144 generated scenarios plus 103 explicit
+reference cases, with three budget probes per scenario. SHA-256:
+`d37ed4bb5df029a061810167792182470c7e5c5137162d707ba35ef04516c6fd`.
+Twenty model-side coverage categories are required, including four final
+outcomes: 1,989 Boolean, 2,895 other JSON values, 999 invalid-type and 364
+invalid-arity scenarios. These are model traces, not instrumented production
+coverage. All 9,366 previously published model expectations were also
+compared with the expanded model and retained.
+[Model boundaries and commands](work-budget-checks.md) and
+[resource semantics](resource-limits.md) explain the contracts.
+
+This release expands verification and regression coverage. No new evaluator
+defect or performance gain is claimed; evaluator semantics and production
+CLI options are unchanged.
+
+### Registry release 0.1.32 (2026-12-06)
+
+[JingLan0v0/jmespath@0.1.32](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.32)
+returned **200 OK**, following a **202 Accepted** preflight. The 116-file ZIP
+matches the source above and excludes credentials, Git metadata, toolchains,
+hidden caches and build output. SHA-256 remained unchanged through publication:
+`d605060f85e7503cb1e861ae110124ecdd6f0fe2623de4b37fe34e22f97bdb9e`.
+
+Independent extraction passed formatting/strict checks, all budget/registry
+Node.js and Python audit regressions (with the same local permission skip),
+and both modes' units, official cases, properties, CLI/examples, adversarial
+checks and 18,741 budget probes. Its API fixture and the 200-case deep-result
+replay also passed in both modes.
+
+The reusable registry-consumer entry point then installed exact version
+0.1.32 in an empty module, with no local override or copied dependencies.
+All 116 installed files match the uploaded ZIP byte for byte. The installed
+manifest and both runtime version markers report 0.1.32; both public-API
+fixture modes passed, including the new ordinary-function cases.
+
+The generated budget corpus was verified on source and extraction; the fresh
+consumer checks registry installation and public APIs. Package documents
+remain a pre-publication snapshot. This GitHub follow-up records the observed
+release; technical checks/publication do not establish organizer acceptance.
+
 ## Reproducible release verification (0.1.31)
 
 Source `0998dd1daccfea874b86b545d553f5807b137fc1` passed complete local

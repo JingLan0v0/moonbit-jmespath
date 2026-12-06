@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.1.32 (Unreleased) - ordinary function work-budget verification
+## 0.1.32 - ordinary function work-budget verification
+
+Published on 2026-12-06.
 
 - Extend the independent model to not_null, type and length, including eager
   argument evaluation and runtime arity/error precedence.

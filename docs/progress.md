@@ -1,12 +1,26 @@
 # Project status and handoff
 
-## Current source (2026-12-06)
+## Current state (2026-12-06)
 
-Source version 0.1.32 extends independent work-budget verification to ordinary
-function arguments, runtime arity, Unicode scalar lengths and null selection.
-The corpus contains 18,741 probes per mode with explicit model coverage.
-Public API and registry-consumer regressions cover error priority and recovery.
-Evaluator semantics are unchanged. Full validation and publication are pending.
+Mooncakes **0.1.32** is published from `3eb6095`, which passed complete local
+and [Windows/Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/47615608533)
+verification. Each mode passed 116 units, 892 official cases, 18,741 budget
+probes and 362 batch neighbors. The 32 budget-tool and seven registry-tool
+Node.js tests and all 45 standard release benchmark workloads passed.
+CI passed all 24 Python audit tests; local Windows passed 23 and skipped one
+OS-permission-dependent link test.
+
+The independent model checks ordinary function arguments, runtime arity,
+null selection and Unicode scalar lengths, with explicit model-side coverage.
+Three public-API regressions and the registry fixture cover error priority
+and recovery. Evaluator semantics and production CLI options are unchanged.
+
+Preflight returned 202 Accepted and formal publication returned 200 OK.
+Independent extraction passed both modes and tooling checks.
+A fresh exact-version registry consumer passed both API modes, including
+function cases; all 116 installed files match the upload byte for byte.
+[Release evidence](acceptance.md#ordinary-function-work-budget-verification-0132)
+and [release commands](publishing.md) describe the verified stages.
 
 ## Earlier release (0.1.31)
 
