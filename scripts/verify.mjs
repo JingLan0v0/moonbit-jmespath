@@ -55,7 +55,13 @@ function runWorkBudget(env, release = false) {
   const lines = output.split(/\r?\n/).filter(line => line.startsWith('WORK_BUDGET_SUMMARY '));
   if (lines.length !== 1) throw new Error('Missing or duplicate work-budget summary');
   const counts = JSON.parse(lines[0].slice('WORK_BUDGET_SUMMARY '.length));
-  if (counts.generatedScenarios !== 1024 || counts.normativeScenarios !== 19 ||
+  const branchNames = ['andTaken', 'andSkipped', 'orTaken', 'orSkipped',
+    'pipes', 'negations', 'booleanResults', 'valueResults', 'invalidType'];
+  const branches = branchNames.map(name => counts.coverage?.[name]);
+  if (Object.keys(counts.coverage || {}).length !== branchNames.length ||
+      counts.generatedScenarios !== 3072 || counts.normativeScenarios !== 50 ||
+      branches.some(n => !Number.isSafeInteger(n) || n < 1) ||
+      counts.coverage.booleanResults + counts.coverage.valueResults + counts.coverage.invalidType !== counts.scenarios ||
       counts.scenarios !== counts.generatedScenarios + counts.normativeScenarios ||
       counts.queries !== counts.scenarios * 3 || counts.seed !== 0x20261206 ||
       !/^[a-f0-9]{64}$/.test(counts.corpusHash) || counts.baseCorpusHash !== counts.corpusHash ||

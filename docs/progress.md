@@ -1,6 +1,15 @@
 # Project status and handoff
 
-## Current state (2026-12-06)
+## Current source (2026-12-06)
+
+Source version 0.1.30 extends independent budget verification to short-circuit
+logic, negation and pipe contexts. The corpus now contains 9,366 probes per
+mode, with explicit branch/result coverage. Replay modeling rejects unchecked
+extra root fields and malformed UTF-16, and normalizes negative zero through
+JSON transport. Public API regressions accompany the tooling changes.
+Verification and publication of this source are being prepared.
+
+## Earlier release (0.1.29)
 
 Mooncakes **0.1.29** is published from `32185b4`, which passed complete local
 and [Windows/Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/47605691866)

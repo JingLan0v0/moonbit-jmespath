@@ -44,7 +44,10 @@ function validateData(data) {
     assert.ok(++nodes <= 8192 && depth <= 128, 'Replay value exceeds model depth/node bounds');
     const type = typeof value;
     if (type === 'number') assert.ok(Number.isFinite(value), 'Model numbers must be finite');
-    else if (type === 'string') assert.ok(value.length <= 65536, 'Model string exceeds bound');
+    else if (type === 'string') {
+      assert.ok(value.length <= 65536, 'Model string exceeds bound');
+      assert.ok(value.isWellFormed(), 'Model string must be well-formed UTF-16');
+    }
     else if (value === null || type === 'boolean') continue;
     else if (Array.isArray(value)) {
       assert.ok(value.length <= 8192 - nodes - pending.length, 'Replay value exceeds model depth/node bounds');
@@ -55,32 +58,123 @@ function validateData(data) {
       assert.ok(keys.length <= 8192 - nodes - pending.length, 'Replay value exceeds model depth/node bounds');
       for (const key of keys) {
         assert.ok(key.length <= 65536, 'Model key exceeds bound');
+        assert.ok(key.isWellFormed(), 'Model key must be well-formed UTF-16');
         pending.push([value[key], depth + 1]);
       }
     }
   }
 }
-export function model(expression, data) {
-  assert.ok(data && Object.hasOwn(data, 'a') && Object.hasOwn(data, 'b'));
-  validateData(data);
-  if (['a == b', 'b == a', 'a != b'].includes(expression)) {
-    const [left, right] = expression === 'b == a' ? [data.b, data.a] : [data.a, data.b];
-    const equal = canonical(left) === canonical(right);
-    return {required: 3 + equalityWork(left, right), result: expression === 'a != b' ? !equal : equal};
+// This deliberately small grammar is parsed with precedence layers, independently
+// of the production Pratt parser. Validate skipped branches too, so replay cannot
+// smuggle unsupported expressions past a successful short circuit.
+function parseModelExpression(expression) {
+  assert.ok(typeof expression === 'string' && expression.length <= 512, 'Model expression exceeds 512 characters');
+  const tokens = expression.match(/contains|[ab@]|&&|\|\||==|!=|[!|(),]|[ \t\r\n]+/g) || [];
+  assert.equal(tokens.join(''), expression, 'Unsupported model expression');
+  const input = tokens.filter(t => !/^[ \t\r\n]+$/.test(t));
+  assert.ok(input.length > 0 && input.length <= 128, 'Model expression exceeds token bounds');
+  let pos = 0, nodes = 0, depth = 0;
+  function node(op, ...children) {
+    assert.ok(++nodes <= 96, 'Model expression exceeds node bounds');
+    return {op, children};
   }
-  assert.equal(expression, 'contains(a,b)');
-  if (Array.isArray(data.a)) {
-    let required = 3;
-    const result = data.a.some(candidate => {
-      required += 1 + equalityWork(candidate, data.b);
-      return canonical(candidate) === canonical(data.b);
+  function take(token) {
+    if (input[pos] !== token) return false;
+    pos++;
+    return true;
+  }
+  function expect(token) { assert.ok(take(token), 'Expected model token ' + token); }
+  const levels = [['|'], ['||'], ['&&'], ['==', '!=']];
+  function layer(index) {
+    if (index === levels.length) return primary();
+    let left = layer(index + 1);
+    while (levels[index].includes(input[pos])) {
+      const op = input[pos++];
+      left = node(op, left, layer(index + 1));
+    }
+    return left;
+  }
+  function nested(action) {
+    assert.ok(++depth <= 64, 'Model expression exceeds depth bounds');
+    try { return action(); } finally { depth--; }
+  }
+  function primary() {
+    return nested(() => {
+      if (take('!')) return node('!', primary());
+      if (take('(')) { const inner = layer(0); expect(')'); return inner; }
+      if (take('contains')) {
+        expect('('); const left = layer(0); expect(',');
+        const right = layer(0); expect(')');
+        return node('contains', left, right);
+      }
+      const token = input[pos++];
+      assert.ok(['a', 'b', '@'].includes(token), 'Unsupported model operand');
+      return node(token);
     });
-    return {required, result};
   }
-  if (typeof data.a === 'string' && typeof data.b === 'string') {
-    return {required: 3, result: data.a.includes(data.b)};
+  const tree = layer(0);
+  assert.equal(pos, input.length, 'Trailing model tokens');
+  return tree;
+}
+function truthy(value) {
+  if (value === null || value === false || value === '') return false;
+  if (Array.isArray(value)) return value.length > 0;
+  if (typeof value === 'object') return Object.keys(value).length > 0;
+  return true; // In particular, zero is true in JMESPath.
+}
+function interpret(expression, data, coverage) {
+  assert.ok(data && typeof data === 'object' && !Array.isArray(data) &&
+    [null, Object.prototype].includes(Object.getPrototypeOf(data)), 'Expected model data object');
+  assert.deepEqual(Object.keys(data).sort(), ['a', 'b'], 'Model data must contain exactly a and b');
+  validateData(data);
+  // The harness sees JSON transport, which normalizes negative zero and key order.
+  data = JSON.parse(JSON.stringify(data));
+  const tree = parseModelExpression(expression);
+  const count = name => { if (coverage) coverage[name]++; };
+  function visit(tree, context) {
+    const {op, children} = tree;
+    if (op === '@') return {required: 1, result: context};
+    if (op === 'a' || op === 'b') return {required: 1, result:
+      context !== null && typeof context === 'object' && !Array.isArray(context) &&
+      Object.hasOwn(context, op) ? context[op] : null};
+    const left = visit(children[0], context);
+    let required = 1 + left.required;
+    if (left.code) return {required, code: left.code};
+    if (op === '!') { count('negations'); return {required, result: !truthy(left.result)}; }
+    if (op === '&&' || op === '||') {
+      const takeRight = op === '&&' ? truthy(left.result) : !truthy(left.result);
+      count((op === '&&' ? 'and' : 'or') + (takeRight ? 'Taken' : 'Skipped'));
+      if (!takeRight) return {required, result: left.result};
+    }
+    if (op === '|') count('pipes');
+    const right = visit(children[1], op === '|' ? left.result : context);
+    required += right.required;
+    if (right.code) return {required, code: right.code};
+    if (['&&', '||', '|'].includes(op)) return {required, result: right.result};
+    if (op === '==' || op === '!=') {
+      required += equalityWork(left.result, right.result);
+      const equal = canonical(left.result) === canonical(right.result);
+      return {required, result: op === '!=' ? !equal : equal};
+    }
+    assert.equal(op, 'contains');
+    if (Array.isArray(left.result)) {
+      const result = left.result.some(candidate => {
+        required += 1 + equalityWork(candidate, right.result);
+        return canonical(candidate) === canonical(right.result);
+      });
+      return {required, result};
+    }
+    if (typeof left.result === 'string' && typeof right.result === 'string') {
+      return {required, result: left.result.includes(right.result)};
+    }
+    return {required, code: 'invalid_type'};
   }
-  return {required: 3, code: 'invalid_type'};
+  const result = visit(tree, data);
+  if (coverage) count(result.code ? 'invalidType' : typeof result.result === 'boolean' ? 'booleanResults' : 'valueResults');
+  return result;
+}
+export function model(expression, data) {
+  return interpret(expression, data);
 }
 export function probe(expression, data, budget, label = '') {
   assert.ok(Number.isSafeInteger(budget) && budget >= 1 && budget <= 1000000);
@@ -118,6 +212,22 @@ export function buildCases() {
     const subjects = [[], [a, b], [value(3), value(3)], [b, a, b]];
     add('contains(a,b)', subjects[i % subjects.length], b, 'generated-membership-' + i);
   }
+  // A separate set of compositional templates exercises executed and skipped
+  // branches, original JSON values, and the current-node context after pipes.
+  const compositions = [
+    'a && b', 'a || b', '!a', '!!a',
+    'a && contains(b,a)', 'a || contains(b,a)',
+    'contains(a,b) && b', 'contains(a,b) || b',
+    '(a == b) && (b || a)', '(a != b) || contains(a,b)',
+    'a | b', 'a | @', 'a | (b || @)',
+    '(a || b) | contains(@,@)', 'contains(a,b || a)', 'a || b && !a',
+  ];
+  for (let i = 0; i < 128; i++) {
+    const a = i % 4 === 0 ? leaves[i % leaves.length] :
+      i % 4 === 1 ? {a: value(2), b: value(2)} : value(4);
+    const b = value(3);
+    for (const expression of compositions) add(expression, a, b, 'generated-composition-' + i);
+  }
   const fixed = [
     ['a == b', {}, {}, 4, true],
     ['a == b', [1, 2], [1, 2], 6, true],
@@ -138,6 +248,39 @@ export function buildCases() {
     ['contains(a,b)', 'text', 1, 3, 'invalid_type'],
     ['contains(a,b)', null, null, 3, 'invalid_type'],
   ];
+  fixed.push(
+    ['a || b', 0, 9, 2, 0],
+    ['a || b', -0, 9, 2, 0],
+    ['a && b', 0, {x: 1}, 3, {x: 1}],
+    ['a && b', [], 9, 2, []],
+    ['a && b', {}, 9, 2, {}],
+    ['a && b', null, 9, 2, null],
+    ['a && b', false, 9, 2, false],
+    ['a && b', '', 9, 2, ''],
+    ['a || b', [], {x: 1}, 3, {x: 1}],
+    ['!a', 0, 9, 2, false],
+    ['!a', [], 9, 2, true],
+    ['!!a', 0, 9, 3, true],
+    ['a || contains(a,b)', 0, 1, 2, 0],
+    ['a && contains(b,a)', {}, 1, 2, {}],
+    ['a || contains(a,b)', {}, 1, 5, 'invalid_type'],
+    ['a && contains(a,b)', 0, 1, 5, 'invalid_type'],
+    ['!contains(a,b)', 0, 1, 4, 'invalid_type'],
+    ['a | b', {b: 'inner'}, 'outer', 3, 'inner'],
+    ['a | (a || b)', {a: null, b: 'inner'}, 'outer', 5, 'inner'],
+    ['a | (b || @)', {b: 0}, 'outer', 4, 0],
+    ['a | (b || @)', {b: false}, 'outer', 5, {b: false}],
+    ['(a || b) | @', 0, 9, 4, 0],
+    ['a | contains(@,b)', null, 1, 5, 'invalid_type'],
+    ['contains(a,contains(a,b))', 0, 1, 5, 'invalid_type'],
+    ['(a == b) && contains(a,b)', [], [], 8, false],
+    ['(a != b) || contains(a,b)', 0, 1, 5, true],
+    ['contains(a || b,b)', [], '', 5, true],
+    ['contains(a,b) | (!@ || @)', [], null, 7, true],
+    ['!a == b', [], false, 5, false],
+    ['a || b | @', 0, 9, 4, 0],
+    ['a || (b | @)', 0, 9, 2, 0],
+  );
   let left = 0, right = 1;
   for (let i = 0; i < 64; i++) { left = [left]; right = [right]; }
   fixed.push(['a == b', [left, 2], [right, 2], 69, false]);
@@ -149,10 +292,12 @@ export function buildCases() {
     add(expression, a, b, 'normative-' + scenarios.length, true);
   }
   const probes = [];
+  const coverage = {andTaken: 0, andSkipped: 0, orTaken: 0, orSkipped: 0,
+    pipes: 0, negations: 0, booleanResults: 0, valueResults: 0, invalidType: 0};
   for (const c of scenarios) {
-    const required = model(c.expression, c.data).required;
+    const required = interpret(c.expression, c.data, coverage).required;
     for (const budget of [required - 1, required, required + 1]) probes.push(probe(c.expression, c.data, budget, c.label));
   }
   const corpusHash = createHash('sha256').update(JSON.stringify(probes)).digest('hex');
-  return {probes, scenarios: scenarios.length, generatedScenarios: 1024, normativeScenarios: fixed.length, seed, corpusHash};
+  return {probes, scenarios: scenarios.length, generatedScenarios: 3072, normativeScenarios: fixed.length, seed, corpusHash, coverage};
 }

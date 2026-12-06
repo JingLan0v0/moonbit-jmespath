@@ -19,6 +19,36 @@ const harness = process.env.JMES_WORK_BUDGET_PATH || path.join(root, '_build/js'
 const {report, failure} = propertyArtifactPaths(root, 'work-budget', mode, replay);
 fs.rmSync(report, {force: true});
 let corpus, selected, corpusHash = null, active = [], passed = 0, batches = 0, recoveryChecks = 0;
+// Isolate work-budget checks from the independent input/output shape limits.
+// This is a conservative harness bound, not the library's size algorithm.
+function responseWeight(value, depth = 1) {
+  let weight = 64 + 8 * depth;
+  if (typeof value === 'string') return weight + 6 * value.length;
+  if (Array.isArray(value)) {
+    for (const child of value) weight += responseWeight(child, depth + 1);
+  } else if (value !== null && typeof value === 'object') {
+    for (const key of Object.keys(value)) weight += 8 + 6 * key.length + responseWeight(value[key], depth + 1);
+  }
+  return weight;
+}
+function* chunks(cases) {
+  const cap = 1024 * 1024, reserve = 4096;
+  let chunk = [], inputBytes = reserve, responseUnits = reserve;
+  for (const c of cases) {
+    active = [c];
+    const bytes = Buffer.byteLength(JSON.stringify({expression: c.expression, data: c.data})) + 1;
+    const units = Object.hasOwn(c.expected, 'result') ?
+      responseWeight({ok: true, result: c.expected.result}) : 1024;
+    assert.ok(bytes <= cap - reserve, 'One budget request exceeds harness input bounds');
+    assert.ok(units <= cap - reserve, 'One budget result exceeds harness output bounds');
+    if (chunk.length && (chunk.length >= 200 || inputBytes + bytes > cap || responseUnits + units > cap)) {
+      yield chunk;
+      chunk = []; inputBytes = reserve; responseUnits = reserve;
+    }
+    chunk.push(c); inputBytes += bytes; responseUnits += units;
+  }
+  if (chunk.length) yield chunk;
+}
 try {
   fs.rmSync(failure, {force: true});
   corpus = buildCases();
@@ -38,8 +68,8 @@ try {
     groups.get(c.budget).push(c);
   }
   for (const [budget, cases] of groups) {
-    for (let start = 0; start < cases.length; start += 200) {
-      active = cases.slice(start, start + 200);
+    for (const batch of chunks(cases)) {
+      active = batch;
       const before = {expression: '@', data: 'budget-before'};
       const after = {expression: '@', data: 'budget-after'};
       const input = JSON.stringify({budget, requests: [before, ...active.map(({expression, data}) => ({expression, data})), after]});
@@ -72,7 +102,8 @@ try {
   }
   const counts = {queries: passed, scenarios: replay ? null : corpus.scenarios,
     generatedScenarios: replay ? null : corpus.generatedScenarios, normativeScenarios: replay ? null : corpus.normativeScenarios,
-    seed: corpus.seed, corpusHash, baseCorpusHash: corpus.corpusHash, batches, recoveryChecks};
+    seed: corpus.seed, corpusHash, baseCorpusHash: corpus.corpusHash, batches, recoveryChecks,
+    coverage: replay ? null : corpus.coverage};
   writeJsonAtomically(report, {status: 'passed', mode, ...counts, replay: replay || null,
     harness: path.relative(root, harness), ciCommit: process.env.GITHUB_SHA || null});
   console.log('PASS work-budget ' + mode + ': ' + passed + ' boundary queries');

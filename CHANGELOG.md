@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.30 (Unreleased) - short-circuit work-budget verification
+
+- Extend the independent budget model to logical operators, negation and pipes,
+  preserving JSON operand values, JMESPath truthiness and changed pipe contexts.
+- Check 9,366 boundary probes per mode and record executed/skipped branches
+  and result categories; add public-API budget and recovery regressions.
+- Reject unmodeled extra root fields and unpaired UTF-16 surrogates in replay
+  data. Normalize JSON wire values before computing expectations, including -0.
+- Split replay batches by bounded input and response estimates so deep JSON
+  results cannot confuse output exhaustion with the modeled work budget.
+- Keep evaluator semantics and production CLI options unchanged.
+
 ## 0.1.29 - model-based work-budget verification
 
 Published on 2026-12-06.
