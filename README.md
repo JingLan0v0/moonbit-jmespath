@@ -6,14 +6,14 @@ MoonJMES is a MoonBit library and command-line tool for querying JSON with
 JMESPath. Use it to filter records, extract fields, project nested data, and
 sort reports. It supports the JS backend, with Node.js as the CLI host.
 
-Published version **0.1.33** fixes long-number exponent cancellation in conversion, JSON input and numeric representation validation. See the [release verification record](docs/acceptance.md). [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.33) · [Changelog](CHANGELOG.md)
+Version **0.1.34** reduces long-number normalization allocations while preserving numeric correctness and work limits. See the [release verification record](docs/acceptance.md). [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.34) · [Changelog](CHANGELOG.md)
 
 ## Install the library
 
 From an existing MoonBit module, install the exact release.
 
 ```sh
-moon add JingLan0v0/jmespath@0.1.33
+moon add JingLan0v0/jmespath@0.1.34
 ```
 
 Use this `moon.pkg` for the minimal executable.
@@ -100,6 +100,8 @@ tests, 892 pinned official JMESPath cases, the demos and resource-limit
 regressions. An independent model checks 28,110 work-budget boundaries and
 458 batch neighbors per mode, including ordinary function arguments, runtime arity,
 Unicode scalar lengths, short-circuit logic and pipe contexts. [Budget checks and replay](docs/work-budget-checks.md).
+A separate numeric suite checks 640 string/raw-input cases per mode against
+independent binary64 expectations. [Numeric verification](docs/numeric-checks.md).
 Verification also requires Python 3.10+ (CI: 3.13.17). Offline release-tool
 regressions and the version-independent public-API consumer fixture are included.
 Windows also checks PowerShell. The command writes

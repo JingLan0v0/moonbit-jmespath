@@ -32,7 +32,7 @@ Save a copy of the report before running another version in the same mode.
 | Single-member object comparisons | Two 128-level objects; 512 objects nested 64 levels with CJK/emoji keys; or 20,000 simple objects | Direct equality, deep missing/first membership, validation control and absent-key membership |
 | Empty-object traversal | Two arrays of 20,000 empty objects, one empty object per operand, or two 20,000-member objects with the first left key absent | Compiled equality, including shape validation and expected-result checks |
 | Large sort | 8,192 integers in a fixed permutation | Sort with a compiled expression |
-| Numeric conversion | Short decimal; 65,534-unit overflow; 100,010-unit cancelling exponent; 65,554-unit significant-digit rounding | Reuse compiled to_number, verify exact finite result or invalid_value before timing and during each operation |
+| Numeric conversion | Short decimal; 65,534-unit overflow; 100,010-unit cancelling exponent; 65,554-unit significant-digit rounding; 65,544-unit split coefficient; 65,543-unit integer coefficient | Reuse compiled to_number, verify exact finite result or invalid_value before timing and during each operation |
 | Long string | 524,288 UTF-16 units containing ASCII, CJK and emoji | Search with compiled `length(@)` |
 | Wide object validation | 60,000 null members with CJK, emoji and escaped punctuation in keys | Validate input and search with compiled `length(@)` |
 | Wide object serialization | The same 60,000-member object | Bounded compact serialization and output length |
@@ -65,6 +65,42 @@ the median. Batch compilation in isolation provides a comparison point for
 total batch cost. Different allocations and garbage collection can affect
 each measurement. Use the regular verification command to check semantics and
 resource boundaries. Performance measurements have no CI time threshold.
+
+## Long-number normalization comparison (2026-12-06)
+
+The 0.1.34 candidate copies significant digits in at most two contiguous
+suffix slices around the validated decimal point. It retains all digits and
+the original syntax checks, exponent arithmetic and work fees. This removes
+per-digit StringView creation and repeated JS string extension from that
+part of normalization; the complete operation still scans O(n) input.
+
+The 0.1.33 runtime from `d4efd2e` and the candidate used the same six-case
+benchmark source, MoonBit 0.10.20+65efd5b93, Node.js 24.14.0 and local Windows
+x64 host. Nine rounds alternated AB/BA order for each case. Every fresh
+process used a 256 MiB old-space limit, three warm-ups and nine measured
+samples with correctness/checksum assertions. Times below are medians of
+the nine process medians; RSS is median full-process peak, including setup.
+
+| Input / workload | Baseline ms | Candidate ms | Baseline RSS KiB | Candidate RSS KiB |
+| --- | ---: | ---: | ---: | ---: |
+| Short decimal | 0.000942 | 0.000881 | 52,680 | 52,276 |
+| Long overflow | 1.419200 | 1.447300 | 58,024 | 57,844 |
+| Cancelling exponent | 1.209950 | 1.222850 | 58,880 | 58,976 |
+| Long fractional significand | 5.281950 | 3.625200 | 82,612 | 59,312 |
+| Split integer/fraction significand | 5.583350 | 3.354650 | 80,552 | 59,448 |
+| Integer significand | 5.546200 | 3.188400 | 82,500 | 59,304 |
+
+The three measured long-significand workloads took about 31–43% less time,
+with lower process RSS. The overflow/cancellation controls changed by about
+1–2%, within their overlapping process ranges. These are local workload
+measurements, not guarantees for other inputs or hosts. The standard release
+benchmark now includes all six numeric cases, for 51 total workloads.
+
+The shared benchmark source SHA-256 was
+`239bbbc17f49c4c7553ec31da1055e8c3901c0c779e061a2dae0bcdfa47db776`.
+Raw measurements and both executable/source hashes were retained locally
+under `_build/0134-numeric-pair/`. They are not required to run the standard
+benchmark or semantic verification.
 
 ## Empty-object traversal experiments (2026-12-06)
 

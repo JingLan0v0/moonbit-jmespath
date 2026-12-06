@@ -1,5 +1,36 @@
 # MoonJMES acceptance evidence
 
+## Long-number normalization allocation reduction (0.1.34)
+
+The source candidate copies significant digits in one or two contiguous
+suffix slices instead of extending a JS string once per digit. Decimal
+point placement comes from the existing full grammar scan. It preserves
+every significant digit, exponent cancellation, binary64 rounding, error
+precedence and logical work fees. The operation remains O(n).
+
+The same six-case harness measured the 0.1.33 runtime and candidate in nine
+alternating baseline/candidate rounds. Three 65k-unit long-significand
+workloads improved by about 31–43% in local median time, with lower peak
+process RSS. Short/overflow/cancellation controls were also measured.
+[Inputs, method and full table](performance.md#long-number-normalization-comparison-2026-12-06).
+These local measurements are not general performance guarantees.
+
+Three new public-API units cover both sides of the decimal point, significant
+digits wholly before/after it, missing decimal points, threshold budgets,
+invalid grammar and compiled-query recovery. The reusable registry fixture
+checks four representative layouts through conversion and raw JSON input.
+
+A separate independent suite now checks 640 cases per mode, using exact
+BigInt-derived boundaries, JSON syntax checks and JavaScript binary64 results.
+It covers both string conversion and original raw numeric tokens. Three
+fake-CLI regressions reject incorrect or incomplete output. Corpus SHA-256:
+`9990622b1c840e5f111fd783344185d38bc40ca850ffd071fa660fe0fb0c11c8`.
+[Numeric verification](numeric-checks.md) describes the corpus and limits.
+
+Complete source verification, CI, archive extraction, publication and fresh
+installation are pending at this source snapshot. The previous observed
+Mooncakes release remains 0.1.33 until actual publication is confirmed.
+
 ## Long-number conversion repair (0.1.33)
 
 This release repairs two reproducible debug/release conversion errors:

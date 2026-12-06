@@ -111,10 +111,14 @@ fn normalize_long_number(text : String) -> String? {
   output.write_stringview(text[first:first + 1])
   if last > first {
     output.write_char('.')
-    for j in (first + 1)..<(last + 1) {
-      if text[j] != 46 {
-        output.write_stringview(text[j:j + 1])
-      }
+    // Grammar validation guarantees at most one decimal point. Copy the
+    // contiguous significant digits on either side instead of allocating
+    // a StringView and extending the JS string for every individual digit.
+    if first < integer_end && integer_end < last {
+      output.write_stringview(text[first + 1:integer_end])
+      output.write_stringview(text[integer_end + 1:last + 1])
+    } else {
+      output.write_stringview(text[first + 1:last + 1])
     }
   }
   output.write_char('e')

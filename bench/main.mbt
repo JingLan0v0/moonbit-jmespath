@@ -32,7 +32,7 @@ let case_names : Array[String] = [
   "contains-deep-object-missing", "contains-deep-object-first", "contains-deep-object-validate",
   "contains-singleton-key-missing", "equality-empty-objects", "equality-empty-one",
   "equality-object-first-missing", "to-number-short", "to-number-overflow", "to-number-cancelled-exponent",
-  "to-number-long-significand",
+  "to-number-long-significand", "to-number-split-significand", "to-number-integer-significand",
 ]
 
 ///|
@@ -688,11 +688,17 @@ fn make_case(name : String) -> BenchCase raise {
     }
     "to-number-short"
     | "to-number-cancelled-exponent"
-    | "to-number-long-significand" => {
+    | "to-number-long-significand"
+    | "to-number-split-significand"
+    | "to-number-integer-significand" => {
       let text = if name == "to-number-short" {
         "125.5"
       } else if name == "to-number-cancelled-exponent" {
         "0." + "0".repeat(100000) + "1e100001"
+      } else if name == "to-number-split-significand" {
+        "1".repeat(32768) + "." + "1".repeat(32768) + "e-32767"
+      } else if name == "to-number-integer-significand" {
+        "1".repeat(65536) + "e-65535"
       } else {
         // The nonzero tail lies below the next rounding midpoint. It must
         // still be scanned; truncating by text length must not alter the value.
@@ -702,6 +708,9 @@ fn make_case(name : String) -> BenchCase raise {
         125.5
       } else if name == "to-number-cancelled-exponent" {
         1.0
+      } else if name == "to-number-split-significand" ||
+        name == "to-number-integer-significand" {
+        1.1111111111111112
       } else {
         1.0000000000000002
       }

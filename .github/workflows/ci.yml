@@ -69,6 +69,7 @@ jobs:
             _build/*-summary.json
             _build/equality-*-failure.json
             _build/composition-*-failure.json
+            _build/numeric-*-failure.json
             _build/work-budget-*-failure.json
             _build/*-minimized.json
             _build/package-audits/**/summary.json

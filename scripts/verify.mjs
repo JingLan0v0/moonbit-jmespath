@@ -81,6 +81,30 @@ function runWorkBudget(env, release = false) {
   return counts;
 }
 
+function runNumeric(env, release = false) {
+  const output = run(process.execPath, ['scripts/numeric-properties.mjs', ...(release ? ['--release'] : [])], {env});
+  process.stdout.write(output);
+  const lines = output.split(/\r?\n/).filter(line => line.startsWith('NUMERIC_SUMMARY '));
+  if (lines.length !== 1) throw new Error('Missing or duplicate numeric summary');
+  const report = JSON.parse(lines[0].slice('NUMERIC_SUMMARY '.length));
+  const expected = {finite: 392, zero: 80, invalidValue: 40, convertedNull: 64, invalidJson: 64};
+  if (report.status !== 'passed' || report.mode !== (release ? 'release' : 'debug') ||
+      report.queries !== 640 || report.plannedQueries !== 640 || report.families !== 64 ||
+      report.validTexts !== 256 || report.invalidTexts !== 64 || report.seed !== 0x4e554d31 ||
+      !/^[a-f0-9]{64}$/.test(report.corpusHash) || !isDeepStrictEqual(report.outcomes, expected) ||
+      report.batches !== 9 || report.recoveryChecks !== 18 || report.rawInvalidProcesses !== 64 ||
+      report.textBytes !== 1861278 || report.maxTextUnits !== 100013 ||
+      !Number.isSafeInteger(report.maxInputBytes) || report.maxInputBytes <= 0 ||
+      report.maxInputBytes > 1024 * 1024 ||
+      report.cliSha256 !== describeBuiltArtifact(root, env.JMES_CLI_PATH, 'numeric CLI').sha256) {
+    throw new Error('Invalid independent numeric verification');
+  }
+  const {queries, families, validTexts, invalidTexts, seed, corpusHash, outcomes,
+    batches, recoveryChecks, rawInvalidProcesses, textBytes, maxTextUnits, maxInputBytes} = report;
+  return {queries, families, validTexts, invalidTexts, seed, corpusHash, outcomes,
+    batches, recoveryChecks, rawInvalidProcesses, textBytes, maxTextUnits, maxInputBytes};
+}
+
 function runComposition(env, release = false) {
   const output = run(process.execPath, ['scripts/composition-properties.mjs', ...(release ? ['--release'] : [])], { env });
   process.stdout.write(output);
@@ -248,6 +272,11 @@ for (const mode of modes) {
     process.stdout.write(output);
     return testCounts(output, /^# tests (\d+)$/m, /^# pass (\d+)$/m);
   });
+  if (!release) add('numeric-tools', null, () => {
+    const output = run(process.execPath, ['--test', '--test-reporter=tap', 'scripts/numeric-properties.test.mjs']);
+    process.stdout.write(output);
+    return testCounts(output, /^# tests (\d+)$/m, /^# pass (\d+)$/m);
+  });
   if (!release) add('release-tools', null, () => {
     const nodeOutput = run(process.execPath, ['--test', '--test-reporter=tap', 'scripts/registry-consumer.test.mjs']);
     process.stdout.write(nodeOutput);
@@ -293,6 +322,7 @@ for (const mode of modes) {
     return counts;
   });
   add('adversarial', mode, () => (coverage[mode] = { adversarial: runAdversarial(env) }).adversarial);
+  add('numeric', mode, () => (coverage[mode].numeric = runNumeric(env, release)));
   add('failure-reducer', mode, () => {
     const output = run(process.execPath, ['--test', '--test-reporter=tap', 'scripts/minimize-failure.test.mjs'], { env });
     process.stdout.write(output);

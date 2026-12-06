@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.34 - fewer long-number normalization allocations
+
+- Copy significant digits as contiguous slices around the validated decimal
+  point instead of building one string fragment per digit. Keep all digits,
+  grammar decisions, binary64 rounding and existing work/result limits.
+- Add regressions for decimal points inside/outside the significant region,
+  threshold budgets, invalid suffixes and compiled-query recovery.
+- Extend numerical benchmarks with split-coefficient and integer-coefficient
+  cases. Nine alternating baseline/candidate rounds show lower time and RSS
+  for the three measured long-significand inputs on the recorded local host.
+- Expand independent numeric verification and the reusable registry fixture.
+
+
 ## 0.1.33 - long-number conversion correctness
 
 Published on 2026-12-06.

@@ -2,6 +2,14 @@
 
 ## Current state (2026-12-06)
 
+Source candidate **0.1.34** reduces long-number normalization allocations by
+copying contiguous significant digits. Local paired measurements support
+the change; all 129 current MoonBit units passed in debug and release.
+The previous registry release is 0.1.33 until formal publication is observed.
+[Candidate and release status](acceptance.md#long-number-normalization-allocation-reduction-0134).
+
+## Earlier release (0.1.33)
+
 Mooncakes **0.1.33** is published from `4ace3cd`, which passed complete local
 and [Windows/Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/47619833133)
 verification. It repairs long-number exponent cancellation in to_number,

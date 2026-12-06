@@ -343,6 +343,48 @@ fn check_long_conversion() -> Unit raise {
 }
 
 ///|
+fn check_number_normalization() -> Unit raise {
+  let zeros = "0".repeat(1100)
+  let middle_dot = "12.5" + zeros + "e1"
+  // Exercise both retained slices, no original dot, a dot before the first
+  // retained digit, and a dot after the last retained digit respectively.
+  for
+    (text, expected) in [
+      (middle_dot, 125.0),
+      ("12325" + zeros + "e-1102", 123.25),
+      ("0." + zeros + "12325e1103", 123.25),
+      ("125." + zeros, 125.0),
+    ] {
+    let input = Json::object(Map([("a", Json::string(text))]))
+    assert_eq(@jmespath.search("to_number(a)", input), Json::number(expected))
+    assert_eq(
+      @jmespath.search_json("value", "{\"value\":" + text + "}"),
+      Json::number(expected),
+    )
+  }
+  assert_work(
+    "to_number(a)",
+    "{\"a\":\"" + middle_dot + "\"}",
+    middle_dot.length() + 2,
+    "125",
+  )
+  assert_work(
+    "to_number(a)",
+    "{\"a\":\"" + middle_dot + "x99\"}",
+    middle_dot.length() + 3,
+    "null",
+  )
+  let error = try {
+    @jmespath.search_json("value", "{\"value\":" + middle_dot + "x99}")
+    |> ignore
+    None
+  } catch {
+    @jmespath.JmesPathError(d) => Some(d.code)
+  }
+  assert_eq(error, Some("invalid_json"))
+}
+
+///|
 fn check_batch() -> Unit raise {
   let requests = Json::array([
     @json.parse("{\"expression\":\"@\",\"data\":\"before\"}"),
@@ -423,6 +465,7 @@ fn main raise {
   check_functions()
   check_string_conversion()
   check_long_conversion()
+  check_number_normalization()
   check_batch()
   check_serialization()
   println("REGISTRY_CONSUMER_VERSION " + @jmespath.version())
