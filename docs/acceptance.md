@@ -1,5 +1,64 @@
 # MoonJMES acceptance evidence
 
+## Short-circuit work-budget verification (0.1.30)
+
+Source `e75a1cf5dda062ad80f368e9195d1e2098d39a93` passed complete local
+verification and [Windows/Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/47608913882),
+including Windows PowerShell 5.1. Each mode passed 113 MoonBit unit tests,
+892 pinned official cases, 20,625 equality-property queries, 8,207 composition
+queries, **9,366 work-budget probes** and 268 valid batch-neighbor checks.
+The 24 Node.js model/protocol/replay tests and all 45 standard release
+benchmark workloads passed.
+
+The corpus contains 3,072 generated scenarios and 50 explicit reference cases,
+with seed `0x20261206` and SHA-256
+`c51bdae0246769734e5cca0d06991f0ebbf071d8764d7f49a7ce56a8cfd6b8f8`.
+An independent precedence-layer parser and recursive work model now support
+logical operators, negation and pipes alongside equality and membership.
+Logical results preserve JSON operands, zero is true, and pipe expressions
+change the current input, including to null. Model-side coverage counts both
+entered/skipped right branches and all result categories; these counts are
+model traces, not instrumented coverage of production code.
+
+Replay input validation now rejects extra root fields and unpaired UTF-16
+surrogates before JSON transport. These values previously bypassed modeling
+or failed in strict input decoding before the expected budget result.
+Wire normalization also handles negative zero in returned JSON values.
+Input/response-aware splitting prevents deep successful results from exhausting
+the separate accumulated batch-output budget. A 200-case deep-result replay
+passed against the real harness using 34 batches and 68 valid neighbors.
+
+The two new public-API tests cover 26 fixed logical/pipe scenarios with exact
+budget boundaries, diagnostic priority/offsets, compiled-query recovery and
+batch-neighbor isolation. [Commands and model limits](work-budget-checks.md)
+describe the verification subset. Evaluator semantics and production CLI
+options are unchanged; this release fixes verification-tool behavior and
+strengthens regression coverage.
+
+### Registry release 0.1.30 (2026-12-06)
+
+[JingLan0v0/jmespath@0.1.30](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.30)
+returned **200 OK**, following a **202 Accepted** preflight. The 107-file ZIP
+matches the source above and excludes credentials, Git metadata, toolchains,
+hidden caches and build output. Its SHA-256 remained unchanged through formal
+publication:
+`f0abc4a9745118bf4f9760c8dabc4136205600bffe21f552cab0c9663fa7a30b`.
+
+Independent extraction passed formatting/strict checks, all 24 tooling tests
+and both modes' 113 units, 892 official cases, properties, CLI/examples,
+adversarial checks and 9,366 budget probes. The extracted harness also passed
+the 200-case deep-result replay in each mode.
+
+A new consumer resolved the exact registry version without a local override.
+All 107 installed files match the upload byte for byte; the dependency manifest
+and `version()` report 0.1.30. Both consumer modes passed the existing public
+API fixture, historical parser isolation/serialization and equality-recovery
+regressions, plus the two new public logical-budget tests. The full generated
+budget corpus was run on source and extraction; the consumer verifies public
+APIs. Package documents remain a pre-publication snapshot; this GitHub
+follow-up records the observed release. Technical checks and publication
+do not establish organizer acceptance.
+
 ## Model-based work budgets (0.1.29)
 
 Source `32185b4816521ba789805b6a3754d6d07c3a6960` passed complete local

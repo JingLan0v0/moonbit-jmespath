@@ -1,13 +1,25 @@
 # Project status and handoff
 
-## Current source (2026-12-06)
+## Current state (2026-12-06)
 
-Source version 0.1.30 extends independent budget verification to short-circuit
-logic, negation and pipe contexts. The corpus now contains 9,366 probes per
-mode, with explicit branch/result coverage. Replay modeling rejects unchecked
-extra root fields and malformed UTF-16, and normalizes negative zero through
-JSON transport. Public API regressions accompany the tooling changes.
-Verification and publication of this source are being prepared.
+Mooncakes **0.1.30** is published from `e75a1cf`, which passed complete local
+and [Windows/Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/47608913882)
+verification. Each mode passed 113 units, 892 official cases, 9,366 independent
+budget probes and 268 batch neighbors. All 24 Node.js tooling tests and
+45 standard release benchmark workloads passed.
+
+The model now checks logical short circuits, JSON operand values, negation
+and pipe contexts. Replay rejects unchecked extra fields and malformed UTF-16,
+normalizes negative zero, and splits deep results before independent output
+limits interfere with work-budget checks. Evaluator semantics are unchanged.
+
+Preflight returned 202 Accepted and formal publication returned 200 OK.
+Independent extraction passed both modes, including a 200-case deep-result
+replay. A new exact-version registry consumer passed the historical public
+API fixture and new logical-budget tests in both modes; all 107 installed
+files match the ZIP byte for byte.
+[Release evidence](acceptance.md#short-circuit-work-budget-verification-0130)
+and [budget-check commands](work-budget-checks.md) describe the scope.
 
 ## Earlier release (0.1.29)
 

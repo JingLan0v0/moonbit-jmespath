@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.1.30 (Unreleased) - short-circuit work-budget verification
+## 0.1.30 - short-circuit work-budget verification
+
+Published on 2026-12-06.
 
 - Extend the independent budget model to logical operators, negation and pipes,
   preserving JSON operand values, JMESPath truthiness and changed pipe contexts.

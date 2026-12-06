@@ -51,8 +51,9 @@ operand, which can be a container; they keep the original input for their
 right side. Pipe expressions instead change that input, including to null.
 See the [JMESPath specification](https://jmespath.org/specification.html#or-expressions).
 
-Coverage reports count both executed/skipped right sides of AND/OR, pipes,
-negations, Boolean results, other JSON results and invalid-type errors.
+Model-side coverage reports count both executed/skipped right sides of AND/OR,
+pipes, negations, Boolean results, other JSON results and invalid-type errors.
+These counters describe model traces, not instrumented production coverage.
 Full verification requires every category and compares the counts and corpus
 hash across debug/release. A type error is expected only after the modeled
 work has been paid; a smaller budget must report work exhaustion first.
