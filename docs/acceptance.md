@@ -2,7 +2,7 @@
 
 ## Prefix and suffix work-budget verification (0.1.37)
 
-The source candidate adds starts_with and ends_with to the independent
+This release adds starts_with and ends_with to the independent
 work model. The corpus contains 13,312 generated scenarios plus 224 fixed
 references, for 40,608 probes per mode. All earlier 34,350 probes retain
 their order, labels, input, budgets and expected results. Corpus SHA-256:
@@ -25,9 +25,39 @@ batch recovery; the registry fixture includes representative cases.
 Evaluator semantics, fees and production CLI options are unchanged. No
 new runtime defect or performance improvement is claimed for this release.
 
-Complete source verification, CI, archive extraction, formal publication
-and fresh installation are pending at this source snapshot. The previous
-observed registry release remains 0.1.36 until publication is confirmed.
+Source `51fcf5467d33b63c2e7bff765a83175ff086e7e1` passed complete local
+verification and [Windows/Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/47630735281),
+including Windows PowerShell 5.1. Each mode passed 142 units, 892 official
+cases, 81 adversarial checks with 256 grammar mutations, 20,625 equality
+queries, 8,207 composition queries, 40,608 work-budget probes with 584
+neighbors, and 640 numeric checks with 18 neighbors. All 55 budget-tool,
+three numeric-tool and seven registry-tool Node.js tests passed. CI passed
+all 24 Python audit tests; local Windows passed 23 with one real-link
+creation test skipped due to OS permissions. All 57 standard release
+workloads passed on the clean source.
+
+### Registry release 0.1.37 (2026-12-06)
+
+[JingLan0v0/jmespath@0.1.37](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.37)
+returned **200 OK** after a **202 Accepted** preflight. The actual 128-file
+ZIP was audited against the source and its SHA-256 stayed unchanged:
+`179559ddc894f45d7601647194c46808a99e5ac8a82a5ed22f38920b33751a21`.
+
+Independent extraction passed strict checks and tooling regressions, then
+both modes of units, public APIs, registry fixture, CLI/JSON roundtrips,
+adversarial/equality/composition checks, official compliance, complete
+numeric/work-budget probes and a 200-case deep-result replay.
+
+An empty registry consumer installed exact version 0.1.37 without local
+overrides or copied dependencies. All 128 installed files match the upload
+byte for byte. Both public-API fixture modes passed and reported version
+0.1.37, including actual Unicode/NUL matching, a 64Ki needle at three steps,
+nested argument-error locations and batch recovery.
+
+Generated suites ran on source and extraction. The fresh consumer checks
+actual installation and representative public APIs. Package documents
+remain the pre-publication snapshot; this GitHub follow-up records the
+observed release. Engineering checks do not establish organizer acceptance.
 
 ## Independent join work and size-boundary verification (0.1.36)
 

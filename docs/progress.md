@@ -2,13 +2,25 @@
 
 ## Current state (2026-12-06)
 
-Source candidate **0.1.37** expands independent prefix/suffix budget
-verification to 40,608 probes per mode and 46 model counters, preserving
-all 34,350 previous expectations. Three new API units bring the total
-to 142; both targeted unit modes and the source registry fixture passed.
-Unicode matching, precise fees and error recovery are checked without
-changing evaluator semantics or production CLI options. Formal publication
-remains pending; the previous registry release is 0.1.36.
+Mooncakes **0.1.37** is published from `51fcf54`, which passed complete local
+and [Windows/Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/47630735281)
+verification. Independent prefix/suffix budget checks now cover 40,608
+probes per mode and 46 model counters; all earlier expectations remain.
+Three public-API units and the registry fixture verify Unicode, long
+strings, precise work, error locations and recovery.
+
+Each mode passed 142 units, 892 official cases, 81 adversarial checks with
+256 mutations, 40,608 budget probes with 584 neighbors and 640 numeric
+checks with 18 neighbors. All 55 budget-tool, three numeric-tool and seven
+registry-tool Node.js tests and 57 standard release workloads passed.
+CI passed all 24 Python audit tests; local Windows passed 23 with one
+OS-permission skip.
+
+Formal publication returned 200 OK. The audited 128-file ZIP passed complete
+independent extraction checks. A fresh exact-version consumer verified
+every installed byte and both API fixture modes. Evaluator semantics,
+work fees and production CLI options are unchanged; no new runtime defect
+or performance improvement is claimed.
 [Candidate and release status](acceptance.md#prefix-and-suffix-work-budget-verification-0137).
 
 ## Earlier release (0.1.36)

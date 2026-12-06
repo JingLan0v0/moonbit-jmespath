@@ -2,6 +2,8 @@
 
 ## 0.1.37 - independent prefix and suffix budget verification
 
+Published on 2026-12-06.
+
 - Extend the independent model to starts_with and ends_with, including
   exact Unicode matching, empty needles, argument evaluation, arity/type
   errors, pipes, short circuits and nested-function error priority.

@@ -5,8 +5,8 @@ Repository: https://github.com/JingLan0v0/moonbit-jmespath
 
 Use the existing account session; never commit or paste credentials.json.
 
-Latest observed release: **0.1.36**, published on 2026-12-06 with 200 OK.
-See [release evidence](acceptance.md#independent-join-work-and-size-boundary-verification-0136).
+Latest observed release: **0.1.37**, published on 2026-12-06 with 200 OK.
+See [release evidence](acceptance.md#prefix-and-suffix-work-budget-verification-0137).
 The reusable commands below were verified against this release.
 
 ## Source checks and archive audit
