@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.39 - faster JSON text preflight
+
+- Count UTF-16 units directly during the lexical preflight.
+- Skip the number normalization scan when no numeric atom reaches 1,024 UTF-16 units.
+- Preserve exact number normalization, parser diagnostics and text limits.
+
 ## 0.1.38 - batched Git archive verification
 
 - Verify Git blob types and sizes together before reading archive source blobs.
