@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.38 - batched Git archive verification
+
+- Verify Git blob types and sizes together before reading archive source blobs.
+- Check exact response framing while preserving binary and text comparison rules.
+- Cover duplicate blob IDs, binary content and invalid batch responses.
+
 ## 0.1.37 - independent prefix and suffix budget verification
 
 Published on 2026-12-06.

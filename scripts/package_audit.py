@@ -94,10 +94,11 @@ def read_regular_file(path: Path, cap: int) -> bytes:
     return data
 
 
-def git(root: Path, *args: str) -> bytes:
+def git(root: Path, *args: str, input: bytes | None = None) -> bytes:
     try:
         result = subprocess.run(
             ["git", "-C", str(root), *args],
+            input=input,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             check=False,
@@ -149,6 +150,41 @@ def source_blob(root: Path, blob: str) -> bytes:
     if size > MAX_FILE_BYTES:
         raise AuditError("Source blob exceeds the per-file bound")
     return git(root, "cat-file", "blob", blob)
+
+
+def source_blobs(root: Path, blobs: list[str]):
+    if any(re.fullmatch(r"[0-9a-f]{40}", blob) is None for blob in blobs):
+        raise AuditError("Invalid source blob identifier")
+    queries = "".join(blob + "\n" for blob in blobs).encode("ascii")
+    args = ("--no-replace-objects", "cat-file")
+    headers = git(root, *args, "--batch-check", input=queries)
+    lines = headers.splitlines(keepends=True)
+    if len(lines) != len(blobs):
+        raise AuditError("Incomplete Git blob metadata")
+    sizes = []
+    for blob, line in zip(blobs, lines):
+        match = re.fullmatch(rb"([0-9a-f]{40}) blob ([0-9]{1,20})\n", line)
+        if match is None or match[1] != blob.encode("ascii"):
+            raise AuditError("Invalid Git blob metadata")
+        size = int(match[2])
+        if size > MAX_FILE_BYTES:
+            raise AuditError("Source blob exceeds the per-file bound")
+        sizes.append(size)
+    if sum(sizes) > MAX_TOTAL_BYTES:
+        raise AuditError("Source blobs exceed the total size bound")
+
+    # The second process reads the same immutable OIDs and cannot apply replace refs.
+    data = git(root, *args, "--batch", input=queries)
+    if len(data) != len(headers) + sum(sizes) + len(sizes):
+        raise AuditError("Invalid Git blob response length")
+    offset = 0
+    for line, size in zip(lines, sizes):
+        start = offset + len(line)
+        end = start + size
+        if data[offset:start] != line or data[end:end + 1] != b"\n":
+            raise AuditError("Invalid Git blob response framing")
+        yield data[start:end]
+        offset = end + 1
 
 
 def manifest_identity(data: bytes) -> tuple[str, str]:
@@ -269,9 +305,10 @@ def inspect_archive(root: Path, revision: str, tree: dict[str, str], archive: Pa
                     raise AuditError(f"ZIP is missing source file: {missing[0]}")
                 raise AuditError(f"ZIP has an unexpected file: {extra[0]}")
             contents = {}
-            for entry in entries:
+            blobs = source_blobs(root, [tree[entry.filename] for entry in entries])
+            for entry, source_data in zip(entries, blobs, strict=True):
                 data = read_member(package, entry)
-                if comparable(data) != comparable(source_blob(root, tree[entry.filename])):
+                if comparable(data) != comparable(source_data):
                     raise AuditError(f"ZIP differs from source: {entry.filename}")
                 contents[entry.filename] = data
     except (zipfile.BadZipFile, OSError, RuntimeError, NotImplementedError, EOFError) as exc:

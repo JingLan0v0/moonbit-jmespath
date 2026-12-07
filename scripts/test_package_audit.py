@@ -104,6 +104,26 @@ class PackageAuditTests(unittest.TestCase):
         self.make_archive({name: text.replace(b"\n", b"\r\n") for name, text in self.source.items()})
         self.assertEqual(self.check()["status"], "passed")
 
+    def test_source_blob_batch_preserves_binary_frame_and_duplicate_oids(self):
+        binary = b"\x00a\n\xff\r\n"
+        path = self.root / "frame.bin"
+        path.write_bytes(binary)
+        oid = self.run_git("hash-object", "-w", str(path)).decode().strip()
+        self.assertEqual(list(audit.source_blobs(self.root, [oid, oid])), [binary, binary])
+
+    def test_source_blob_batch_rejects_invalid_metadata_and_framing(self):
+        oid = "a" * 40
+        header = oid.encode() + b" blob 1\n"
+        for response in (header + b"x", header + b"x!", header + b"x\nextra", b"b" + header[1:] + b"x\n"):
+            with self.subTest(response=response), mock.patch.object(audit, "git", side_effect=[header, response]):
+                with self.assertRaisesRegex(audit.AuditError, "response"):
+                    list(audit.source_blobs(self.root, [oid]))
+        for metadata in (b"", oid.encode() + b" missing\n", oid.encode() + b" tree 1\n"):
+            with self.subTest(metadata=metadata), mock.patch.object(audit, "git", return_value=metadata) as git:
+                with self.assertRaisesRegex(audit.AuditError, "metadata"):
+                    list(audit.source_blobs(self.root, [oid]))
+                self.assertEqual(git.call_count, 1)
+
     def test_binary_comparison_preserves_bytes(self):
         self.assertEqual(audit.comparable(b"\xff\r\n"), b"\xff\r\n")
         self.assertEqual(audit.comparable(b"text\r\n"), b"text\n")
