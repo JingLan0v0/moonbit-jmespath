@@ -1,9 +1,9 @@
 # Changelog
 
-## 0.1.40 - local candidate
+## 0.1.40 - function argument allocation
 
 - Build function argument values in one array allocation while preserving eager evaluation order and resource charges.
-- This candidate has local verification evidence and has not been published.
+- Verify eager error order, diagnostic locations and unchanged resource charges.
 
 ## 0.1.39 - faster JSON text preflight
 
