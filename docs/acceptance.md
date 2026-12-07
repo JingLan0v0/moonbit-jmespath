@@ -1,5 +1,13 @@
 # MoonJMES acceptance evidence
 
+## Mooncakes 0.1.40 publication on 2026-12-07
+
+Function argument evaluation allocates the result array once and preserves eager evaluation order, errors and resource charges. All 125 local baseline comparisons matched 0.1.39.
+
+The release source `c4b3648acdc6fa3061414912c37c1a9f5e4810b5` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/47834846878).
+The verified [129-file archive](https://download.mooncakes.io/user/JingLan0v0/jmespath/0.1.40.zip) matches the public [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.40)
+and registry SHA-256 `1dc357a99497f6f6f6289ac01e0d60081e5836887e55fdf8acf30360e3b53972`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.39 publication on 2026-12-07
 
 JSON preflight counts UTF-16 units directly and only scans for number normalization after finding a possible long numeric token. The release matched 635 valid and malformed text comparisons against 0.1.38.

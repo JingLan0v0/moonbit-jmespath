@@ -1,3 +1,8 @@
+# moonbit-jmespath 0.1.40
+
+Published on 2026-12-07. Function argument evaluation allocates the result array once and preserves eager evaluation order, errors and resource charges. All 125 local baseline comparisons matched 0.1.39.
+See [acceptance evidence](acceptance.md).
+
 # 本地候选 0.1.40
 
 2026-12-07 完成本地测量、回归和离线包预检。代码提交为 d0b0bcc4d978b2cf4c2844f011e7b6047109bd90。见 [本轮验证记录](local-optimization-2026-12-07.md)。远端上一发布版本为 0.1.39。
