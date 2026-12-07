@@ -1,3 +1,8 @@
+# moonbit-jmespath 0.1.39
+
+Published on 2026-12-07. JSON preflight counts UTF-16 units directly and only scans for number normalization after finding a possible long numeric token. The release matched 635 valid and malformed text comparisons against 0.1.38.
+See [acceptance evidence](acceptance.md).
+
 # moonbit-jmespath 0.1.38
 
 Published on 2026-12-07. Git blob metadata and payload reads are now batched during archive verification. On the exact 0.1.37 ZIP, seven local audits per implementation had median times of 19.511 and 0.825 seconds. Regression tests cover duplicate blob IDs, binary payloads and malformed response framing.

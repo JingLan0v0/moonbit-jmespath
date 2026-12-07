@@ -1,5 +1,13 @@
 # MoonJMES acceptance evidence
 
+## Mooncakes 0.1.39 publication on 2026-12-07
+
+JSON preflight counts UTF-16 units directly and only scans for number normalization after finding a possible long numeric token. The release matched 635 valid and malformed text comparisons against 0.1.38.
+
+The release source `1e395ed8dc74336a62b0706b635228b2e10950d7` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/47783323016).
+The verified [128-file archive](https://download.mooncakes.io/user/JingLan0v0/jmespath/0.1.39.zip) matches the public [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.39)
+and registry SHA-256 `208d0d890dafbe9a4a99c947b91d55aea067ffa8792294079a3018e0696abcc5`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.38 publication on 2026-12-07
 
 Git blob metadata and payload reads are now batched during archive verification. On the exact 0.1.37 ZIP, seven local audits per implementation had median times of 19.511 and 0.825 seconds. Regression tests cover duplicate blob IDs, binary payloads and malformed response framing.
