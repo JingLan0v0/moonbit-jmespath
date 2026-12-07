@@ -1,5 +1,13 @@
 # MoonJMES acceptance evidence
 
+## Mooncakes 0.1.38 publication on 2026-12-07
+
+Git blob metadata and payload reads are now batched during archive verification. On the exact 0.1.37 ZIP, seven local audits per implementation had median times of 19.511 and 0.825 seconds. Regression tests cover duplicate blob IDs, binary payloads and malformed response framing.
+
+The release source `8ea07396f76eb0855b7df562cc9debd7d94bf4e6` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/47756490542).
+The verified [128-file archive](https://download.mooncakes.io/user/JingLan0v0/jmespath/0.1.38.zip) matches the public [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.38)
+and registry SHA-256 `03be9e59bf27a6731601544cc8f6160aad6693792147eb545b3351c8362c4077`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Prefix and suffix work-budget verification (0.1.37)
 
 This release adds starts_with and ends_with to the independent
