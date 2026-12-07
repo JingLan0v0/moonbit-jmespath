@@ -39,11 +39,7 @@ fn evaluate_args(
   data : Json,
   state : EvalState,
 ) -> Array[Json] raise JmesPathError {
-  let values : Array[Json] = []
-  for arg in args {
-    values.push(evaluate(arg, data, state))
-  }
-  values
+  args.map(arg => evaluate(arg, data, state))
 }
 
 ///|
