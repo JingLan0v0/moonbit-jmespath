@@ -1,5 +1,12 @@
 # MoonJMES acceptance evidence
 
+## Mooncakes 0.1.42 publication on 2026-12-08
+
+Removed 290 ordinary explanatory comments while preserving implementation tokens, API documentation and semantic markers. Only necessary version metadata changed. One adjacent blank line left by comment removal was also deleted.
+
+The release source `42df4083778d1f7d8ad2ab857b1eef9fac4eef1b` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/47983772013).
+The verified [131-file archive](https://download.mooncakes.io/user/JingLan0v0/jmespath/0.1.42.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.42) and registry SHA-256 `e31871aa8c9d3c03cdacfa4a9de11c8e6929e4d9ca2ca7a2cc6b62bc746ae94f`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.41 publication on 2026-12-08
 
 Expression-reference key evaluation allocates its result array once. Eager errors, stable ties and exact work budgets are preserved. All 870 local baseline comparisons matched 0.1.40.

@@ -1,3 +1,8 @@
+# moonbit-jmespath 0.1.42
+
+Published on 2026-12-08. Removed 290 ordinary explanatory comments while preserving implementation tokens, API documentation and semantic markers. Only necessary version metadata changed. One adjacent blank line left by comment removal was also deleted.
+See [acceptance evidence](acceptance.md).
+
 # moonbit-jmespath 0.1.41
 
 Published on 2026-12-08. Expression-reference key evaluation allocates its result array once. Eager errors, stable ties and exact work budgets are preserved. All 870 local baseline comparisons matched 0.1.40.
