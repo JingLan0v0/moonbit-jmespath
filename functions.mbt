@@ -321,10 +321,7 @@ fn evaluate_expref_function(
   if name == "sort_by" {
     state.add_results(items.length())
   }
-  let keys : Array[Json] = []
-  for item in items {
-    keys.push(evaluate(reference, item, state))
-  }
+  let keys = items.map(item => evaluate(reference, item, state))
   let kind = homogeneous_order(keys, name, state)
   if name == "sort_by" {
     // Sort indexes so keys are evaluated once and records stay in caller order.

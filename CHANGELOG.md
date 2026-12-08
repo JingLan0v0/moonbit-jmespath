@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.41 - 2026-12-08
+
+Expression-reference key evaluation uses one result-array allocation, preserving eager errors, stable ties and resource charges.
+
 ## 0.1.40 - function argument allocation
 
 - Build function argument values in one array allocation while preserving eager evaluation order and resource charges.
