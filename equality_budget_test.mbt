@@ -12,6 +12,16 @@ test "structural equality and membership preserve exact work budgets" {
     ("a != b", "{\"a\":[1,2],\"b\":[0,2]}", 5, true),
     ("contains(a,b)", "{\"a\":[[1,2],[3,4]],\"b\":[3,4]}", 10, true),
     ("contains(a,b)", "{\"a\":[[1,2],[3,4]],\"b\":[1,2]}", 7, true),
+    ("a == b", "{\"a\":[],\"b\":[]}", 4, true),
+    ("a == b", "{\"a\":{},\"b\":{}}", 4, true),
+    ("a == b", "{\"a\":[],\"b\":[1]}", 4, false),
+    ("a == b", "{\"a\":{},\"b\":[]}", 4, false),
+    ("a == b", "{\"a\":[[],1],\"b\":[[],2]}", 6, false),
+    ("a == b", "{\"a\":[[],[]],\"b\":[[],[]]}", 6, true),
+    ("a == b", "{\"a\":{\"x\":{},\"y\":1},\"b\":{\"x\":{},\"y\":2}}", 8, false),
+    ("contains(a,b)", "{\"a\":[[],{}],\"b\":[]}", 5, true),
+    ("contains(a,b)", "{\"a\":[[],{}],\"b\":{}}", 7, true),
+    ("a != b", "{\"a\":[],\"b\":[]}", 4, false),
   ]
   for (source, input, required, expected) in cases {
     let data = @json.parse(input)
@@ -85,4 +95,20 @@ test "equality short circuits before later strings and object keys are charged" 
     @jmespath.search("a == b", objects, limits=object_limits),
     Json::boolean(false),
   )
+}
+
+///|
+test "empty container equality leaves inputs intact" {
+  let data = @json.parse("{\"rows\":[[],{},\"x\"],\"empty\":[],\"object\":{}}")
+  let result = @jmespath.search(
+    "rows[0] == `[]` && rows[1] == `{}` && empty == `[]` && object == `{}`", data,
+  )
+  assert_eq(result, Json::boolean(true))
+  guard data is Object(root) else { fail("expected object input") }
+  guard root["rows"] is Array(rows) else { fail("expected rows array") }
+  assert_eq(rows.length(), 3)
+  assert_true(rows[0] is Array(items) && items.is_empty())
+  assert_true(rows[1] is Object(fields) && fields.is_empty())
+  assert_true(root["empty"] is Array(values) && values.is_empty())
+  assert_true(root["object"] is Object(entries) && entries.is_empty())
 }

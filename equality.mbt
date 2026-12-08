@@ -37,7 +37,9 @@ fn json_equal(
         if x.length() == 1 {
           continue compare~ x[0], y[0]
         }
-        stack.push(Arrays({ left: x, right: y, index: 0, }))
+        if x.length() > 0 {
+          stack.push(Arrays({ left: x, right: y, index: 0, }))
+        }
       }
       (Object(x), Object(y)) => {
         if x.length() != y.length() {
@@ -48,7 +50,9 @@ fn json_equal(
           guard y.get(key) is Some(other_value) else { return false }
           continue compare~ value, other_value
         }
-        stack.push(Objects(x.iter(), y))
+        if x.length() > 0 {
+          stack.push(Objects(x.iter(), y))
+        }
       }
       _ => return false
     }
