@@ -6,7 +6,7 @@ MoonJMES is a MoonBit library and command-line tool for querying JSON with
 JMESPath. Use it to filter records, extract fields, project nested data, and
 sort reports. It supports the JS backend, with Node.js as the CLI host.
 
-Version **0.1.40** builds function argument arrays in one allocation while preserving eager evaluation and resource charges. See the [release verification record](docs/acceptance.md). [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.41) · [Changelog](CHANGELOG.md)
+Version **0.1.41** allocates expression-reference key arrays once while preserving eager errors, stable ties and resource charges. See the [release verification record](docs/acceptance.md). [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.41) · [Changelog](CHANGELOG.md)
 
 ## Install the library
 
