@@ -1,3 +1,8 @@
+# moonbit-jmespath 0.1.43
+
+Published on 2026-12-08. Empty-array and empty-object equality skips traversal frames when there are no children. Nested traversal order, input ownership and exact evaluation budgets are unchanged. The representative 3000-record query creates 0 equality frames instead of 6000 and preserves its result. All 256 successful differential cases matched independent expectations; 11 exact work-budget boundaries were preserved. Core-only measurements do not imply a universal CLI speedup.
+See [acceptance evidence](acceptance.md).
+
 # moonbit-jmespath 0.1.42
 
 Published on 2026-12-08. Removed 290 ordinary explanatory comments while preserving implementation tokens, API documentation and semantic markers. Only necessary version metadata changed. One adjacent blank line left by comment removal was also deleted.

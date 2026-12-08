@@ -1,5 +1,12 @@
 # MoonJMES acceptance evidence
 
+## Mooncakes 0.1.43 publication on 2026-12-08
+
+Empty-array and empty-object equality skips traversal frames when there are no children. Nested traversal order, input ownership and exact evaluation budgets are unchanged. The representative 3000-record query creates 0 equality frames instead of 6000 and preserves its result. All 256 successful differential cases matched independent expectations; 11 exact work-budget boundaries were preserved. Core-only measurements do not imply a universal CLI speedup.
+
+The release source `9259d98ff335138754dc40345b06539f2f9c4190` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/48061637982).
+The verified [131-file archive](https://download.mooncakes.io/user/JingLan0v0/jmespath/0.1.43.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.43) and registry SHA-256 `81094ac6c40036819e78429e1ea4bbcc11d8c3e72d0bcc5a66b81b06f2553efa`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.42 publication on 2026-12-08
 
 Removed 290 ordinary explanatory comments while preserving implementation tokens, API documentation and semantic markers. Only necessary version metadata changed. One adjacent blank line left by comment removal was also deleted.
