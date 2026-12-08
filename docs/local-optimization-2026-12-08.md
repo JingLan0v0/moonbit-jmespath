@@ -1,5 +1,7 @@
 # Local optimization verification: MoonJMES 0.1.41
 
+> This file records the local stage before upload. The subsequent publication is recorded in [acceptance evidence](acceptance.md).
+
 Date: 2026-12-08. This is the local stage before upload; acceptance.md records subsequent publication.
 
 Expression-reference keys use one result-array allocation. Eager evaluation order, errors, stable ties and work/resource charges are unchanged.

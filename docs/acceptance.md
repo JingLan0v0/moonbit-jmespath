@@ -1,5 +1,13 @@
 # MoonJMES acceptance evidence
 
+## Mooncakes 0.1.41 publication on 2026-12-08
+
+Expression-reference key evaluation allocates its result array once. Eager errors, stable ties and exact work budgets are preserved. All 870 local baseline comparisons matched 0.1.40.
+
+The release source `11e02a59f9a03f65c3f55ca03876a1fa40913412` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/47973733261).
+The verified [131-file archive](https://download.mooncakes.io/user/JingLan0v0/jmespath/0.1.41.zip) matches the public [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.41)
+and registry SHA-256 `c7dbc9127a49905a74f0d8f9c6330857ce027edd74cbd6d2887440d9069e68ca`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.40 publication on 2026-12-07
 
 Function argument evaluation allocates the result array once and preserves eager evaluation order, errors and resource charges. All 125 local baseline comparisons matched 0.1.39.

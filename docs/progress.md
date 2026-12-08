@@ -1,3 +1,8 @@
+# moonbit-jmespath 0.1.41
+
+Published on 2026-12-08. Expression-reference key evaluation allocates its result array once. Eager errors, stable ties and exact work budgets are preserved. All 870 local baseline comparisons matched 0.1.40.
+See [acceptance evidence](acceptance.md).
+
 # moonbit-jmespath 0.1.40
 
 Published on 2026-12-07. Function argument evaluation allocates the result array once and preserves eager evaluation order, errors and resource charges. All 125 local baseline comparisons matched 0.1.39.
