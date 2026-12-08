@@ -35,8 +35,6 @@ fn EvalState::add_results(
 }
 
 ///|
-// The lexer has already checked the literal's shape, including depth.
-// Containers are mutable; keys and scalar values can be shared safely.
 fn copy_literal(value : Json, state : EvalState) -> Json raise JmesPathError {
   state.tick()
   match value {
@@ -64,8 +62,6 @@ fn EvalState::container_literal(
   offset : Int32,
   value : Json,
 ) -> Json raise JmesPathError {
-  // A projection can revisit the same token many times. Cache its copy
-  // for this search only, keyed by its unique position in the expression.
   let copies = match self.literal_copies {
     Some(copies) => copies
     None => {
@@ -205,8 +201,6 @@ fn evaluate(
   data : Json,
   state : EvalState,
 ) -> Json raise JmesPathError {
-  // An AST node can use several runtime frames (function arguments and
-  // expression references in particular). Bound execution before descending.
   if state.depth >= 128 {
     fail("limit_exceeded", 0, "evaluation exceeds call depth 128")
   }
@@ -223,7 +217,6 @@ fn evaluate(
     ContainerLiteral(offset, value) => state.container_literal(offset, value)
     Subexpression(left, right) => {
       let value = evaluate(left, data, state)
-      // Functions on the right can deliberately handle a null left result.
       evaluate(right, value, state)
     }
     Index(base, index) =>
@@ -361,8 +354,6 @@ fn evaluate(
     Function(name, args, offset) =>
       evaluate_function(name, args, data, state) catch {
         JmesPathError(diagnostic) => {
-          // A nested call has a later source position. Preserve its location
-          // and use this call site only for a still-unlocated function error.
           if diagnostic.offset == 0 &&
             (
               diagnostic.code == "invalid_type" ||
@@ -380,8 +371,6 @@ fn evaluate(
         "invalid_type", 0, "expression references are only valid as function arguments",
       )
   }
-  // Validate scalar results before a parent can hide overflow with type(),
-  // a comparison, a collection wrapper or a boolean conversion.
   if result is Number(number, ..) && (number.is_nan() || number.is_inf()) {
     fail("invalid_value", 0, "non-finite numbers cannot be represented as JSON")
   }

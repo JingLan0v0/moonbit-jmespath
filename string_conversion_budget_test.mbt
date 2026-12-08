@@ -26,8 +26,6 @@ fn assert_string_conversion_work(
 
 ///|
 test "reverse preserves Unicode scalars with UTF16 fees and array materialization" {
-  // Reverse precharges UTF-16 units; length then counts Unicode scalars.
-  // The combining mark is a scalar of its own, rather than a grapheme cluster.
   for
     (source, text, required, expected) in [
       ("reverse(a)", "{\"a\":\"\",\"b\":null}", 2, "\"\""),
@@ -86,8 +84,6 @@ test "reverse preserves Unicode scalars with UTF16 fees and array materializatio
 
 ///|
 test "number conversion charges its inclusive whitelist prefix before strict parsing" {
-  // The first forbidden scalar is charged and prevents parsing the remaining
-  // suffix; strings containing only allowed characters still need JSON grammar.
   for
     (source, text, required, expected) in [
       ("to_number(a)", "{\"a\":0,\"b\":null}", 2, "0"),
@@ -180,8 +176,6 @@ test "conversion failures keep priority representation and reusable query isolat
     }
     assert_eq(error, Some((code, offset)))
   }
-  // String conversion returns a binary64 value, without preserving spelling.
-  // A supplied numeric repr has a separate passthrough guarantee.
   for text in ["-0", " -0 ", "-0.0", "-1e-999"] {
     let input = Json::object(
       Map([("a", Json::string(text)), ("b", Json::null())]),
@@ -260,8 +254,6 @@ test "long exponent cancellation cannot conceal overflow or poison later queries
   let second = "0." + "0".repeat(65520) + "1e6553600000"
   assert_eq(first.length(), 65237)
   assert_eq(second.length(), 65534)
-  // Decimal-point displacement cannot cancel these much larger exponents.
-  // At the exact threshold all syntax has been scanned before overflow is raised.
   for text in [first, second, "-" + first, "-" + second] {
     let input = Json::object(
       Map([("a", Json::string(text)), ("b", Json::number(0.0))]),
@@ -358,8 +350,6 @@ test "long finite conversions retain grammar priority underflow and rounding bou
     "0." + "0".repeat(65520) + "1e6553600000",
   ]
   for base in overflows {
-    // The first rejected character decides null before any numeric conversion;
-    // an all-whitelisted but malformed second exponent also decides null.
     for
       (text, scanned) in [
         (base + "x" + "9".repeat(32), base.length() + 1),

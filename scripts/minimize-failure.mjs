@@ -19,7 +19,6 @@ const suite = options['--suite'];
 assert.ok(['equality', 'composition'].includes(suite), 'Specify --suite equality or composition');
 assert.ok(options['--input'], 'Specify --input FILE');
 const input = path.resolve(options['--input']);
-// Read before replacing artifacts; never modify the original failure input.
 let source;
 let parseError;
 try {
@@ -49,7 +48,6 @@ try {
   const maxAttempts = integer('--max-attempts', 100, 2, 1000);
   const maxMs = integer('--max-ms', 60000, 1, 120000);
   const timeout = integer('--timeout-ms', 15000, 1, 15000);
-  // Validate depth iteratively before recursive oracle/candidate processing.
   const stack = [[source, 0]];
   let nodes = 0;
   while (stack.length) {
@@ -96,7 +94,6 @@ try {
     recordedAt: new Date().toISOString()}, null, 2) + '\n');
   console.log('MINIMIZE_SUMMARY ' + JSON.stringify(receipt));
   if (reproduced) console.log(`Replay: node "${path.join(root, 'scripts', `${suite}-properties.mjs`)}" ${mode === 'release' ? '--release ' : ''}--replay "${output}"`);
-  // Zero means a confirmed reproducer was saved, not that the library passed.
   process.exitCode = reproduced ? 0 : 2;
 } catch (error) {
   fs.writeFileSync(report, JSON.stringify({status: 'failed', suite, mode, error: String(error.message).slice(0, 1200),

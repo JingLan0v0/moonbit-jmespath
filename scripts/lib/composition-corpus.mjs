@@ -13,10 +13,6 @@ const node = (expression, evaluate) => ({ expression, evaluate });
 const atoms = [node('@', x => x), ...['a', 'b', 'items'].map(k => node(k, x => field(x, k))),
   ...[null, false, true, 0, [], {}, [1, null, false], '😀'].map(x => node('`' + JSON.stringify(x) + '`', () => x))];
 
-// Construct text and expected-value closures together. There is no expression
-// parser here and no imported reference evaluator. This is a controlled grammar,
-// not a claim to generate every legal JMESPath expression. Parentheses explicitly
-// close a child's projection before its parent's operation.
 const categories = ['group', 'not', 'type', 'to_array', 'not_null', 'or', 'and',
   'pipe', 'projection', 'index', 'filter', 'map', 'flatten', 'reverse_length'];
 function generate(depth, choice = next(categories.length)) {
@@ -68,10 +64,6 @@ for (let i = 0; i < 512; i++) {
   }
 }
 export const generatedQueries = cases.length;
-// Explicit normative witnesses for previously reviewed jmespath.py 1.0.1
-// disagreements. Do not suppress mismatches based on expression substrings or
-// treat host-language bool/number equality, dict.update or ordering as an oracle.
-// https://jmespath.org/specification.html : ordering, contains, merge, map.
 export const fixtures = [
   {expression: 'a < b', data: {a: 'a', b: 'z'}, result: null},
   {expression: 'a >= b', data: {a: 1, b: 'z'}, result: null},

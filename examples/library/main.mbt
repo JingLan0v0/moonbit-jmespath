@@ -6,7 +6,6 @@ fn main raise {
     @json.parse("{\"people\":[{\"name\":\"Ada\",\"age\":36}]}"),
   )
   println(@jmespath.stringify_bounded(result))
-  // Compiled queries can be reused; each call receives a fresh work budget.
   println(
     @jmespath.stringify_bounded(query.search(@json.parse("{\"people\":[]}"))),
   )

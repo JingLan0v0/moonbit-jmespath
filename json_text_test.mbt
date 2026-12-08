@@ -36,7 +36,6 @@ test "bounded JSON parsing rejects tokens and depth before decoding" {
     }
     assert_eq(code, Some("limit_exceeded"))
   }
-  // Parsing alone must not impose the evaluator's depth 256 on all batch data.
   @jmespath.parse_json_bounded("[".repeat(257) + "0" + "]".repeat(257))
   |> ignore
 }

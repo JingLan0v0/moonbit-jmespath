@@ -1,7 +1,4 @@
 ///|
-// Constant-extra-space lexical preflight, not a second JSON parser. Count keys and
-// values alike, including duplicate keys that the parser would later discard.
-// Keep string escape state so punctuation inside strings cannot affect depth.
 fn preflight_json_text(text : String) -> Bool raise JmesPathError {
   if text.length() > 16777216 {
     fail("limit_exceeded", 0, "JSON text exceeds 16 Mi UTF-16 units")
@@ -41,8 +38,6 @@ fn preflight_json_text(text : String) -> Bool raise JmesPathError {
       depth -= 1
       atom = false
       number_start = -1
-      // Leave exact grammar diagnostics to the parser, but do not allow an
-      // invalid closing prefix to offset excessive later nesting.
       if depth < 0 {
         fail("invalid_json", 0, "unmatched JSON closing delimiter")
       }

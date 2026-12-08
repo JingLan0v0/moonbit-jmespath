@@ -18,9 +18,6 @@ fn assert_batch_budget_error(reply : Json) -> Unit raise {
 
 ///|
 test "batch output size counts escaped keys and shared results at the exact limit" {
-  // One key repetition estimates 15 UTF-16 units after escaping. With 64
-  // repetitions, the key, object, value quotes and response envelope add 1028.
-  // Each large response therefore uses exactly half the 8 Mi-unit budget.
   let key = "月😀\"/\\\u0000".repeat(64)
   let half_text = "x".repeat(4194304 - 1028)
   let object = Json::object(Map([(key, Json::string(half_text))]))
@@ -61,7 +58,6 @@ test "batch output size counts escaped keys and shared results at the exact limi
       )
     }
     if adjustment == 0 {
-      // The outer array and error replies must still fit the final serializer.
       for pretty in [false, true] {
         @jmespath.stringify_bounded(Json::array(replies), pretty~) |> ignore
       }
@@ -71,8 +67,6 @@ test "batch output size counts escaped keys and shared results at the exact limi
 
 ///|
 test "batch expanded-node budget counts repeated arrays and recovers after rejection" {
-  // The response object and its ok/result values contribute three nodes.
-  // A reference query returns the existing array without materializing elements.
   let half_items = Array::make(250000 - 3, Json::null())
   let shared = Json::array(half_items)
   for adjustment in [-1, 0, 1] {

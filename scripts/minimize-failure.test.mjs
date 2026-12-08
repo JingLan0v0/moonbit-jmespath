@@ -188,7 +188,6 @@ test('CLI saves only confirmed reproducers, replays them and clears stale artifa
     r = run(fake);
     assert.equal(r.status, 1);
     assert.match(read(report).error, /Saved expectation disagrees/);
-    // Composition shrinking uses its generated evaluator, not stale fixtures.
     const generated = corpus.find(c => c.category === 'type');
     const data = {a: [1, 2], b: 'x', noise: 'padding'.repeat(100)};
     fs.writeFileSync(input, JSON.stringify({cases: [{...generated, data, ...expectedFor('composition', generated, data)}]}));

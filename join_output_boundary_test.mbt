@@ -55,8 +55,6 @@ test "join intermediate 16Mi inclusive limit preserves work and type error prior
       ("b", Json::array(Array::make(33, Json::string("")))),
     ]),
   )
-  // Four AST visits plus 33 elements. type reads the intermediate's tag;
-  // it deliberately avoids flattening or serializing the 16Mi string.
   for budget in [36, 37, 38] {
     let limits = {
       ..@jmespath.default_limits(),

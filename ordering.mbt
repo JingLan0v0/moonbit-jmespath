@@ -1,6 +1,4 @@
 ///|
-// Stable bottom-up merge sort allows the comparator to raise a budget error.
-// Core Array::sort_by's comparator cannot raise on this pinned toolchain.
 fn[T] bounded_sort(
   items : Array[T],
   compare : (T, T) -> Int32 raise JmesPathError,

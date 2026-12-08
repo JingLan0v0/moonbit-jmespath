@@ -163,7 +163,6 @@ const report = {
   startedAt: new Date().toISOString(),
 };
 
-// Retire evidence from the preceding run even when Git validation fails.
 add('prepare-reports', null, () => {
   for (const mode of modes) {
     for (const suite of ['conformance', 'equality', 'composition', 'work-budget']) {
@@ -250,7 +249,6 @@ for (const mode of modes) {
   const release = mode === 'release';
   const flags = release ? ['--release'] : [];
   const cli = artifacts[mode];
-  // Always test the artifact built for this mode, even with an inherited override.
   const env = { ...process.env, JMES_CLI_PATH: cli, JMES_REDUCER_TEST_MODE: mode };
   function runHarness(script) {
     const output = run(process.execPath, [`scripts/${script}.mjs`], { env });

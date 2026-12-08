@@ -4,8 +4,6 @@ import {createHash} from 'node:crypto';
 export const seed = 0x4e554d31;
 const zero = value => value === 0 ? 0 : value;
 
-// JavaScript supplies both strict JSON syntax and an independent binary64
-// converter. No production normalization or work-budget model is imported.
 function oracle(text) {
   const parsed = JSON.parse(text);
   assert.equal(typeof parsed, 'number', 'Valid samples must be JSON numbers');
@@ -41,7 +39,6 @@ export function buildNumericCases() {
       add(id + '-' + index, coefficient + delta, exponent, negative, value);
     }
   }
-  // Exact decimal forms of binary midpoints: n/2^k = n*5^k/10^k.
   const halfOne = ((1n << 53n) + 1n) * 5n ** 53n;
   triplet('half-one', halfOne, -53, [1, 1, 1 + Number.EPSILON]);
   triplet('negative-half-one', halfOne, -53, [1, 1, 1 + Number.EPSILON], true);

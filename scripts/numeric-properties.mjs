@@ -42,7 +42,6 @@ function passed(c, entry) {
 }
 function check(actual, expected, id) {
   if (expected.ok) {
-    // Compare binary64 exactly, treating both zero signs as the same JSON value.
     const normalized = {...actual, result: actual.result === 0 ? 0 : actual.result};
     assert.deepEqual(normalized, expected, id);
   } else {

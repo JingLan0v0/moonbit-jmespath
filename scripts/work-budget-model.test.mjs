@@ -255,16 +255,12 @@ test('length counts container members without visiting values or charging key un
 });
 
 test('eager function arguments preserve first errors and later argument work before type checks', () => {
-  // The first non-null operand does not suppress a later argument error.
   assert.deepEqual(model('not_null(a,length(b))', {a: 0, b: null}),
     {required: 4, code: 'invalid_type'});
-  // A failure in the first argument prevents all subsequent argument visits.
   assert.deepEqual(model('not_null(length(a),length(b),contains(a,b))', {a: 0, b: '月😀'}),
     {required: 3, code: 'invalid_type'});
-  // The successful middle argument is fully charged before the last argument fails.
   assert.deepEqual(model('not_null(a,length(b),length(a))', {a: 0, b: '月😀'}),
     {required: 8, code: 'invalid_type'});
-  // contains validates its numeric subject only after evaluating length(b).
   const data = {a: 0, b: '月😀'};
   assert.deepEqual(model('contains(a,length(b))', data), {required: 6, code: 'invalid_type'});
   assert.deepEqual(probe('contains(a,length(b))', data, 5).expected, {code: 'limit_exceeded'});
@@ -402,8 +398,6 @@ test('to_number charges the first rejected scalar and leaves the remaining suffi
 
 test('to_number scans the complete numeric alphabet before rejecting invalid JSON number grammar', () => {
   for (const a of ['', ' ', '\t\r\n ', '+1', '01', '.1', '1.', '-', '1e', '1e+', '--1', '1 2', '1\n2', 'e-1']) {
-    // Every character here belongs to the scanner alphabet, even when the full
-    // text is not a number. Empty text still visits the call and its operand.
     const required = 2 + a.length;
     assert.deepEqual(model('to_number(a)', {a, b: null}), {required, result: null});
     assert.deepEqual(probe('to_number(a)', {a, b: null}, required).expected, {result: null});
@@ -443,14 +437,11 @@ test('array reverse materialization is bounded independently and only on execute
   const nested = (count, operand) => 'reverse('.repeat(count) + operand + ')'.repeat(count);
   const wide = Array(5000).fill(null);
   const data = {a: wide, b: null};
-  // Twenty copies use the exact default result allowance without extra work
-  // visits for the array elements; the next copy exceeds this model domain.
   assert.deepEqual(model(nested(20, 'a'), data), {required: 21, result: wide});
   assert.throws(() => model(nested(21, 'a'), data), /100000|max_results|copied|copies/i);
   assert.deepEqual(model('a || ' + nested(21, 'b'), {a: 0, b: wide}), {required: 2, result: 0});
   assert.throws(() => model('not_null(a,' + nested(21, 'b') + ')', {a: 0, b: wide}),
     /100000|max_results|copied|copies/i);
-  // A rejected interpretation cannot consume the next interpretation's budget.
   assert.deepEqual(model(nested(20, 'a'), data), {required: 21, result: wide});
 });
 
@@ -464,7 +455,6 @@ function assertJoinBoundary(expression, data, required, expected) {
 }
 
 test('join charges one visit per element rather than per separator or text unit', () => {
-  // The call and its two fields cost three; each array element adds one.
   assertJoinBoundary('join(a,b)', {a: '😀', b: []}, 3, {result: ''});
   assertJoinBoundary('join(a,b)', {a: 'unused'.repeat(1000), b: ['月😀']},
     4, {result: '月😀'});
@@ -474,7 +464,6 @@ test('join charges one visit per element rather than per separator or text unit'
 
 test('joined strings compose with scalar length and UTF-16 reverse copy work', () => {
   const data = {a: '😀', b: ['月', 'e\u0301']};
-  // join costs five. Its result has four scalars but five UTF-16 units.
   assertJoinBoundary('length(join(a,b))', data, 10, {result: 4});
   assertJoinBoundary('reverse(join(a,b))', data, 11, {result: '\u0301e😀月'});
 });
@@ -485,19 +474,15 @@ test('join charges the first invalid element but neither its separator nor later
     5, {code: 'invalid_type'});
   assertJoinBoundary('join(a,b)', {a: separator, b: [null, 'late']},
     4, {code: 'invalid_type'});
-  // A correctly typed second argument is not traversed when the separator is invalid.
   assert.deepEqual(model('join(a,b)', {a: 0, b: ['x', null]}),
     {required: 3, code: 'invalid_type'});
 });
 
 test('join evaluates arguments before outer type or arity checks and before item visits', () => {
-  // The first failed argument prevents evaluating the Unicode length on the right.
   assertJoinBoundary('join(length(a),length(b))', {a: 0, b: '😀'},
     3, {code: 'invalid_type'});
-  // An invalid separator does not suppress the successful later argument's work.
   assertJoinBoundary('join(a,length(b))', {a: 0, b: '😀'},
     5, {code: 'invalid_type'});
-  // length(b) costs two, then arity fails before the bad second item is visited.
   assertJoinBoundary('join(a,b,length(b))', {a: ',', b: ['x', null]},
     5, {code: 'invalid_arity'});
   assert.deepEqual(model('join(a,b,length(a))', {a: 0, b: []}),
@@ -521,7 +506,6 @@ test('join output-domain limits count consumed UTF-16 prefixes including those b
   assert.equal(model('join(a,b)', {a: largeSeparator, b: ['x']}).result, 'x');
   assert.equal(model('join(a,b)', {a: largeSeparator, b: ['', '']}).result,
     largeSeparator);
-  // Exactly 65536 output units fit; one more unit is outside this oracle's domain.
   assert.equal(model('join(a,b)', {a: '😀', b: ['x'.repeat(65534), '']}).result.length,
     65536);
   const outside = /join.*(bound|65536|output)|output.*(bound|65536)|prefix/i;
@@ -530,7 +514,6 @@ test('join output-domain limits count consumed UTF-16 prefixes including those b
     {required: 6, code: 'invalid_type'});
   assert.throws(() => model('join(a,b)', {a: 'x', b: ['y'.repeat(65536), '', null]}),
     outside);
-  // A rejected interpretation must leave no domain or work state in the next one.
   assert.deepEqual(model('join(a,b)', {a: '', b: ['ok']}), {required: 4, result: 'ok'});
 });
 
@@ -542,9 +525,7 @@ test('join output-domain checks apply only after argument and branch selection',
   const outside = /join.*(bound|65536|output)|output.*(bound|65536)|prefix/i;
   assert.throws(() => model('a && join(a,b)', data), outside);
   assert.throws(() => model('not_null(a,join(a,b))', data), outside);
-  // Outer arity is checked before a hypothetical overlong join starts its loop.
   assert.deepEqual(model('join(a,b,a)', data), {required: 4, code: 'invalid_arity'});
-  // Argument errors likewise precede output-domain checking.
   assert.deepEqual(model('join(a,b,length(@),length(a,b))', data),
     {required: 8, code: 'invalid_arity'});
 });
@@ -617,16 +598,12 @@ test('prefix and suffix arity checks precede argument types after the argument n
 });
 
 test('prefix and suffix calls preserve eager argument work and the first nested error', () => {
-  // The failed length prevents all reverse work in the second argument.
   assertAffixBoundary('starts_with(length(a),reverse(b))', {a: 0, b: '月😀'},
     3, {code: 'invalid_type'});
-  // Reverse copies three UTF-16 units before the outer invalid type is checked.
   assertAffixBoundary('ends_with(a,reverse(b))', {a: 0, b: '月😀'},
     7, {code: 'invalid_type'});
-  // An argument error wins over the outer call's extra-argument error.
   assertAffixBoundary('starts_with(a,b,length(a))', {a: 0, b: 'x'},
     5, {code: 'invalid_type'});
-  // A successful third argument is fully charged, then outer arity wins over type.
   assertAffixBoundary('ends_with(a,b,length(b))', {a: 0, b: '😀'},
     6, {code: 'invalid_arity'});
   assertAffixBoundary('not_null(a,starts_with(b,a))', {a: 0, b: 'x'},
@@ -677,10 +654,8 @@ test('prefix and suffix syntax is parsed completely even when a branch would be 
     'a || starts_with(a,b))', 'a || starts_withx(a,b)',
     'a || ends_with(a,b).x',
   ]) assert.throws(() => model(expression, data), expression);
-  // These calls are syntactically valid and never entered.
   assertAffixBoundary('a || starts_with()', data, 2, {result: 0});
   assertAffixBoundary('a || ends_with(a,b,a)', data, 2, {result: 0});
-  // Input validation still applies before short-circuit evaluation.
   assert.throws(() => model('a || ends_with(a,b)', {a: 0, b: '\ud800'}),
     /well-formed UTF-16/);
 });

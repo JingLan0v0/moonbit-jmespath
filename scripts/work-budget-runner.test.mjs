@@ -175,7 +175,6 @@ test('replay rejects unmodeled extra input before producing a passing report', t
 
 test('replay preserves logical JSON zero after negative-zero transport normalization', t => {
   const {root,input} = fixture(t);
-  // Keep literal -0 in the replay bytes so JSON.parse exposes it to the model.
   fs.writeFileSync(input,
     '{"cases":[' +
     '{"expression":"a || b","data":{"a":-0,"b":"fallback"},"budget":2,"expected":{"result":false}},' +
@@ -201,8 +200,6 @@ test('replay splits deep successful results before the response allowance is exh
     expression:'@',data,budget:1,expected:{result:'forged'},
   }));
   const replayText = JSON.stringify({cases});
-  // Input bytes fit a single request chunk, while 200 indented results exceed
-  // the library's successful-response allowance. Only output-aware splitting helps.
   assert.ok(Buffer.byteLength(replayText) < 1024*1024);
   const unsplitReplies = cases.map(() => ({ok:true,result:data}));
   assert.ok(Buffer.byteLength(JSON.stringify(unsplitReplies,null,2)) > 8*1024*1024);

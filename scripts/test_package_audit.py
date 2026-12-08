@@ -65,8 +65,6 @@ class PackageAuditTests(unittest.TestCase):
                     package.writestr(name, content)
                 for name, content in extra:
                     if isinstance(name, str):
-                        # ZipInfo normalizes backslashes on Windows; preserve hostile
-                        # raw member names so the reader is tested on the actual ZIP.
                         entry = zipfile.ZipInfo(name)
                         entry.filename = name
                         entry.orig_filename = name
@@ -96,7 +94,6 @@ class PackageAuditTests(unittest.TestCase):
         self.assertEqual((extracted / "README.md").read_bytes(), self.source["README.md"])
         self.assertIsNone(report["installed"])
         self.assertEqual(json.loads(self.receipt.read_text(encoding="utf-8")), report)
-        # Working-tree edits cannot redefine the source identity or package contents.
         (self.root / "moon.mod").write_text('name = "other/module"\nversion = "9.9.9"\n', encoding="utf-8")
         self.assertEqual(self.check()["status"], "passed")
 
@@ -221,7 +218,6 @@ class PackageAuditTests(unittest.TestCase):
         offset = entry.header_offset + 30
         name_length = int.from_bytes(raw[entry.header_offset + 26:entry.header_offset + 28], "little")
         extra_length = int.from_bytes(raw[entry.header_offset + 28:entry.header_offset + 30], "little")
-        # DEFLATE BTYPE=3 is reserved and raises zlib.error before CRC validation.
         raw[offset + name_length + extra_length] = 7
         self.archive.write_bytes(raw)
         self.assert_failed(self.check(), "Cannot decode ZIP member")

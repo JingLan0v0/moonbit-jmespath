@@ -98,12 +98,9 @@ export function verifyRegistryConsumer(options = {}, invoke = spawnSync) {
       fs.writeFileSync(path.join(report.consumer, name), contents);
       report.fixtures[name] = createHash('sha256').update(contents).digest('hex');
     }
-    // Begin without a dependency declaration: add alone may otherwise do nothing.
     fs.writeFileSync(path.join(report.consumer, 'moon.mod'),
       'name = "local/moonjmes_registry_consumer"\nversion = "0.0.0"\npreferred_target = "js"\nsupported_targets = "js"\n');
     command('declare exact registry version', moon, ['add', archive.name + '@' + archive.version], report.consumer);
-    // This step resolves/downloads the declared dependency. An add receipt alone
-    // is not evidence that registry source is present.
     command('resolve and check consumer', moon, ['check', '--target', 'js', '--deny-warn'], report.consumer);
     report.installed = path.join(report.consumer, '.mooncakes', ...archive.name.split('/'));
     const installedAudit = path.join(directory, 'installed-audit.json');

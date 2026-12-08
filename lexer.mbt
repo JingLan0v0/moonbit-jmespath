@@ -69,8 +69,6 @@ fn scan_index(chars : Array[Char], start : Int32) -> (Int32, Int32) {
   let mut value = 0
   while i < chars.length() && is_digit(chars[i]) {
     let digit = chars[i].to_int() - '0'.to_int()
-    // Inputs cannot contain arrays near these bounds. Larger magnitudes have
-    // the same index, endpoint, and stride behavior as the saturated value.
     if value > -214748364 || (value == -214748364 && digit <= last_digit) {
       value = value * 10 - digit
     } else {
@@ -103,8 +101,6 @@ fn decode_json_string(
 
 ///|
 fn lex(source : String, limits : Limits) -> Array[Token] raise JmesPathError {
-  // Each character occupies at least one UTF-16 unit. Only count
-  // characters separately when the code-unit length cannot prove it fits.
   if source.length() > limits.max_expression_chars {
     let mut length = 0
     for _ in source {
@@ -262,8 +258,6 @@ fn lex(source : String, limits : Limits) -> Array[Token] raise JmesPathError {
         i += 1
       }
       '[' =>
-        // Flatten is the indivisible operator "[]", not an empty bracket
-        // expression. Whitespace may surround it, but cannot split it.
         if i + 1 < chars.length() && chars[i + 1] == ']' {
           tokens.push({ kind: FlattenToken, offset: start, })
           i += 2
@@ -292,8 +286,6 @@ fn lex(source : String, limits : Limits) -> Array[Token] raise JmesPathError {
         i += 1
       }
       '?' => {
-        // The filter opener is the single lexical sequence "[?" everywhere,
-        // including root expressions, groups and expression references.
         if i == 0 || chars[i - 1] != '[' {
           fail("syntax", start, "filter marker must immediately follow [")
         }

@@ -4,7 +4,6 @@ import { createHash, randomUUID } from 'node:crypto';
 
 export const revision = '53abcc37901891cf4308fcd910eab287416c4609';
 
-// SHA-256 of the unmodified files at the pinned upstream revision.
 export const pinnedFiles = {
   'basic.json': 'e02b094b3de1707a851244e532ced95f128ec4fb815105773d46d9f9cc2ff0b1',
   'boolean.json': '46066f0fc2b11ddf2595431d7a3b2f2e78951d955ea576a5bca417ddd67603c8',

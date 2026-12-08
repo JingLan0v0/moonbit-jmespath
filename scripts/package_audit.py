@@ -173,7 +173,6 @@ def source_blobs(root: Path, blobs: list[str]):
     if sum(sizes) > MAX_TOTAL_BYTES:
         raise AuditError("Source blobs exceed the total size bound")
 
-    # The second process reads the same immutable OIDs and cannot apply replace refs.
     data = git(root, *args, "--batch", input=queries)
     if len(data) != len(headers) + sum(sizes) + len(sizes):
         raise AuditError("Invalid Git blob response length")

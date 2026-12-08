@@ -28,8 +28,6 @@ fn assert_function_work(
 
 ///|
 test "ordinary functions preserve null distinction and scalar length work" {
-  // A call and its two evaluated arguments cost three steps. Only null is
-  // skipped by not_null; its behavior differs from the logical OR operator.
   let cases = [
     ("a || length()", "{\"a\":0,\"b\":null}", 2, "0"),
     ("not_null(a,b)", "{\"a\":0,\"b\":false}", 3, "0"),
@@ -57,8 +55,6 @@ test "ordinary functions preserve null distinction and scalar length work" {
 
 ///|
 test "nested function and pipe costs compose with eagerly evaluated arguments" {
-  // Function/field nodes cost one each; string length adds one per Unicode
-  // scalar. Array/object lengths use their stored sizes without walking values.
   let cases = [
     (
       "type(length(a))", "{\"a\":\"月😀e\\u0301\",\"b\":null}", 7, "\"number\"",
@@ -96,7 +92,6 @@ test "nested function and pipe costs compose with eagerly evaluated arguments" {
 
 ///|
 test "eager nested errors preserve budget priority and per search recovery" {
-  // Argument expressions finish before the enclosing arity/type check.
   for
     (source, text, steps, code, offset) in [
       ("a || length()", "{\"a\":{},\"b\":null}", 2, "limit_exceeded", 0),
@@ -124,7 +119,6 @@ test "eager nested errors preserve budget priority and per search recovery" {
   let invalid = @json.parse("{\"a\":0,\"b\":false}")
   let valid = @json.parse("{\"a\":0,\"b\":\"\"}")
   let exhausted = @json.parse("{\"a\":0,\"b\":\"月😀\"}")
-  // Even a non-null first argument cannot suppress the second call's error.
   for
     (budget, code) in [
       (3, "limit_exceeded"),

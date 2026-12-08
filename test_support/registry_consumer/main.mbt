@@ -111,7 +111,6 @@ fn check_logic() -> Unit raise {
 
 ///|
 fn check_functions() -> Unit raise {
-  // Argument expressions finish before the enclosing arity/type check.
   for
     (source, text, steps, code, offset) in [
       ("a || length()", "{\"a\":{},\"b\":null}", 2, "limit_exceeded", 0),
@@ -346,8 +345,6 @@ fn check_long_conversion() -> Unit raise {
 fn check_number_normalization() -> Unit raise {
   let zeros = "0".repeat(1100)
   let middle_dot = "12.5" + zeros + "e1"
-  // Exercise both retained slices, no original dot, a dot before the first
-  // retained digit, and a dot after the last retained digit respectively.
   for
     (text, expected) in [
       (middle_dot, 125.0),
@@ -432,8 +429,6 @@ fn check_join_output_domain() -> Unit raise {
   assert_work(
     "length(join(a,b))", "{\"a\":\"😀\",\"b\":[\"月\",\"x\"]}", 9, "3",
   )
-  // The engine's raw string limit is 16Mi UTF-16 units, rather than the
-  // smaller domain of the independent model. type avoids flattening output.
   let separator = "😀".repeat(262144)
   assert_eq(32 * separator.length(), 16777216)
   for count in [33, 34] {
@@ -468,8 +463,6 @@ fn check_join_output_domain() -> Unit raise {
 
 ///|
 fn check_string_affixes() -> Unit raise {
-  // One small composition distinguishes exact scalar sequences from
-  // normalization/grapheme grouping, and retains a NUL suffix.
   assert_work(
     "[starts_with(a,'👩‍'),ends_with(b,`\"\\u0000\"`),starts_with(b,'é')]",
     "{\"a\":\"👩‍💻\",\"b\":\"e\\u0301\\u0000\"}", 10, "[true,true,false]",
@@ -519,8 +512,6 @@ fn check_string_affixes() -> Unit raise {
 
 ///|
 fn check_serialization_work() -> Unit raise {
-  // String identity costs only two AST visits. Non-strings additionally pay
-  // the conservative compact JSON estimate, including caller-supplied repr.
   for
     (input, required, expected) in [
       (Json::string("月😀"), 2, Json::string("月😀")),
@@ -558,8 +549,6 @@ fn check_serialization_work() -> Unit raise {
     "join(a,b)", "{\"a\":\"月😀\",\"b\":[\"\",\"x\"]}", 5, "\"月😀x\"",
   )
   assert_work("join(a,b)", "{\"a\":\"-\",\"b\":[]}", 3, "\"\"")
-  // Keep the large value in the input only once. The expression creates
-  // aliases; the first unaffordable escaping pass must fail before allocation.
   let payload = Json::object(
     Map([("payload", Json::string("\u0000".repeat(512 * 1024)))]),
   )

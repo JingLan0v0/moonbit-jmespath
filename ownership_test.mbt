@@ -37,7 +37,6 @@ test "compiled queries see live input and recover after rejecting a cycle" {
 
 ///|
 test "map copies a container literal once per search within the work budget" {
-  // 2 visits for map and @, 32 reference visits, and 3 nodes to copy.
   let limits = { ..@jmespath.default_limits(), max_steps: 37, }
   let query = @jmespath.compile("map(&`[0,1]`, @)", limits~)
   let input = Json::array(Array::make(32, Json::null()))

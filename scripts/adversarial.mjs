@@ -30,8 +30,6 @@ function isolated(label, expression, data, expectedCode = 'limit_exceeded') {
   checks++;
 }
 
-// Transport allocation checks run before the core decoder. Unlike evaluation
-// errors these reject the entire transport with exit 2 and no partial stdout.
 const escapedTransport = JSON.stringify('['+'{"x":0},'.repeat(1500000)+'0]');
 for (const [args, input] of [
   [['type(@)', '-'], escapedTransport],
@@ -45,8 +43,6 @@ for (const [args, input] of [
   checks++;
 }
 
-// Historical parser failure and a separate evaluator overflow discovered
-// during the October audit. Each used to threaten the entire process.
 isolated('September unary input', '!'.repeat(4000)+'@', null);
 isolated('nested function execution', 'to_array('.repeat(255)+'@'+')'.repeat(255), null);
 for (const [open, close] of [['(',')'], ['{x:','}'], ['[',']'], ['not_null(',')'], ['map(&', ', `[]`)']]) {
@@ -57,8 +53,6 @@ for (const suffix of ['', '|to_string(@)', '|@ == @', '|contains([@], @)']) {
   isolated(`expanded output ${suffix}`, expansion+suffix, 0);
 }
 isolated('join amplification', 'join(separator, items)', {separator:'x'.repeat(1024*1024),items:Array(32).fill('')});
-// Repeated escaped serialization must reject on work before allocating a large
-// independent string for every alias, preserving both neighboring responses.
 isolated('to_string escaped alias amplification',
   'map(&to_string(@),[' + Array(64).fill('@').join(',') + '])',
   {payload: String.fromCharCode(0).repeat(512 * 1024)});
@@ -69,8 +63,6 @@ const longKeys = Array.from({length:32},(_,i)=>'x'.repeat(40000)+String(31-i).pa
 for (const expression of ['sort(@)', 'min(@)', 'max(@)', 'sort_by(@, &@)', 'min_by(@, &@)', 'max_by(@, &@)']) {
   isolated(`ordering work budget ${expression}`, expression, longKeys);
 }
-// 0.1.10 reverse allocated multiple character arrays and aborted with exit 134
-// under the harness heap, losing both valid batch neighbors.
 for (const expression of ['length(@)', 'length(reverse(@))']) {
   isolated('large string work '+expression, expression, 'x'.repeat(8000000));
 }
@@ -80,8 +72,6 @@ isolated('in-memory JSON depth', '@', nested);
 isolated('nested JSON literal', '`'+'['.repeat(4000)+'0'+']'.repeat(4000)+'`', null);
 
 const shared = Array(16).fill('[@,@]').join('|');
-// 0.1.4 parsed this encoded array merely to return null, exhausting the
-// 192 MiB heap in both modes. Numeric conversion must never construct it.
 const encodedObjects = '[' + '{"x":0},'.repeat(600000) + '0]';
 const conversion = invoke(['--batch', '--compact', '-'], JSON.stringify([
   {expression:'@',data:'before'},
@@ -120,8 +110,6 @@ assert.equal(invalidTransport.stdout, '');
 assert.match(invalidTransport.stderr, /limit_exceeded/);
 checks++;
 
-// A malformed flatten operator must fail even in a skipped/empty context.
-// Both valid neighbors must survive every parse failure.
 for (const space of [' ', '\t', '\r', '\n', ' \r\n ']) {
   const split = '['+space+']';
   for (const expression of [split, '@'+split, '('+split+')', 'map(&'+split+', @)',
@@ -130,8 +118,6 @@ for (const space of [' ', '\t', '\r', '\n', ' \r\n ']) {
   }
 }
 
-// Deterministic grammar mutations must be a result or a structured error,
-// never a crash. A trailing valid request checks recovery across all items.
 let seed=0x4d4f4f4e;
 const next=()=>{ seed=(Math.imul(seed,1664525)+1013904223)>>>0; return seed; };
 const tokens=['@','!','(',')','[',']','{','}',':',',','.', '|','&&','foo','`1`','&',"'月'"];

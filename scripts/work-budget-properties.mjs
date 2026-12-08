@@ -19,8 +19,6 @@ const harness = process.env.JMES_WORK_BUDGET_PATH || path.join(root, '_build/js'
 const {report, failure} = propertyArtifactPaths(root, 'work-budget', mode, replay);
 fs.rmSync(report, {force: true});
 let corpus, selected, corpusHash = null, active = [], passed = 0, batches = 0, recoveryChecks = 0;
-// Isolate work-budget checks from the independent input/output shape limits.
-// This is a conservative harness bound, not the library's size algorithm.
 function responseWeight(value, depth = 1) {
   let weight = 64 + 8 * depth;
   if (typeof value === 'string') return weight + 6 * value.length;

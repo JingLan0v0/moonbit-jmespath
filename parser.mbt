@@ -270,16 +270,12 @@ fn Parser::parse_expression(
       "expression exceeds max_ast_depth",
     )
   }
-  // A reference is a function-arg alternative. Its body is a full ordinary
-  // expression, so only nested function calls can introduce further references.
   let grouped = self.peek().kind is LParen
   let mut left = if function_arg && self.accept(Ampersand) {
     ExpressionRef(self.parse_expression(1))
   } else {
     self.parse_prefix()
   }
-  // Parentheses close a projection's lexical scope even though the returned
-  // AST still contains a Projection. Subsequent suffixes use the whole value.
   let mut projection_open = !grouped && has_projection(left)
   if expr_depth(left) > self.max_depth {
     fail(
@@ -290,7 +286,6 @@ fn Parser::parse_expression(
   }
   while true {
     if self.peek().kind is Dot {
-      // An active projection owns its suffixes; otherwise dot binds below !.
       if min_precedence > 40 && !projection_open {
         break
       }
@@ -312,7 +307,6 @@ fn Parser::parse_expression(
       continue
     }
     if self.peek().kind is FlattenToken {
-      // Flatten ends an existing projection and binds below unary negation.
       if min_precedence > 9 {
         break
       }

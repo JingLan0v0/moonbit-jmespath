@@ -12,13 +12,10 @@ priv enum EqualityFrame {
 }
 
 ///|
-// Keep one cursor per open container. Comparing siblings reuses that cursor;
-// shared references still consume the same per-occurrence work budget.
 fn json_equal(
   left : Json,
   right : Json,
   state : EvalState,
-  // A caller may reuse scratch within one operation; defaults are fresh per call.
   stack~ : Array[EqualityFrame] = [],
 ) -> Bool raise JmesPathError {
   stack.clear()
@@ -37,7 +34,6 @@ fn json_equal(
         if x.length() != y.length() {
           return false
         }
-        // A single child has no remaining siblings to resume.
         if x.length() == 1 {
           continue compare~ x[0], y[0]
         }

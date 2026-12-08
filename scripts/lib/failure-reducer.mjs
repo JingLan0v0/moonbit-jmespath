@@ -3,8 +3,6 @@ import { performance } from 'node:perf_hooks';
 
 const size = x => Buffer.byteLength(JSON.stringify(x));
 
-// Finite, deterministic candidates. No text edits to expressions: deleting
-// syntax can turn a semantic failure into an unrelated parser error.
 export function* shrinkJson(value) {
   if (value !== null) yield null;
   if (typeof value === 'string') {
@@ -26,7 +24,6 @@ export function* shrinkJson(value) {
       }
     }
     for (const key of keys) for (const child of shrinkJson(value[key])) {
-      // Object.fromEntries safely preserves __proto__ as an own JSON key.
       const copy = list ? value.slice() : Object.fromEntries(Object.entries(value));
       copy[key] = child;
       yield copy;
@@ -53,8 +50,6 @@ export function minimizeCases(original, {probe, oracle, maxAttempts = 100, maxMs
   if (run(cases) !== signature) return result('unstable', signature);
   function accept(candidate) {
     if (!available()) return false;
-    // Preserve category and expression (where available), twice. A timeout,
-    // syntax/type error or different mismatch cannot stand in for the original.
     if (run(candidate) !== signature || run(candidate) !== signature) return false;
     cases = candidate;
     return true;
@@ -77,7 +72,7 @@ export function minimizeCases(original, {probe, oracle, maxAttempts = 100, maxMs
     for (let i = 0; i < cases.length && !stopped; i++) {
       const c = cases[i];
       const expected = oracle(c, c.data);
-      if (!expected) continue; // Opaque fixture: keep its data and expectation.
+      if (!expected) continue;
       const saved = Object.hasOwn(c, 'error') ? {error: c.error} : {result: c.result};
       if (!isDeepStrictEqual(expected, saved)) throw new Error('Saved expectation disagrees with independent oracle');
       for (const data of shrinkJson(c.data)) {

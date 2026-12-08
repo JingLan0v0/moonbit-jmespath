@@ -14,8 +14,6 @@ function invoke(args, input) {
   return JSON.parse(result.stdout);
 }
 
-// Compare parsed CLI output with independently built Node objects. Special keys
-// must be data properties, not object-prototype setters.
 const keys = [
   '__proto__', 'constructor', 'prototype', 'toString', 'hasOwnProperty', '',
   'a.b', '[?x]', 'quote"', 'slash\\', 'line\n', 'nul\0', '月😀', '\u202e', '0', '01',
@@ -36,7 +34,6 @@ for (let i = 0; i < 256; i++) {
   const object = Object.fromEntries([[key, values[i % values.length]]]);
   cases.push(['@', object, object], [JSON.stringify(key), object, object[key]]);
 }
-// Exercise source-scalar limits independently of decoded key length and UTF-16 size.
 const longKeys = [
   'a'.repeat(16382),
   '😀'.repeat(16382),
@@ -72,8 +69,6 @@ for (const compact of [true, false]) {
   results.forEach((result, i) => {
     assert.deepEqual(result, { ok: true, result: cases[i][2] }, cases[i][0]);
   });
-  // Reuse identical source around the 1,024 UTF-16 cache threshold with
-  // different inputs. Overlong source must fail without discarding neighbors.
   const limitRequests = [];
   const limitExpected = [];
   for (const key of longKeys.slice(4)) {

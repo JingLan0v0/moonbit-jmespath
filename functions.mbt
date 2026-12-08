@@ -93,8 +93,6 @@ fn compare_ordered(
     }
   } else {
     guard left is String(a) && right is String(b) else { return 0 }
-    // JMESPath ordering is by Unicode code points, not UTF-16 code units.
-    // Iterators avoid allocating a character array for every sort comparison.
     let left_chars = a.iter()
     let right_chars = b.iter()
     while true {
@@ -198,8 +196,6 @@ fn average_after_overflow(
 ) -> Double raise JmesPathError {
   guard items[0] is Number(first, ..) else { return invalid_type("avg") }
   let count = items.length().to_double()
-  // Leave headroom for the scaled sum even if every input is near Double max.
-  // Powers of two avoid extra rounding on normal scaled values.
   let mut scale = 2.0
   while scale < 2.0 * count {
     scale *= 2.0
@@ -220,7 +216,6 @@ fn average_after_overflow(
         (term, partial)
       }
       let rounded = large + small
-      // FastTwoSum recovers the rounding residual when |large| >= |small|.
       let residual = small - (rounded - large)
       if residual != 0.0 {
         partials[keep] = residual
@@ -240,7 +235,6 @@ fn average_after_overflow(
     state.tick()
     total += partial
   }
-  // Roundoff near the finite endpoints can push the computed mean past them.
   (total * (scale / count)).max(minimum).min(maximum)
 }
 
@@ -324,7 +318,6 @@ fn evaluate_expref_function(
   let keys = items.map(item => evaluate(reference, item, state))
   let kind = homogeneous_order(keys, name, state)
   if name == "sort_by" {
-    // Sort indexes so keys are evaluated once and records stay in caller order.
     let sorted = bounded_sort(
       Array::makei(items.length(), i => i),
       (a, b) => compare_ordered(keys[a], keys[b], kind, state),
@@ -406,8 +399,6 @@ fn evaluate_function(
         units += text.length()
         first = false
       }
-      // Complete type/size/work validation before allocating the joined text.
-      // The second pass avoids a temporary string array and per-item views.
       let output = StringBuilder()
       for i in 0..<items.length() {
         guard items[i] is String(text) else { return invalid_type(name) }
@@ -472,8 +463,6 @@ fn evaluate_function(
           Json::array(items.rev())
         }
         String(text) => {
-          // Reject unaffordable copies before allocating output. UTF-16 units
-          // conservatively cover every code point, including surrogate pairs.
           state.charge(text.length())
           let reversed = StringBuilder()
           for c in text.rev_iter() {
@@ -514,9 +503,6 @@ fn evaluate_function(
       match values[0] {
         Number(_, ..) => values[0]
         String(text) => {
-          // Only a numeric scalar may reach the JSON parser. Parsing arbitrary
-          // encoded arrays/objects here can allocate millions of discarded nodes.
-          // Validate JSON-number grammar before normalizing long exponents.
           for c in text.iter() {
             state.tick()
             if !(is_digit(c) ||
@@ -542,9 +528,6 @@ fn evaluate_function(
       match values[0] {
         String(_) => values[0]
         value => {
-          // Preflight before charging, then reject unaffordable serialization
-          // before core.stringify allocates escaped output. Repeated aliases
-          // must pay again; only an existing String remains an identity call.
           let estimate = measure_json(value, false)
           state.charge(estimate.units)
           Json::string(value.stringify())

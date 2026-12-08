@@ -1,7 +1,5 @@
 ///|
 test "materialized result budgets include intermediates and unique object fields" {
-  // Each required budget counts containers actually built during evaluation,
-  // including intermediate arrays subsequently reduced or overwritten.
   let cases = [
     ("{a:first,a:second}", "{\"first\":1,\"second\":2}", 1, "{\"a\":2}"),
     ("{a:[first],a:[second]}", "{\"first\":1,\"second\":2}", 3, "{\"a\":[2]}"),

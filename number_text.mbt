@@ -1,9 +1,4 @@
 ///|
-// Normalize only long numeric tokens. Short inputs retain the core parser's
-// representation behavior (including integers outside the safe integer range).
-// This works around fixed exponent caps in the pinned core JSON/strconv paths.
-// Every significant digit is retained: rounding is still done by the core
-// binary64 converter, after exact decimal-point/exponent cancellation.
 fn normalize_long_number(text : String) -> String? {
   let n = text.length()
   let mut start = 0
@@ -14,7 +9,6 @@ fn normalize_long_number(text : String) -> String? {
   while end > start && number_space(text[end - 1]) {
     end -= 1
   }
-  // Whitespace does not make an ordinary short integer a long numeric token.
   if end - start < 1024 {
     return Some(text)
   }
@@ -25,7 +19,6 @@ fn normalize_long_number(text : String) -> String? {
   }
   let coefficient_start = i
   guard i < end else { return None }
-  // Validate the complete JSON number before considering its magnitude.
   if text[i] == 48 {
     i += 1
     if i < end && number_digit(text[i]) {
@@ -56,9 +49,6 @@ fn normalize_long_number(text : String) -> String? {
       i += 1
     }
     let exponent_start = i
-    // The cap includes the entire token length, so cancellation with even
-    // the longest possible coefficient cannot bring a saturated value back
-    // into the binary64 range. Int64 arithmetic prevents counter wraparound.
     let cap = n.to_int64() + 400L
     while i < end && number_digit(text[i]) {
       if exponent < cap {
@@ -98,8 +88,6 @@ fn normalize_long_number(text : String) -> String? {
     (integer_end - coefficient_start).to_int64() -
     leading_zeros.to_int64() -
     1L
-  // These ranges are strictly outside the rounding boundary. Keep order
-  // -324 and 308 for the exact converter, including halfway/subnormal cases.
   if order >= 309L {
     return Some(sign + "1e309")
   }
@@ -111,9 +99,6 @@ fn normalize_long_number(text : String) -> String? {
   output.write_stringview(text[first:first + 1])
   if last > first {
     output.write_char('.')
-    // Grammar validation guarantees at most one decimal point. Copy the
-    // contiguous significant digits on either side instead of allocating
-    // a StringView and extending the JS string for every individual digit.
     if first < integer_end && integer_end < last {
       output.write_stringview(text[first + 1:integer_end])
       output.write_stringview(text[integer_end + 1:last + 1])
@@ -137,7 +122,6 @@ fn number_space(unit : UInt16) -> Bool {
 }
 
 ///|
-// The caller has already paid to scan to_number's inclusive whitelist prefix.
 fn parse_number_text(text : String) -> Json? {
   let source = if text.length() >= 1024 {
     match normalize_long_number(text) {
@@ -156,10 +140,6 @@ fn parse_number_text(text : String) -> Json? {
 }
 
 ///|
-// Called only after the original text's allocation/token preflight. Ignore
-// quoted strings and rewrite only complete, valid long number atoms. Invalid
-// atoms remain unchanged, so the JSON parser still rejects their grammar.
-// Allocate a replacement document lazily, only if a numeric token changes.
 fn normalize_json_numbers(text : String) -> String {
   if text.length() < 1024 {
     return text

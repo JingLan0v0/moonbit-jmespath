@@ -46,7 +46,6 @@ end {
   Push-Location $projectRoot
   try {
     if ($clearInputPreamble) {
-      # Windows PowerShell can write this preamble before its pipeline writer runs.
       [Console]::InputEncoding = $utf8
     }
     if ($useUtf8Console) {
@@ -55,12 +54,10 @@ end {
     if ($hasStandardArguments) {
       $PSNativeCommandArgumentPassing = 'Standard'
     } elseif ($forwardLegacyArguments) {
-      # Older PowerShell native argument handling strips embedded quotes.
       $executable = (Get-Command node -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
       $nativeArgs = @((Join-Path $PSScriptRoot 'invoke-moon.cjs'), $moonExecutable)
       $env:MOONJMES_LEGACY_ARGS = ConvertTo-Json -InputObject $MoonArgs -Compress
     }
-    # Let the caller handle the native exit code. Older shells turn stderr into error records.
     $PSNativeCommandUseErrorActionPreference = $false
     if ($PSVersionTable.PSVersion -lt [version]'7.2') {
       $ErrorActionPreference = 'Continue'

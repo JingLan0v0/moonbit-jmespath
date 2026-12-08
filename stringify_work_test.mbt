@@ -49,8 +49,6 @@ test "to_string identity and compact JSON estimates have exact work boundaries" 
       Json::string(text),
     )
   }
-  // Independent fixed accounting: null/Boolean 5, numbers without repr 32,
-  // containers 2, each array child 1, and each member key/colon allowance 3.
   let cases = [
     (Json::null(), 7, "null"),
     (Json::boolean(false), 7, "false"),
@@ -70,14 +68,12 @@ test "to_string identity and compact JSON estimates have exact work boundaries" 
 
 ///|
 test "to_string charges escaping and Unicode units while retaining numeric repr" {
-  // Array 2 + child delimiter 1 + string quotes 2 + three UTF-16 units.
   assert_stringify_work(
     "to_string(@)",
     Json::array([Json::string("月😀")]),
     10,
     Json::string("[\"月😀\"]"),
   )
-  // Object 2 + key (7 + 2) + member allowance 3 + string (2 + 128*6).
   let escaped = Json::object(
     Map([("payload", Json::string("\u0000".repeat(128)))]),
   )
@@ -160,7 +156,6 @@ test "serialization shape and repr checks precede the new allocation work charge
   for _ in 0..<256 {
     value = Json::array([value])
   }
-  // 256 * (array 2 + child delimiter 1) + null 5, then two AST visits.
   assert_stringify_work(
     "to_string(@)",
     value,
@@ -170,8 +165,6 @@ test "serialization shape and repr checks precede the new allocation work charge
   for budget in [3, 11] {
     let limits = { ..@jmespath.default_limits(), max_steps: budget, }
     let query = @jmespath.compile("to_string([@])", limits~)
-    // The input is valid at depth 256. The evaluated list creates depth 257.
-    // All three AST visits fit even at budget 3, so shape must fail first.
     guard stringify_work_diagnostic(query, value) is Some((code, message, _)) else {
       fail("expected intermediate serialization depth error")
     }

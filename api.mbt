@@ -84,8 +84,6 @@ pub fn search_batch(
     fail("limit_exceeded", 0, "batch exceeds 10000 requests")
   }
   let responses : Array[Json] = []
-  // Keep one short, successfully compiled query for repeated requests.
-  // All requests in this batch share limits; each search has its own state.
   let mut reusable : Compiled? = None
   let mut response_nodes = 0
   let mut response_units = 0
@@ -111,9 +109,6 @@ pub fn search_batch(
                   ("result", query.search(data)),
                 ]),
               )
-              // Reserve space for up to 10,000 small error responses. Successful
-              // replies share a budget; a large item must not prevent later small
-              // requests from running. Account for the outer array's indentation.
               let size = measure_json(response, true, initial_depth=1)
               let units = size.units
               if size.nodes > 500000 - response_nodes ||

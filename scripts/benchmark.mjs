@@ -111,7 +111,7 @@ try {
   assert.ok(Array.isArray(names) && names.length > 0 &&
     names.every(name => typeof name === 'string' && name.trim().length > 0) &&
     new Set(names).size === names.length, 'Invalid benchmark case list');
-  report.expectedCaseCount = names.length + 3; // Three process-level cases below.
+  report.expectedCaseCount = names.length + 3;
   for (const name of names) {
     const { stdout, wallMs } = runCase(name);
     const details = JSON.parse(stdout);

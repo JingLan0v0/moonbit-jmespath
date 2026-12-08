@@ -26,8 +26,6 @@ fn normalization_assert_value(value : Json, expected : Double) -> Unit raise {
 
 ///|
 test "long coefficient regions preserve both sides of the decimal point" {
-  // Expected values are exact integers or binary fractions, independent of
-  // the production normalization algorithm and its coefficient boundaries.
   let zeros = "0".repeat(1100)
   let cases = [
     ("12345" + zeros + "E-001100", 12345.0),
@@ -67,7 +65,6 @@ test "normalization threshold preserves exact work and compiled query recovery" 
     }
     let query = @jmespath.compile("to_number(@)", limits~)
     assert_eq(query.search(Json::string(token)), Json::number(123.25))
-    // The extra allowed whitespace still costs one step before parsing.
     let error = try {
       query.search(Json::string(token + " ")) |> ignore
       None
@@ -83,8 +80,6 @@ test "normalization threshold preserves exact work and compiled query recovery" 
 ///|
 test "invalid long coefficients fail grammar before magnitude shortcuts" {
   let token = "123.25" + "0".repeat(1100)
-  // Every character is in to_number's whitelist. Complete scanning is charged
-  // even when the eventual numeric grammar is invalid or its prefix is huge.
   for
     malformed in [
       "0" + token,

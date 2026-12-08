@@ -30,8 +30,6 @@ fn assert_affix_work(
 
 ///|
 test "affix predicates keep three AST visits across Unicode and long strings" {
-  // These are code-point sequence predicates, without normalization or
-  // grapheme grouping. Supplementary characters and NUL remain exact content.
   for
     (name, a, b, expected) in [
       ("starts_with", "月😀tail", "月😀", true),
@@ -55,8 +53,6 @@ test "affix predicates keep three AST visits across Unicode and long strings" {
   }
   let part = "月😀".repeat(21845) + "x"
   assert_eq(part.length(), 65536)
-  // These bounded core comparisons retain AST-only logical work, even when
-  // matching a 64Ki-unit string. This is not a CPU-instruction guarantee.
   for
     (source, subject) in [
       ("starts_with(a,b)", part + "tail"),
@@ -114,7 +110,6 @@ test "affix eager argument errors retain locations while pipe and logic rebind" 
     5,
     Json::boolean(true),
   )
-  // A true numeric zero skips the malformed call in the unevaluated branch.
   assert_affix_work(
     "a || starts_with()",
     Json::number(0.0),

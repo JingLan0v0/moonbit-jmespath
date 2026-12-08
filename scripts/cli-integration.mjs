@@ -26,7 +26,6 @@ assert.equal(good.status, 0);
 assert.deepEqual(JSON.parse(good.stdout), ['月', 'bit']);
 assert.equal(good.stderr, '');
 
-// Exercise merge-run boundaries and stable ties against Node's independent sort.
 for (const size of [0,1,2,3,31,32,33,257]) {
   const values = Array.from({length:size},(_,i)=>(i*73+19)%41-20);
   const records = values.map((key,id)=>({key,id}));
@@ -41,7 +40,6 @@ for (const size of [0,1,2,3,31,32,33,257]) {
   ]);
 }
 
-// Explicit specification examples spanning the UTF-16 surrogate boundary.
 const orderedUnicode = ['', 'A', 'a', 'e\u0301', 'é', '月', '\ue000', '\uffff', '\u{10000}', '😀', '😀x', '\u{10ffff}'];
 const unorderedUnicode = [...orderedUnicode].reverse();
 const records = unorderedUnicode.map((key,id)=>({key,id}));
@@ -60,8 +58,6 @@ assert.equal(semanticRun.status, 0, semanticRun.stderr);
 assert.equal(semanticRun.stderr, '');
 assert.deepEqual(JSON.parse(semanticRun.stdout), semanticCases.map(([, ,result])=>({ok:true,result})));
 
-// Parentheses stop projection scope. Suffixes then act on the complete value.
-// Use JS array operations as an independent oracle, including missing/null keys.
 const groupingCases = [];
 for (let size = 0; size < 24; size++) {
   const rows = Array.from({length:size},(_,i)=>i%4===0?{}:{b:i%4===1?null:i%4-2});
@@ -81,7 +77,6 @@ assert.equal(groupingRun.stderr,'');
 assert.deepEqual(JSON.parse(groupingRun.stdout),groupingCases.map(({result})=>({ok:true,result})));
 console.log(`PASS projection grouping and unary precedence: ${groupingCases.length} cases`);
 
-// References capture complete expressions and stop at function delimiters.
 const referenceData = [{id:0,b:2},{id:1,a:1},{id:2,a:1}];
 const referenceCases = [
   ['map(&a || b, @)', referenceData, [2,1,1]],
@@ -98,7 +93,6 @@ assert.equal(referenceRun.status,0,referenceRun.stderr);
 assert.equal(referenceRun.stderr,'');
 assert.deepEqual(JSON.parse(referenceRun.stdout),referenceCases.map(([, ,result])=>({ok:true,result})));
 
-// Validate invalid arities/types across the function surface in a mixed batch.
 const invalidFunctions = [
   ['abs()', 'invalid_arity'], ['abs(`1`, `2`)', 'invalid_arity'],
   ...['avg(`null`)', 'ceil(`false`)', 'contains(`1`, `1`)',
@@ -131,7 +125,6 @@ assert.equal(locatedError.status, 2);
 assert.equal(locatedError.stdout, '');
 assert.match(locatedError.stderr, /^moon-jmes: unknown_function at 7: [^\r\n]+\r?\n$/);
 
-// Verify both resource checks, a syntax error, and valid neighbors in one process.
 const tick = String.fromCharCode(96);
 const literalPrefix = "'月😀' | ";
 const nestedLiteral = depth => tick + '['.repeat(depth) + '0' + ']'.repeat(depth) + tick;
@@ -171,7 +164,6 @@ assert.equal(unrepresentableSum.ok, false);
 assert.equal(unrepresentableSum.error.code, 'invalid_value');
 assert.deepEqual(canceledAverage, {ok: true, result: 0.2});
 
-// A split filter marker must fail consistently, while valid neighbors survive.
 const splitFilters = ['[ ?@]', '[\t?@]', '[\r?@]', '[\n?@]', '([ ?@])', 'map(&[ ?@], @)', '@[ ?@]', "'月😀' | [ ?@]"];
 const filterRequests = [
   {expression:'[? @ ]',data:[false,1,null,2]},
@@ -190,7 +182,6 @@ splitFilters.forEach((expression,i)=>{
   assert.equal(filterReplies[i+1].error.offset,[...expression.slice(0,expression.indexOf('?'))].length,expression);
 });
 
-// Nulls have different behavior in multi-select, subexpressions and projections.
 const nullCases = [
   ['[foo,bar]', null, null], ['{a:foo}', null, null],
   ['[unknown_function()]', null, null], ['[foo,bar]', {}, [null,null]],
@@ -228,8 +219,6 @@ assert.equal(JSON.parse(batch.stdout)[1].error.code, 'invalid_arity');
 assert.equal(JSON.parse(batch.stdout)[2].error.code, 'invalid_batch');
 assert.deepEqual(JSON.parse(batch.stdout)[3], { ok: true, result: 'Lin' });
 
-// A syntactically short expression can still create extreme parser depth.
-// The September acceptance test used this exact 4,001-character shape.
 const deeplyNested = `${'!'.repeat(4000)}@`;
 const isolatedDepth = invoke(['--batch', '--compact', '-'], JSON.stringify([
   { expression: 'name', data: { name: 'before' } },
@@ -250,8 +239,6 @@ assert.equal(singleDepth.status, 2);
 assert.match(singleDepth.stderr, /limit_exceeded/);
 assert.equal(singleDepth.stdout, '');
 
-// Grouping invokes the parser recursively without growing the AST. It needs
-// the same pre-recursion guard as a long unary prefix.
 const deeplyGrouped = `${'('.repeat(300)}@${')'.repeat(300)}`;
 const groupedDepth = invoke([deeplyGrouped, '-'], '{}');
 assert.equal(groupedDepth.status, 2, groupedDepth.stderr);
@@ -305,7 +292,6 @@ assert.equal(hostileOption.stdout, '');
 assert.match(hostileOption.stderr, /\\u000aFORGED\\u000d\\u001b\[2J\\u202e/);
 assert.equal(hostileOption.stderr.split('\n').length, 2);
 assert.doesNotMatch(hostileOption.stderr, /[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069]/);
-// A read-only file descriptor deterministically fails output on both CI OSes.
 const readonly = fs.openSync(path.join(root, 'moon.mod'), 'r');
 try {
   for (const [args, stdio, diagnostic] of [

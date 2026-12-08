@@ -12,8 +12,6 @@ export function canonical(value) {
 function kind(value) {
   return value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value;
 }
-// Count a recursively specified visit trace. Semantic equality is independently
-// determined by canonical JSON, rather than the library's cursor implementation.
 export function equalityWork(left, right) {
   let work = 1;
   if (kind(left) !== kind(right)) return work;
@@ -64,12 +62,8 @@ function validateData(data) {
     }
   }
 }
-// null denotes a variadic function accepting at least one argument.
 const functionArity = {contains: 2, type: 1, length: 1, not_null: null, reverse: 1, to_number: 1, join: 2, starts_with: 2, ends_with: 2};
 
-// This deliberately small grammar is parsed with precedence layers, independently
-// of the production Pratt parser. Validate skipped branches too, so replay cannot
-// smuggle unsupported expressions past a successful short circuit.
 function parseModelExpression(expression) {
   assert.ok(typeof expression === 'string' && expression.length <= 512, 'Model expression exceeds 512 characters');
   const tokens = expression.match(/contains|not_null|length|type|reverse|to_number|join|starts_with|ends_with|[ab@]|&&|\|\||==|!=|[!|(),]|[ \t\r\n]+/g) || [];
@@ -128,14 +122,13 @@ function truthy(value) {
   if (value === null || value === false || value === '') return false;
   if (Array.isArray(value)) return value.length > 0;
   if (typeof value === 'object') return Object.keys(value).length > 0;
-  return true; // In particular, zero is true in JMESPath.
+  return true;
 }
 function interpret(expression, data, coverage) {
   assert.ok(data && typeof data === 'object' && !Array.isArray(data) &&
     [null, Object.prototype].includes(Object.getPrototypeOf(data)), 'Expected model data object');
   assert.deepEqual(Object.keys(data).sort(), ['a', 'b'], 'Model data must contain exactly a and b');
   validateData(data);
-  // The harness sees JSON transport, which normalizes negative zero and key order.
   data = JSON.parse(JSON.stringify(data));
   const tree = parseModelExpression(expression);
   const count = (name, amount = 1) => { if (coverage) coverage[name] += amount; };
@@ -154,8 +147,6 @@ function interpret(expression, data, coverage) {
       if (op === 'starts_with') count('startsWithCalls');
       if (op === 'ends_with') count('endsWithCalls');
       const values = [];
-      // Functions evaluate all arguments from left to right before validating
-      // arity/types or choosing a not_null result.
       for (const child of children) {
         const value = visit(child, context);
         required += value.required;
@@ -188,8 +179,6 @@ function interpret(expression, data, coverage) {
           count(trace + 'Invalid');
           return {required, code: 'invalid_type'};
         }
-        // The model uses the host's string predicate, without character fees.
-        // Well-formed UTF-16 is already part of the shared input domain.
         const result = op === 'starts_with' ? subject.startsWith(values[1]) : subject.endsWith(values[1]);
         count(trace + (result ? 'Matched' : 'NotMatched'));
         return {required, result};
@@ -200,9 +189,6 @@ function interpret(expression, data, coverage) {
           count('joinArgumentInvalid');
           return {required, code: 'invalid_type'};
         }
-        // Find the stopping point independently of the production iterator.
-        // Only strings before a bad element contribute output; the bad element
-        // itself is visited before its type error, without adding a separator.
         const invalid = items.findIndex(value => typeof value !== 'string');
         const prefixLength = invalid < 0 ? items.length : invalid;
         const prefixUnits = items.slice(0, prefixLength).reduce((sum, text) => sum + text.length, 0) +
@@ -270,9 +256,6 @@ function interpret(expression, data, coverage) {
         }
         count('numberScanScalars', scanned);
         required += scanned;
-        // The whitelist alone permits +1, 01, or isolated signs. Check the
-        // complete JSON-number grammar before delegating binary64 conversion
-        // to the host, independently of the MoonBit JSON parser.
         const numeric = /^[ \t\r\n]*-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?[ \t\r\n]*$/;
         if (!numeric.test(subject)) {
           count('numberStringInvalid');
@@ -326,8 +309,6 @@ function interpret(expression, data, coverage) {
     assert.ok(category, 'Unsupported model error category');
     count(category);
   }
-  // Keep conversion-produced -0 internally; the supported operations cannot
-  // observe its sign. MoonJMES emits a scalar numeric zero as JSON 0.
   if (!result.code && Object.is(result.result, -0)) result.result = 0;
   return result;
 }
@@ -359,7 +340,6 @@ export function buildCases() {
   }
   const scenarios = [];
   function add(expression, a, b, label, normative = false) {
-    // Model the actual serialized member order, including integer-index keys.
     const data = clone({a, b});
     scenarios.push({expression, data, label, normative});
   }
@@ -370,8 +350,6 @@ export function buildCases() {
     const subjects = [[], [a, b], [value(3), value(3)], [b, a, b]];
     add('contains(a,b)', subjects[i % subjects.length], b, 'generated-membership-' + i);
   }
-  // A separate set of compositional templates exercises executed and skipped
-  // branches, original JSON values, and the current-node context after pipes.
   const compositions = [
     'a && b', 'a || b', '!a', '!!a',
     'a && contains(b,a)', 'a || contains(b,a)',
@@ -583,8 +561,6 @@ export function buildCases() {
     ['to_number(a) || b', '0', 'fallback', 4, 0],
     ['to_number(a) || b', 'junk', 7, 5, 7],
     ['not_null(a,to_number(b))', 0, '-0', 6, 0],
-    // A long decimal with a large positive exponent must still overflow. This
-    // remains inside the replay string domain and exposed a real parser defect.
     ['to_number(a)', '0.' + '0'.repeat(65227) + '1e655360', null, 65239, 'invalid_value'],
   );
   let left = 0, right = 1;
@@ -597,8 +573,6 @@ export function buildCases() {
     assert.deepEqual(actual.code ? actual.code : actual.result, result, 'Normative result');
     add(expression, a, b, 'normative-' + scenarios.length, true);
   }
-  // Append after the original reference cases so every historical probe,
-  // including its label and order, remains an unchanged prefix of the corpus.
   const joinCompositions = [
     'join(a,b)', 'join(a,reverse(b))', 'reverse(join(a,b))', 'length(join(a,b))',
     'type(join(a,b))', 'not_null(a,join(a,b))', 'join(join(a,b),b)', 'join(a,b) == a',
@@ -653,7 +627,6 @@ export function buildCases() {
     assert.deepEqual(actual.code ? actual.code : actual.result, result, 'Normative join result');
     add(expression, a, b, 'normative-' + scenarios.length, true);
   }
-  // Preserve the complete pre-predicate corpus as a stable probe prefix.
   const predicateCompositions = [
     'starts_with(a,b)', 'ends_with(a,b)', '!starts_with(a,b)',
     'starts_with(a,b) && ends_with(a,b)', 'starts_with(a,b) || a',

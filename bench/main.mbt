@@ -821,8 +821,6 @@ fn make_case(name : String) -> BenchCase raise {
       } else if name == "to-number-integer-significand" {
         "1".repeat(65536) + "e-65535"
       } else {
-        // The nonzero tail lies below the next rounding midpoint. It must
-        // still be scanned; truncating by text length must not alter the value.
         "1.0000000000000002" + "1".repeat(65536)
       }
       let expected_value = if name == "to-number-short" {
@@ -854,7 +852,6 @@ fn make_case(name : String) -> BenchCase raise {
       }
     }
     "to-number-overflow" => {
-      // Previously exponent saturation incorrectly returned finite 1e15.
       let text = "0." + "0".repeat(65520) + "1e6553600000"
       let data = Json::object(Map([("value", Json::string(text))]))
       let query = @jmes.compile("to_number(value)")

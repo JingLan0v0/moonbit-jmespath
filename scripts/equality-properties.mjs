@@ -32,8 +32,6 @@ function reorder(x){
   if(x!==null && typeof x==='object')return Object.fromEntries(Object.keys(x).reverse().map(k=>[k,reorder(x[k])]));
   return x;
 }
-// Canonical JSON is independent from the library's paired tree traversal.
-// JSON encoding distinguishes booleans/numbers, and sorting keys ignores object order.
 function canonical(x){
   if(Array.isArray(x))return '['+x.map(canonical).join(',')+']';
   if(x!==null && typeof x==='object')return '{'+Object.keys(x).sort().map(k=>JSON.stringify(k)+':'+canonical(x[k])).join(',')+'}';
@@ -83,7 +81,6 @@ try {
     assert.equal(got.length,active.length);
     const chunk=active;
     for(let i=0;i<chunk.length;i++) {
-      // Save one semantic failure, or the entire batch for transport/process failures.
       active=[chunk[i]];
       assert.deepEqual(got[i],{ok:true,result:chunk[i].result},`case ${start+i}`);
       passed++;

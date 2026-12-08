@@ -36,15 +36,12 @@ fn JsonBudget::string(
   if length > 16777216 - self.units {
     fail("limit_exceeded", 0, "JSON string exceeds size budget")
   }
-  // Count the quotes and existing UTF-16 units up front. Only ASCII
-  // escapes add units, so there is no need to decode surrogate pairs.
   self.add(length + 2)
   for i in 0..<length {
     let unit = text[i]
     if unit < 0x20 {
       self.add(5)
     } else if unit == 0x22 || unit == 0x2F || unit == 0x5C {
-      // Conservatively count a slash as escaped as well.
       self.add(1)
     }
   }
@@ -55,9 +52,6 @@ fn validate_number_repr(
   number : Double,
   text : String,
 ) -> Unit raise JmesPathError {
-  // Json::number exposes repr to library callers. The core serializer writes
-  // it verbatim, so it must be a numeric scalar agreeing with the stored value.
-  // Reject containers/strings before parsing to avoid allocating discarded JSON.
   for c in text {
     if !(is_digit(c) || c == '-' || c == '+' || c == '.' || c == 'e' || c == 'E') {
       fail("invalid_value", 0, "invalid numeric representation")
@@ -69,9 +63,6 @@ fn validate_number_repr(
 }
 
 ///|
-// Walk one child at a time. Stack space depends on nesting, not array width.
-// Shared subtrees are counted once per occurrence, exactly as JSON output
-// expands them; cycles supplied by callers hit the depth limit as well.
 fn measure_json(
   value : Json,
   pretty : Bool,
@@ -115,7 +106,6 @@ fn measure_json(
         }
         match repr {
           Some(text) => {
-            // Charge size before scanning or parsing a caller-supplied repr.
             budget.add(text.length())
             validate_number_repr(number, text)
           }
@@ -124,7 +114,6 @@ fn measure_json(
       }
       _ => budget.add(5)
     }
-    // Keep one cursor per open container. Moving to a sibling reuses it.
     while !stack.is_empty() {
       match stack[stack.length() - 1] {
         Items(cursor) =>
