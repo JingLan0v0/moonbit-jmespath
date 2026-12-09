@@ -204,3 +204,7 @@ arbitrary separate repr.
 ## Average recovery in 0.1.44
 
 When an overflowing running sum requires recovery, operands that would lose subnormal bits during scaling are accumulated at their original magnitude. Safe expansion merging and quotient correction preserve the reproduced tiny residuals. Extra expansion visits consume max_steps, so this corrected path can exhaust a budget that formerly returned an inaccurate value. Ordinary finite sums and overflow recovery without tiny operands retain their previous work charges. This is finite regression evidence, not a guarantee of correctly rounded averages for all binary64 inputs.
+
+## ASCII ordering in 0.1.45
+
+The string-ordering fast path scans ASCII prefixes with UTF-16 indexing and settles the same logical comparison charge in bulk. A non-ASCII prefix falls back to the original scalar iterator before charging, so it does not charge the prefix twice. Query-level success and limit errors retain the same budget boundaries. Bulk settlement changes the point of interruption inside a comparison; max_steps remains a logical work budget rather than a CPU deadline.

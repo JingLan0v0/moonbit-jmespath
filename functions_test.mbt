@@ -402,3 +402,16 @@ test "avg overflow fallback rounds the final tiny merge once" {
     assert_eq(@jmespath.search_json("avg(@)", input), Json::number(expected))
   }
 }
+
+///|
+test "string ordering fast path keeps ascii prefixes and non-ascii fallback ordered" {
+  let data = @json.parse(
+    "[\"zebra\", \"apple\", \"a\", \"aa\", \"é\", \"中\", \"😀\", \"apple2\"]",
+  )
+  assert_eq(
+    @jmespath.search("sort(@)", data),
+    @json.parse(
+      "[\"a\", \"aa\", \"apple\", \"apple2\", \"zebra\", \"é\", \"中\", \"😀\"]",
+    ),
+  )
+}

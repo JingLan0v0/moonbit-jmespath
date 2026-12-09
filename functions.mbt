@@ -93,6 +93,38 @@ fn compare_ordered(
     }
   } else {
     guard left is String(a) && right is String(b) else { return 0 }
+    let limit = a.length().min(b.length())
+    let mut index = 0
+    let mut ascii = true
+    while index < limit {
+      let x = a.unsafe_get(index)
+      let y = b.unsafe_get(index)
+      if x != y {
+        if x < 128 && y < 128 {
+          state.charge(index + 1)
+          return if x < y { -1 } else { 1 }
+        }
+        ascii = false
+        break
+      }
+      if x >= 128 {
+        ascii = false
+        break
+      }
+      index += 1
+    }
+    if ascii {
+      state.charge(index + 1)
+      let left_length = a.length()
+      let right_length = b.length()
+      return if left_length < right_length {
+        -1
+      } else if left_length > right_length {
+        1
+      } else {
+        0
+      }
+    }
     let left_chars = a.iter()
     let right_chars = b.iter()
     while true {
