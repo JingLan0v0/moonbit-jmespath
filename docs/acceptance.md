@@ -1,5 +1,12 @@
 # MoonJMES acceptance evidence
 
+## Mooncakes 0.1.44 publication on 2026-12-09
+
+Average overflow recovery retains operands that would lose subnormal bits during scaling, merges expansions safely and corrects quotient rounding. Ordinary finite sums and overflow recovery without tiny operands retain their prior paths and work charges. Additional compensation visits consume max_steps. The reproduced zero-result defect and the known double-rounding case are fixed. Independent exact-rational comparisons over 512 successful CLI requests introduced no new baseline-correct/candidate-wrong cases; some pre-existing precision discrepancies remain. This release does not promise correctly rounded averages for all binary64 inputs or a speedup.
+
+The release source `5d1a5e3fd59e872b1655843013941139664af1c8` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/48227323471).
+The verified [131-file archive](https://download.mooncakes.io/user/JingLan0v0/jmespath/0.1.44.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.44) and registry SHA-256 `4c1b9aa9f9e3c3a4c2b9e045a121d64d27815fe2ae9186117ec2ba24883a9cde`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.43 publication on 2026-12-08
 
 Empty-array and empty-object equality skips traversal frames when there are no children. Nested traversal order, input ownership and exact evaluation budgets are unchanged. The representative 3000-record query creates 0 equality frames instead of 6000 and preserves its result. All 256 successful differential cases matched independent expectations; 11 exact work-budget boundaries were preserved. Core-only measurements do not imply a universal CLI speedup.

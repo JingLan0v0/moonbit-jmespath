@@ -1,3 +1,8 @@
+# moonbit-jmespath 0.1.44
+
+Published on 2026-12-09. Average overflow recovery retains operands that would lose subnormal bits during scaling, merges expansions safely and corrects quotient rounding. Ordinary finite sums and overflow recovery without tiny operands retain their prior paths and work charges. Additional compensation visits consume max_steps. The reproduced zero-result defect and the known double-rounding case are fixed. Independent exact-rational comparisons over 512 successful CLI requests introduced no new baseline-correct/candidate-wrong cases; some pre-existing precision discrepancies remain. This release does not promise correctly rounded averages for all binary64 inputs or a speedup.
+See [acceptance evidence](acceptance.md).
+
 # moonbit-jmespath 0.1.43
 
 Published on 2026-12-08. Empty-array and empty-object equality skips traversal frames when there are no children. Nested traversal order, input ownership and exact evaluation budgets are unchanged. The representative 3000-record query creates 0 equality frames instead of 6000 and preserves its result. All 256 successful differential cases matched independent expectations; 11 exact work-budget boundaries were preserved. Core-only measurements do not imply a universal CLI speedup.
