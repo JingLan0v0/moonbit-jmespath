@@ -1,5 +1,12 @@
 # MoonJMES acceptance evidence
 
+## Mooncakes 0.1.45 publication on 2026-12-09
+
+String ordering compares ASCII prefixes directly by UTF-16 units and returns on an ASCII difference or completed ASCII prefix. Encountering non-ASCII retains the original Unicode-scalar iterator. Successful and exhausted logical work budgets remain equal to the baseline; fast-path charges are settled in bulk within one comparison. This is a targeted core optimization, not a universal CLI speedup.
+
+The release source `0faf60ac7529cc225260a04e73b15832f30e49fd` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/48286498108).
+The verified [131-file archive](https://download.mooncakes.io/user/JingLan0v0/jmespath/0.1.45.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.45) and registry SHA-256 `7c0123ce674c5d7950204cd4a5c567942657a72f9755a2bd8be2793f14e35987`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.44 publication on 2026-12-09
 
 Average overflow recovery retains operands that would lose subnormal bits during scaling, merges expansions safely and corrects quotient rounding. Ordinary finite sums and overflow recovery without tiny operands retain their prior paths and work charges. Additional compensation visits consume max_steps. The reproduced zero-result defect and the known double-rounding case are fixed. Independent exact-rational comparisons over 512 successful CLI requests introduced no new baseline-correct/candidate-wrong cases; some pre-existing precision discrepancies remain. This release does not promise correctly rounded averages for all binary64 inputs or a speedup.

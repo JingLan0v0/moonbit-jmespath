@@ -1,3 +1,8 @@
+# moonbit-jmespath 0.1.45
+
+Published on 2026-12-09. String ordering compares ASCII prefixes directly by UTF-16 units and returns on an ASCII difference or completed ASCII prefix. Encountering non-ASCII retains the original Unicode-scalar iterator. Successful and exhausted logical work budgets remain equal to the baseline; fast-path charges are settled in bulk within one comparison. This is a targeted core optimization, not a universal CLI speedup.
+See [acceptance evidence](acceptance.md).
+
 # moonbit-jmespath 0.1.44
 
 Published on 2026-12-09. Average overflow recovery retains operands that would lose subnormal bits during scaling, merges expansions safely and corrects quotient rounding. Ordinary finite sums and overflow recovery without tiny operands retain their prior paths and work charges. Additional compensation visits consume max_steps. The reproduced zero-result defect and the known double-rounding case are fixed. Independent exact-rational comparisons over 512 successful CLI requests introduced no new baseline-correct/candidate-wrong cases; some pre-existing precision discrepancies remain. This release does not promise correctly rounded averages for all binary64 inputs or a speedup.
