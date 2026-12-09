@@ -208,3 +208,7 @@ When an overflowing running sum requires recovery, operands that would lose subn
 ## ASCII ordering in 0.1.45
 
 The string-ordering fast path scans ASCII prefixes with UTF-16 indexing and settles the same logical comparison charge in bulk. A non-ASCII prefix falls back to the original scalar iterator before charging, so it does not charge the prefix twice. Query-level success and limit errors retain the same budget boundaries. Bulk settlement changes the point of interruption inside a comparison; max_steps remains a logical work budget rather than a CPU deadline.
+
+## Unicode continuation in 0.1.46
+
+On non-ASCII fallback, the comparator charges the scanned ASCII prefix once and iterates the remaining string views. The scanned prefix consists only of ASCII units, so the view begins at a scalar boundary. Total logical success/exhaustion budgets remain unchanged; comparison-internal bulk charging still is not a CPU deadline.

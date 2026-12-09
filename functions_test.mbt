@@ -415,3 +415,33 @@ test "string ordering fast path keeps ascii prefixes and non-ascii fallback orde
     ),
   )
 }
+
+///|
+test "Unicode comparison resumes after a long ASCII prefix" {
+  let prefix = Array::make(300, "a").join("")
+  let data = Json::array([
+    Json::string(prefix + "😀"),
+    Json::string(prefix + "é"),
+    Json::string(prefix + "z"),
+    Json::string(prefix + "月"),
+  ])
+  assert_eq(
+    @jmespath.search("sort(@)", data),
+    Json::array([
+      Json::string(prefix + "z"),
+      Json::string(prefix + "é"),
+      Json::string(prefix + "月"),
+      Json::string(prefix + "😀"),
+    ]),
+  )
+  assert_eq(@jmespath.search("min(@)", data), Json::string(prefix + "z"))
+  assert_eq(@jmespath.search("max(@)", data), Json::string(prefix + "😀"))
+  let shared = Json::array([
+    Json::string(prefix + "😀b"),
+    Json::string(prefix + "😀a"),
+  ])
+  assert_eq(
+    @jmespath.search("sort(@)", shared),
+    Json::array([Json::string(prefix + "😀a"), Json::string(prefix + "😀b")]),
+  )
+}

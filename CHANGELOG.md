@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.46 - 2026-12-09
+
+Resume the Unicode-scalar comparison at the first non-ASCII unit after charging the ASCII prefix once. Keep stable ordering and exact logical work boundaries. The retained benchmark is a repeated-prefix workload, not a general speedup.
+
 ## 0.1.45 - 2026-12-09
 
 Compare ASCII string prefixes without iterator allocation and fall back to the original Unicode-scalar comparator. Preserve stable order, input ownership and total logical work charges.

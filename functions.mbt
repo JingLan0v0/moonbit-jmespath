@@ -125,8 +125,13 @@ fn compare_ordered(
         0
       }
     }
-    let left_chars = a.iter()
-    let right_chars = b.iter()
+    if index > 0 {
+      state.charge(index)
+    }
+    let left_tail = a.unsafe_view(start=index, end=a.length())
+    let right_tail = b.unsafe_view(start=index, end=b.length())
+    let left_chars = left_tail.iter()
+    let right_chars = right_tail.iter()
     while true {
       state.tick()
       match (left_chars.next(), right_chars.next()) {
