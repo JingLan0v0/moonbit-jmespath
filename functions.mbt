@@ -190,6 +190,55 @@ fn function_numeric_array(
 }
 
 ///|
+fn add_expansion(
+  partials : Array[Double],
+  term : Double,
+  state : EvalState,
+) -> Unit raise JmesPathError {
+  let mut term = term
+  let mut keep = 0
+  for partial in partials {
+    state.tick()
+    let (large, small) = if term.abs() < partial.abs() {
+      (partial, term)
+    } else {
+      (term, partial)
+    }
+    let rounded = large + small
+    let residual = small - (rounded - large)
+    if residual != 0.0 {
+      partials[keep] = residual
+      keep += 1
+    }
+    term = rounded
+  }
+  partials.truncate(keep)
+  if term != 0.0 {
+    partials.push(term)
+  }
+}
+
+///|
+fn split_product(value : Double) -> (Double, Double) {
+  let splitter = 134217729.0
+  let scaled = splitter * value
+  (scaled - (scaled - value), value - (scaled - (scaled - value)))
+}
+
+///|
+fn two_product(left : Double, right : Double) -> (Double, Double) {
+  let product = left * right
+  let (left_high, left_low) = split_product(left)
+  let (right_high, right_low) = split_product(right)
+  let error = left_high * right_high -
+    product +
+    left_high * right_low +
+    left_low * right_high +
+    left_low * right_low
+  (product, error)
+}
+
+///|
 fn average_after_overflow(
   items : Array[Json],
   state : EvalState,
@@ -201,41 +250,91 @@ fn average_after_overflow(
     scale *= 2.0
   }
   let partials : Array[Double] = []
+  let tiny : Array[Double] = []
   let mut minimum = first
   let mut maximum = first
   for item in items {
     state.tick()
     guard item is Number(number, ..) else { return invalid_type("avg") }
     let mut term = number / scale
-    let mut keep = 0
-    for partial in partials {
-      state.tick()
-      let (large, small) = if term.abs() < partial.abs() {
-        (partial, term)
-      } else {
-        (term, partial)
+    if number != 0.0 && term.abs() < 2.2250738585072014e-308 {
+      add_expansion(tiny, number, state)
+    } else {
+      let mut keep = 0
+      for partial in partials {
+        state.tick()
+        let (large, small) = if term.abs() < partial.abs() {
+          (partial, term)
+        } else {
+          (term, partial)
+        }
+        let rounded = large + small
+        let residual = small - (rounded - large)
+        if residual != 0.0 {
+          partials[keep] = residual
+          keep += 1
+        }
+        term = rounded
       }
-      let rounded = large + small
-      let residual = small - (rounded - large)
-      if residual != 0.0 {
-        partials[keep] = residual
-        keep += 1
+      partials.truncate(keep)
+      if term != 0.0 {
+        partials.push(term)
       }
-      term = rounded
-    }
-    partials.truncate(keep)
-    if term != 0.0 {
-      partials.push(term)
     }
     minimum = minimum.min(number)
     maximum = maximum.max(number)
   }
+  if tiny.is_empty() {
+    let mut total = 0.0
+    for partial in partials {
+      state.tick()
+      total += partial
+    }
+    return (total * (scale / count)).max(minimum).min(maximum)
+  }
   let mut total = 0.0
+  let mut absolute = 0.0
   for partial in partials {
     state.tick()
     total += partial
+    absolute += partial.abs()
   }
-  (total * (scale / count)).max(minimum).min(maximum)
+  let mut tiny_total = 0.0
+  for partial in tiny {
+    state.tick()
+    tiny_total += partial
+  }
+  let maximum_finite = 1.7976931348623157e308
+  if absolute <= maximum_finite / scale {
+    let merged : Array[Double] = []
+    for partial in partials {
+      add_expansion(merged, partial * scale, state)
+    }
+    for partial in tiny {
+      add_expansion(merged, partial, state)
+    }
+    let mut sum = 0.0
+    for partial in merged {
+      state.tick()
+      sum += partial
+    }
+    let mut quotient = sum / count
+    if quotient.abs() < 1.7976931348623157e308 / 134217729.0 {
+      let (product, product_error) = two_product(quotient, count)
+      let remainder = merged.copy()
+      add_expansion(remainder, -product, state)
+      add_expansion(remainder, -product_error, state)
+      let mut rest = 0.0
+      for partial in remainder {
+        state.tick()
+        rest += partial
+      }
+      quotient += rest / count
+    }
+    quotient.max(minimum).min(maximum)
+  } else {
+    (total * (scale / count) + tiny_total / count).max(minimum).min(maximum)
+  }
 }
 
 ///|

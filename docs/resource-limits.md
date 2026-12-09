@@ -200,3 +200,7 @@ Validation uses the existing shape-preflight budget, not max_steps; matching
 large-integer spelling is retained, without promising exact decimal arithmetic.
 This protects direct library construction; normal parsed JSON cannot attach an
 arbitrary separate repr.
+
+## Average recovery in 0.1.44
+
+When an overflowing running sum requires recovery, operands that would lose subnormal bits during scaling are accumulated at their original magnitude. Safe expansion merging and quotient correction preserve the reproduced tiny residuals. Extra expansion visits consume max_steps, so this corrected path can exhaust a budget that formerly returned an inaccurate value. Ordinary finite sums and overflow recovery without tiny operands retain their previous work charges. This is finite regression evidence, not a guarantee of correctly rounded averages for all binary64 inputs.

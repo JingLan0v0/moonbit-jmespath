@@ -116,6 +116,28 @@ test "avg returns finite means when its running sum overflows" {
 }
 
 ///|
+test "avg overflow fallback retains subnormal residuals" {
+  let cases : Array[(String, Double)] = [
+    ("[1e308,1e308,2e-323,-1e308,-1e308]", 4.9406564584124654e-324),
+    ("[2e-323,1e308,1e308,-1e308,-1e308]", 4.9406564584124654e-324),
+    ("[1e308,2e-323,1e308,-1e308,-1e308]", 4.9406564584124654e-324),
+    ("[1e308,1e308,-1e308,2e-323,-1e308]", 4.9406564584124654e-324),
+    ("[1e308,1e308,4e-323,-1e308,-1e308]", 9.8813129168249309e-324),
+    ("[1e308,1e308,1e-320,-1e308,-1e308]", 2.0009658656570485e-321),
+    ("[1e308,1e308,1e-321,-1e308,-1e308]", 1.9762625833649862e-322),
+    ("[1e308,1e308,1e-322,-1e308,-1e308]", 1.9762625833649862e-323),
+    ("[-1e308,-1e308,-2e-323,1e308,1e308]", -4.9406564584124654e-324),
+    ("[1e308,1e308,5e-324,-1e308,-1e308]", 0.0),
+    ("[1e308,1e308,1e-323,-1e308,-1e308]", 0.0),
+    ("[1e308,1e308,1,-1e308,-1e308]", 0.2),
+  ]
+  for entry in cases {
+    let (input, expected) = entry
+    assert_eq(@jmespath.search_json("avg(@)", input), Json::number(expected))
+  }
+}
+
+///|
 test "string, conversion, object, and variadic functions" {
   let data = @json.parse(
     "{\"word\":\"moonbit\",\"parts\":[\"a\",\"b\"],\"a\":{\"x\":1},\"b\":{\"y\":2}}",
@@ -361,4 +383,22 @@ test "atomic flatten preserves projection chaining and literal bracket text" {
   assert_eq(@jmespath.search_json("'[ ]'", "null"), Json::string("[ ]"))
   assert_eq(@jmespath.search_json("`\"[ ]\"`", "null"), Json::string("[ ]"))
   assert_eq(@jmespath.search_json("\"[ ]\"", "{\"[ ]\":3}"), Json::number(3.0))
+}
+
+///|
+test "avg overflow fallback rounds the final tiny merge once" {
+  let cases : Array[(String, Double)] = [
+    (
+      "[-1e308,-1e308,1.9541027569934084e-308,1e308,-7.003467691027513e-294,1e308]",
+      -1.1672446151712489e-294,
+    ),
+    (
+      "[1e308,1e308,-1.9541027569934084e-308,-1e308,7.003467691027513e-294,-1e308]",
+      1.1672446151712489e-294,
+    ),
+  ]
+  for entry in cases {
+    let (input, expected) = entry
+    assert_eq(@jmespath.search_json("avg(@)", input), Json::number(expected))
+  }
 }

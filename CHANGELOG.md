@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.44 - 2026-12-09
+
+Preserve subnormal residuals in average overflow recovery, safely merge the original-magnitude expansion and correct quotient rounding. The ordinary finite-sum path and the no-tiny overflow formula remain unchanged. Additional compensation work consumes the evaluation budget.
+
 ## 0.1.41 - 2026-12-08
 
 Expression-reference key evaluation uses one result-array allocation, preserving eager errors, stable ties and resource charges.
