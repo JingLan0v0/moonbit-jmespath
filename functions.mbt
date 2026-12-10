@@ -157,8 +157,20 @@ fn compare_ordered(
 fn function_length(value : Json, state : EvalState) -> Json raise JmesPathError {
   match value {
     String(text) => {
-      let mut count = 0
-      for _ in text.iter() {
+      let length = text.length()
+      let mut index = 0
+      while index < length && text.unsafe_get(index) < 128 {
+        index += 1
+      }
+      if index == length {
+        state.charge(length)
+        return Json::number(length.to_double())
+      }
+      let mut count = index
+      if index > 0 {
+        state.charge(index)
+      }
+      for _ in text.unsafe_view(start=index, end=length).iter() {
         state.tick()
         count += 1
       }

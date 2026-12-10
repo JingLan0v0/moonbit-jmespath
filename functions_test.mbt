@@ -445,3 +445,56 @@ test "Unicode comparison resumes after a long ASCII prefix" {
     Json::array([Json::string(prefix + "😀a"), Json::string(prefix + "😀b")]),
   )
 }
+
+///|
+test "string length counts scalars after a long ASCII prefix" {
+  let prefix = Array::make(300, "a").join("")
+  let cases : Array[(String, Int32)] = [
+    ("", 0),
+    ("abc", 3),
+    (prefix, 300),
+    (prefix + "é", 301),
+    (prefix + "月", 301),
+    (prefix + "😀", 301),
+    (prefix + "é😀月", 303),
+    ("😀", 1),
+    ("é😀", 2),
+  ]
+  for entry in cases {
+    let (text, expected) = entry
+    let data = Json::string(text)
+    assert_eq(
+      @jmespath.search("length(@)", data),
+      Json::number(expected.to_double()),
+    )
+    assert_eq(
+      @jmespath.search("length(@)", data),
+      Json::number(expected.to_double()),
+    )
+  }
+}
+
+///|
+test "string length keeps its minimum work boundary" {
+  let prefix = Array::make(300, "a").join("")
+  let cases : Array[(String, Int32)] = [(prefix, 302), (prefix + "😀", 303)]
+  for entry in cases {
+    let (text, required) = entry
+    let data = Json::string(text)
+    for budget in [required, required + 1] {
+      let limits = { ..@jmespath.default_limits(), max_steps: budget, }
+      assert_eq(
+        @jmespath.search("length(@)", data, limits~),
+        Json::number((required - 2).to_double()),
+      )
+    }
+    let limits = { ..@jmespath.default_limits(), max_steps: required - 1, }
+    let code = try {
+      @jmespath.search("length(@)", data, limits~) |> ignore
+      None
+    } catch {
+      @jmespath.JmesPathError(d) => Some(d.code)
+    }
+    assert_eq(code, Some("limit_exceeded"))
+  }
+}
