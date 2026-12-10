@@ -1,5 +1,12 @@
 # MoonJMES acceptance evidence
 
+## Mooncakes 0.1.47 publication on 2026-12-10
+
+String length scans an ASCII prefix directly and charges its scalar count once, then resumes the original Unicode-scalar iterator at the first non-ASCII UTF-16 position. Empty, non-BMP and mixed strings retain their results, and minimum successful max_steps boundaries remain unchanged. This targets repeated ASCII-prefix length evaluation; it does not establish a general or CLI speedup.
+
+The release source `e7e1d422bf532c0c3a7b9ca5c9c35b564a7f6946` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/48464822532).
+The verified [131-file archive](https://download.mooncakes.io/user/JingLan0v0/jmespath/0.1.47.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.47) and registry SHA-256 `61e8ab86636d3f136d35fc064fde1c5b2683899f30d07d62172cc54f019510f8`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.46 publication on 2026-12-09
 
 String ordering resumes its Unicode-scalar iterators at the first non-ASCII UTF-16 position after charging the already-scanned ASCII prefix once. Every preceding unit is ASCII, so the suffix view begins at a valid scalar boundary. ASCII fast paths, stable ordering and total success/exhaustion work charges are preserved. The five-run common-prefix benchmark uses 512 strings with a shared 512-unit ASCII prefix and max_steps=50000000; core median changes from about 26.0004 to 6.9963 ms. This pathological repeated-prefix result is not a general string-comparison or CLI speedup.
