@@ -1,5 +1,12 @@
 # MoonJMES acceptance evidence
 
+## Mooncakes 0.1.48 publication on 2026-12-11
+
+Array contains with a numeric needle compares numeric elements directly instead of using a temporary equality-frame stack. Each visited element still performs the original contains tick and equality-entry tick before comparison; mixed types, negative zero, success and max_steps exhaustion retain their behavior. String and container needles retain the generic equality path. The recorded numeric-tail core batch median changed from about 87.9731 to 64.0586 ms, with no general or CLI speedup claimed.
+
+The release source `ce5f8cd6270014a14a6c7b606dc852e1c8b24d1e` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/48708341887).
+The verified [131-file archive](https://download.mooncakes.io/user/JingLan0v0/jmespath/0.1.48.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.48) and registry SHA-256 `dc010c5eb58685e15cc0279eb6eb14cdcb2b287ba7fcd46d4f42d6c88504c8f3`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.47 publication on 2026-12-10
 
 String length scans an ASCII prefix directly and charges its scalar count once, then resumes the original Unicode-scalar iterator at the first non-ASCII UTF-16 position. Empty, non-BMP and mixed strings retain their results, and minimum successful max_steps boundaries remain unchanged. This targets repeated ASCII-prefix length evaluation; it does not establish a general or CLI speedup.

@@ -1,3 +1,8 @@
+# moonbit-jmespath 0.1.48
+
+Published on 2026-12-11. Array contains with a numeric needle compares numeric elements directly instead of using a temporary equality-frame stack. Each visited element still performs the original contains tick and equality-entry tick before comparison; mixed types, negative zero, success and max_steps exhaustion retain their behavior. String and container needles retain the generic equality path. The recorded numeric-tail core batch median changed from about 87.9731 to 64.0586 ms, with no general or CLI speedup claimed.
+See [acceptance evidence](acceptance.md).
+
 # moonbit-jmespath 0.1.47
 
 Published on 2026-12-10. String length scans an ASCII prefix directly and charges its scalar count once, then resumes the original Unicode-scalar iterator at the first non-ASCII UTF-16 position. Empty, non-BMP and mixed strings retain their results, and minimum successful max_steps boundaries remain unchanged. This targets repeated ASCII-prefix length evaluation; it does not establish a general or CLI speedup.
