@@ -1,5 +1,12 @@
 # MoonJMES acceptance evidence
 
+## Mooncakes 0.1.49 publication on 2026-12-11
+
+Array contains with null or boolean needles now compares each visited JSON scalar directly, retaining exactly two work ticks per visited item and unchanged budget boundaries. Other needle types retain the generic equality path. Six paired process medians for null misses changed from about 55.38 to 47.69 ms (about 13.9% less time) on the recorded representative input; the unchanged array-needle control also varied by about 5.8%, so no general or CLI speedup is claimed.
+
+The release source `42a76cf932e469c4323e14d6be5720959fccd435` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/48783558809).
+The verified [131-file archive](https://download.mooncakes.io/user/JingLan0v0/jmespath/0.1.49.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.49) and registry SHA-256 `6b2dbdef1d950c8cd217d6ef8ae032c807b2c749c37c9cf9d1442f6f38d58205`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.48 publication on 2026-12-11
 
 Array contains with a numeric needle compares numeric elements directly instead of using a temporary equality-frame stack. Each visited element still performs the original contains tick and equality-entry tick before comparison; mixed types, negative zero, success and max_steps exhaustion retain their behavior. String and container needles retain the generic equality path. The recorded numeric-tail core batch median changed from about 87.9731 to 64.0586 ms, with no general or CLI speedup claimed.
