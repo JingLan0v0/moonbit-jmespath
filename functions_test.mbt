@@ -498,3 +498,37 @@ test "string length keeps its minimum work boundary" {
     assert_eq(code, Some("limit_exceeded"))
   }
 }
+
+///|
+test "numeric membership skips the general equality frame and keeps its work" {
+  let cases = [
+    ("{\"a\":[5,1,2,3],\"b\":5}", true, 5),
+    ("{\"a\":[1,2,3,4,5],\"b\":9}", false, 13),
+    ("{\"a\":[\"7\",true,null,{\"x\":[7]},[7],7],\"b\":7}", true, 15),
+    ("{\"a\":[-0],\"b\":0}", true, 5),
+    ("{\"a\":[1,2,\"3\"],\"b\":\"3\"}", true, 10),
+  ]
+  for entry in cases {
+    let (text, expected, required) = entry
+    let data = @json.parse(text)
+    for budget in [required, required + 1] {
+      let limits = { ..@jmespath.default_limits(), max_steps: budget, }
+      assert_eq(
+        @jmespath.search("contains(a,b)", data, limits~),
+        Json::boolean(expected),
+      )
+    }
+    let limits = { ..@jmespath.default_limits(), max_steps: required - 1, }
+    let code = try {
+      @jmespath.search("contains(a,b)", data, limits~) |> ignore
+      None
+    } catch {
+      @jmespath.JmesPathError(d) => Some(d.code)
+    }
+    assert_eq(code, Some("limit_exceeded"))
+  }
+  let query = @jmespath.compile("contains(a,b)")
+  let data = @json.parse("{\"a\":[1,2,3,4,5],\"b\":9}")
+  assert_eq(query.search(data), Json::boolean(false))
+  assert_eq(query.search(data), Json::boolean(false))
+}

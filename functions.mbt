@@ -198,6 +198,16 @@ fn function_contains(
       if items.is_empty() {
         return Json::boolean(false)
       }
+      if search is Number(needle, ..) {
+        for item in items {
+          state.tick()
+          state.tick()
+          if item is Number(value, ..) && value == needle {
+            return Json::boolean(true)
+          }
+        }
+        return Json::boolean(false)
+      }
       let stack : Array[EqualityFrame] = []
       for item in items {
         state.tick()
