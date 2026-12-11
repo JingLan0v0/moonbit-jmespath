@@ -532,3 +532,39 @@ test "numeric membership skips the general equality frame and keeps its work" {
   assert_eq(query.search(data), Json::boolean(false))
   assert_eq(query.search(data), Json::boolean(false))
 }
+
+///|
+test "contains matches null and boolean needles with the same budget" {
+  let cases : Array[(String, Bool, Int32)] = [
+    ("{\"a\":[1,null,2],\"b\":null}", true, 7),
+    ("{\"a\":[],\"b\":null}", false, 3),
+    ("{\"a\":[false,true],\"b\":true}", true, 7),
+    ("{\"a\":[1,\"true\"],\"b\":true}", false, 7),
+    ("{\"a\":[[true],{\"k\":true},true],\"b\":true}", true, 9),
+    ("{\"a\":[null],\"b\":false}", false, 5),
+    ("{\"a\":[null,true,false],\"b\":false}", true, 9),
+  ]
+  for entry in cases {
+    let (text, expected, required) = entry
+    let data = @json.parse(text)
+    for budget in [required, required + 1] {
+      let limits = { ..@jmespath.default_limits(), max_steps: budget, }
+      assert_eq(
+        @jmespath.search("contains(a,b)", data, limits~),
+        Json::boolean(expected),
+      )
+    }
+    let limits = { ..@jmespath.default_limits(), max_steps: required - 1, }
+    let code = try {
+      @jmespath.search("contains(a,b)", data, limits~) |> ignore
+      None
+    } catch {
+      @jmespath.JmesPathError(d) => Some(d.code)
+    }
+    assert_eq(code, Some("limit_exceeded"))
+  }
+  let query = @jmespath.compile("contains(a,b)")
+  let data = @json.parse("{\"a\":[null,true,false],\"b\":false}")
+  assert_eq(query.search(data), Json::boolean(true))
+  assert_eq(query.search(data), Json::boolean(true))
+}

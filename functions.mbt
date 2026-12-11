@@ -208,6 +208,20 @@ fn function_contains(
         }
         return Json::boolean(false)
       }
+      if search is (Null | True | False) {
+        for item in items {
+          state.tick()
+          state.tick()
+          let hit = match (item, search) {
+            (Null, Null) | (True, True) | (False, False) => true
+            _ => false
+          }
+          if hit {
+            return Json::boolean(true)
+          }
+        }
+        return Json::boolean(false)
+      }
       let stack : Array[EqualityFrame] = []
       for item in items {
         state.tick()
