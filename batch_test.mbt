@@ -109,3 +109,77 @@ test "long expressions still work when excluded from batch reuse" {
     ),
   )
 }
+
+///|
+test "alternating expressions reuse both cached compilations" {
+  let data = @json.parse(
+    "{\"items\":[{\"id\":1,\"price\":45,\"name\":\"a\"},{\"id\":2,\"price\":5,\"name\":\"b\"},{\"id\":3,\"price\":80,\"name\":\"c\"}]}",
+  )
+  let first = "items[?price > `40`].name"
+  let second = "items[?price < `10`].id"
+  let requests : Array[Json] = []
+  for index in 0..<300 {
+    requests.push(
+      Json::object(
+        Map([
+          (
+            "expression",
+            Json::string(if index % 2 == 0 { first } else { second }),
+          ),
+          ("data", data),
+        ]),
+      ),
+    )
+  }
+  let replies = @jmespath.search_batch(Json::array(requests))
+  guard replies is Array(items) else { fail("expected array") }
+  assert_eq(items.length(), 300)
+  for index in 0..<300 {
+    let expression = if index % 2 == 0 { first } else { second }
+    assert_eq(
+      @jmespath.search("result", items[index]),
+      @jmespath.search(expression, data),
+    )
+  }
+}
+
+///|
+test "an invalid expression between reused ones keeps its own error" {
+  let data = @json.parse("{\"items\":[{\"id\":1,\"price\":45,\"name\":\"a\"}]}")
+  let requests = Json::array([
+    Json::object(
+      Map([
+        ("expression", Json::string("items[?price > `40`].name")),
+        ("data", data),
+      ]),
+    ),
+    Json::object(Map([("expression", Json::string("items[")), ("data", data)])),
+    Json::object(
+      Map([
+        ("expression", Json::string("items[?price < `10`].id")),
+        ("data", data),
+      ]),
+    ),
+    Json::object(
+      Map([
+        ("expression", Json::string("items[?price > `40`].name")),
+        ("data", data),
+      ]),
+    ),
+  ])
+  let replies = @jmespath.search_batch(requests)
+  assert_eq(
+    @jmespath.search("[0].result", replies),
+    Json::array([Json::string("a")]),
+  )
+  assert_eq(@jmespath.search("[1].ok", replies), Json::boolean(false))
+  assert_eq(@jmespath.search("[2].result", replies), Json::array([]))
+  assert_eq(
+    @jmespath.search("[3].result", replies),
+    Json::array([Json::string("a")]),
+  )
+  assert_true(
+    @jmespath.search("[1].error.message", replies) is String(message) &&
+    message.length() > 0,
+  )
+}

@@ -85,6 +85,7 @@ pub fn search_batch(
   }
   let responses : Array[Json] = []
   let mut reusable : Compiled? = None
+  let mut reusable_second : Compiled? = None
   let mut response_nodes = 0
   let mut response_units = 0
   for item in items {
@@ -95,13 +96,22 @@ pub fn search_batch(
             try {
               let query = match reusable {
                 Some(query) if query.source == expression => query
-                _ => {
-                  let query = compile(expression, limits~)
-                  if expression.length() <= 1024 {
-                    reusable = Some(query)
+                _ =>
+                  match reusable_second {
+                    Some(query) if query.source == expression => {
+                      reusable_second = reusable
+                      reusable = Some(query)
+                      query
+                    }
+                    _ => {
+                      let query = compile(expression, limits~)
+                      if expression.length() <= 1024 {
+                        reusable_second = reusable
+                        reusable = Some(query)
+                      }
+                      query
+                    }
                   }
-                  query
-                }
               }
               let response = Json::object(
                 Map([
