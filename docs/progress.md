@@ -1,3 +1,8 @@
+# moonbit-jmespath 0.1.51
+
+Published on 2026-12-12. Search batch measures each result once and adds a precomputed fixed response-envelope cost. In a local repeated-query batch of 2000 requests, the six paired median timings changed from 1.4613 to 1.2785 ms. Exact budget and CLI parity cases passed; this result is input-specific.
+See [acceptance evidence](acceptance.md).
+
 # moonbit-jmespath 0.1.50
 
 Published on 2026-12-12. Within one batch, reuse up to two compiled expressions of at most 1024 UTF-16 units each. Per-query evaluation state, response budgets and error isolation remain independent. On a local release JS workload of 40 batches of 400 alternating requests, median elapsed time fell from 43.58 to 22.87 ms. Single-query and three-query controls changed by +1.23% and -1.42%. These observations apply only to these samples.

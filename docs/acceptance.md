@@ -1,5 +1,12 @@
 # MoonJMES acceptance evidence
 
+## Mooncakes 0.1.51 publication on 2026-12-12
+
+Search batch measures each result once and adds a precomputed fixed response-envelope cost. In a local repeated-query batch of 2000 requests, the six paired median timings changed from 1.4613 to 1.2785 ms. Exact budget and CLI parity cases passed; this result is input-specific.
+
+The release source `6de27cf54b1f7ab7dafc95dd2d9c0acaba0c5c71` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/48971166327).
+The verified [131-file archive](https://download.mooncakes.io/user/JingLan0v0/jmespath/0.1.51.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.51) and registry SHA-256 `f35ed0d7339b2bae4c4a9537da510c355ea7affd40ec8ff11de764e52b7bfe88`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.50 publication on 2026-12-12
 
 Within one batch, reuse up to two compiled expressions of at most 1024 UTF-16 units each. Per-query evaluation state, response budgets and error isolation remain independent. On a local release JS workload of 40 batches of 400 alternating requests, median elapsed time fell from 43.58 to 22.87 ms. Single-query and three-query controls changed by +1.23% and -1.42%. These observations apply only to these samples.
