@@ -1,5 +1,12 @@
 # MoonJMES acceptance evidence
 
+## Mooncakes 0.1.50 publication on 2026-12-12
+
+Within one batch, reuse up to two compiled expressions of at most 1024 UTF-16 units each. Per-query evaluation state, response budgets and error isolation remain independent. On a local release JS workload of 40 batches of 400 alternating requests, median elapsed time fell from 43.58 to 22.87 ms. Single-query and three-query controls changed by +1.23% and -1.42%. These observations apply only to these samples.
+
+The release source `cd44659ffd13d80f09430af117cb81b3aa4f0c15` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/48932284877).
+The verified [131-file archive](https://download.mooncakes.io/user/JingLan0v0/jmespath/0.1.50.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.50) and registry SHA-256 `a5576b57012a69fe7346676e098e818f1efdd569556060943f1941c84ac32ca1`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.49 publication on 2026-12-11
 
 Array contains with null or boolean needles now compares each visited JSON scalar directly, retaining exactly two work ticks per visited item and unchanged budget boundaries. Other needle types retain the generic equality path. Six paired process medians for null misses changed from about 55.38 to 47.69 ms (about 13.9% less time) on the recorded representative input; the unchanged array-needle control also varied by about 5.8%, so no general or CLI speedup is claimed.

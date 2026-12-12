@@ -1,3 +1,8 @@
+# moonbit-jmespath 0.1.50
+
+Published on 2026-12-12. Within one batch, reuse up to two compiled expressions of at most 1024 UTF-16 units each. Per-query evaluation state, response budgets and error isolation remain independent. On a local release JS workload of 40 batches of 400 alternating requests, median elapsed time fell from 43.58 to 22.87 ms. Single-query and three-query controls changed by +1.23% and -1.42%. These observations apply only to these samples.
+See [acceptance evidence](acceptance.md).
+
 # moonbit-jmespath 0.1.49
 
 Published on 2026-12-11. Array contains with null or boolean needles now compares each visited JSON scalar directly, retaining exactly two work ticks per visited item and unchanged budget boundaries. Other needle types retain the generic equality path. Six paired process medians for null misses changed from about 55.38 to 47.69 ms (about 13.9% less time) on the recorded representative input; the unchanged array-needle control also varied by about 5.8%, so no general or CLI speedup is claimed.
