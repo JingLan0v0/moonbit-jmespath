@@ -88,6 +88,14 @@ pub fn search_batch(
   let mut reusable_second : Compiled? = None
   let mut response_nodes = 0
   let mut response_units = 0
+  let envelope = measure_json(
+    Json::object(Map([("ok", Json::boolean(true)), ("result", Json::null())])),
+    true,
+    initial_depth=1,
+  )
+  let placeholder = measure_json(Json::null(), true, initial_depth=2)
+  let envelope_nodes = envelope.nodes - placeholder.nodes
+  let envelope_units = envelope.units - placeholder.units
   for item in items {
     let response = match item {
       Object(request) =>
@@ -113,19 +121,23 @@ pub fn search_batch(
                     }
                   }
               }
+              let result = query.search(data)
+              let size = measure_json(result, true, initial_depth=2)
+              let nodes = size.nodes + envelope_nodes
+              let units = size.units + envelope_units
+              if nodes > 1000000 {
+                fail(
+                  "limit_exceeded", 0, "JSON value exceeds 1000000 expanded nodes",
+                )
+              }
               let response = Json::object(
-                Map([
-                  ("ok", Json::boolean(true)),
-                  ("result", query.search(data)),
-                ]),
+                Map([("ok", Json::boolean(true)), ("result", result)]),
               )
-              let size = measure_json(response, true, initial_depth=1)
-              let units = size.units
-              if size.nodes > 500000 - response_nodes ||
+              if nodes > 500000 - response_nodes ||
                 units > 8388608 - response_units {
                 fail("limit_exceeded", 0, "batch response budget exhausted")
               }
-              response_nodes += size.nodes
+              response_nodes += nodes
               response_units += units
               response
             } catch {
