@@ -1,3 +1,8 @@
+# moonbit-jmespath 0.1.52
+
+Published on 2026-12-13. Join validates and writes strings in one pass while preserving work ticks, type errors and output limits. On the local many-short-parts core benchmark, 15 alternating pairs changed the median from 2.88465 to 2.723125 ms per operation. The A/A ratio was 0.9808, and large-part and Unicode controls showed no material gain; this is an input-specific measurement.
+See [acceptance evidence](acceptance.md).
+
 # moonbit-jmespath 0.1.51
 
 Published on 2026-12-12. Search batch measures each result once and adds a precomputed fixed response-envelope cost. In a local repeated-query batch of 2000 requests, the six paired median timings changed from 1.4613 to 1.2785 ms. Exact budget and CLI parity cases passed; this result is input-specific.

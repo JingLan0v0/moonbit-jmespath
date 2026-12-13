@@ -1,5 +1,12 @@
 # MoonJMES acceptance evidence
 
+## Mooncakes 0.1.52 publication on 2026-12-13
+
+Join validates and writes strings in one pass while preserving work ticks, type errors and output limits. On the local many-short-parts core benchmark, 15 alternating pairs changed the median from 2.88465 to 2.723125 ms per operation. The A/A ratio was 0.9808, and large-part and Unicode controls showed no material gain; this is an input-specific measurement.
+
+The release source `ac87a84d9db86d85d13e61ab8da0d16cc8cbb123` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/49075172572).
+The verified [131-file archive](https://download.mooncakes.io/user/JingLan0v0/jmespath/0.1.52.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.52) and registry SHA-256 `64a7ec6791ce50311f8e9c46093577bbc20645ad0941b69502ea28f47533ff45`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.51 publication on 2026-12-12
 
 Search batch measures each result once and adds a precomputed fixed response-envelope cost. In a local repeated-query batch of 2000 requests, the six paired median timings changed from 1.4613 to 1.2785 ms. Exact budget and CLI parity cases passed; this result is input-specific.
