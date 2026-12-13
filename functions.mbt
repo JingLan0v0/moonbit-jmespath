@@ -555,12 +555,12 @@ fn evaluate_function(
       guard values[0] is String(separator) && values[1] is Array(items) else {
         return invalid_type(name)
       }
-      let mut first = true
       let mut units = 0
-      for item in items {
+      let output = StringBuilder()
+      for i in 0..<items.length() {
         state.tick()
-        guard item is String(text) else { return invalid_type(name) }
-        let separator_size = if first { 0 } else { separator.length() }
+        guard items[i] is String(text) else { return invalid_type(name) }
+        let separator_size = if i == 0 { 0 } else { separator.length() }
         if separator_size > 16777216 - units {
           fail("limit_exceeded", 0, "join exceeds string size budget")
         }
@@ -569,11 +569,6 @@ fn evaluate_function(
           fail("limit_exceeded", 0, "join exceeds string size budget")
         }
         units += text.length()
-        first = false
-      }
-      let output = StringBuilder()
-      for i in 0..<items.length() {
-        guard items[i] is String(text) else { return invalid_type(name) }
         if i > 0 {
           output.write_string(separator)
         }

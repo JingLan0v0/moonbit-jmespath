@@ -113,3 +113,36 @@ test "join intermediate 16Mi inclusive limit preserves work and type error prior
     }
   }
 }
+
+///|
+test "join accepts exactly 16Mi units, rejects one more, and stops before a later type error" {
+  let separator = "a".repeat(524288)
+  let exact = Json::object(
+    Map([
+      ("a", Json::string(separator)),
+      ("b", Json::array(Array::make(33, Json::string("")))),
+    ]),
+  )
+  let typed = @jmespath.compile("type(join(a,b))")
+  assert_eq(typed.search(exact), Json::string("string"))
+  let one_more : Array[Json] = Array::make(32, Json::string(""))
+  one_more.push(Json::string("x"))
+  let with_type_error = one_more.copy()
+  with_type_error.push(Json::boolean(false))
+  let query = @jmespath.compile("join(a,b)")
+  for items in [one_more, with_type_error] {
+    let input = Json::object(
+      Map([("a", Json::string(separator)), ("b", Json::array(items))]),
+    )
+    let error = try {
+      query.search(input) |> ignore
+      None
+    } catch {
+      @jmespath.JmesPathError(d) => Some((d.code, d.message))
+    }
+    assert_eq(
+      error,
+      Some(("limit_exceeded", "join exceeds string size budget")),
+    )
+  }
+}
