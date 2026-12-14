@@ -1,3 +1,8 @@
+# moonbit-jmespath 0.1.53
+
+Published on 2026-12-14. JSON text preflight scans string bodies directly and skips escaped pairs while preserving text, token, nesting and string-token guards. Local ten-group Release core medians changed from 7.6830 to 6.8629 ms on parse-large and from 6.596 to 5.227 ms on parse-strings. A/A ratios were about 0.984 and 0.986. Boundary and CLI parity checks passed; these measurements apply only to the recorded inputs.
+See [acceptance evidence](acceptance.md).
+
 # moonbit-jmespath 0.1.52
 
 Published on 2026-12-13. Join validates and writes strings in one pass while preserving work ticks, type errors and output limits. On the local many-short-parts core benchmark, 15 alternating pairs changed the median from 2.88465 to 2.723125 ms per operation. The A/A ratio was 0.9808, and large-part and Unicode controls showed no material gain; this is an input-specific measurement.

@@ -1,5 +1,12 @@
 # MoonJMES acceptance evidence
 
+## Mooncakes 0.1.53 publication on 2026-12-14
+
+JSON text preflight scans string bodies directly and skips escaped pairs while preserving text, token, nesting and string-token guards. Local ten-group Release core medians changed from 7.6830 to 6.8629 ms on parse-large and from 6.596 to 5.227 ms on parse-strings. A/A ratios were about 0.984 and 0.986. Boundary and CLI parity checks passed; these measurements apply only to the recorded inputs.
+
+The release source `111e055b705a26844b2e3890e85b36f91dc51d4f` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/49212202685).
+The verified [131-file archive](https://download.mooncakes.io/user/JingLan0v0/jmespath/0.1.53.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.53) and registry SHA-256 `b4e3cacd1b2d63d042d695b2bf5979f2b0d1158ed098f1d8fe711b376b989b40`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.52 publication on 2026-12-13
 
 Join validates and writes strings in one pass while preserving work ticks, type errors and output limits. On the local many-short-parts core benchmark, 15 alternating pairs changed the median from 2.88465 to 2.723125 ms per operation. The A/A ratio was 0.9808, and large-part and Unicode controls showed no material gain; this is an input-specific measurement.
