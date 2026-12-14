@@ -25,7 +25,12 @@ fn run() -> Int32 raise {
         return 2
       }
       let result = @lib.search_json(expression, read[1])
-      write_stdout(@lib.stringify_bounded(result, pretty=!compact) + "\n")
+      let rendered = if compact {
+        result.stringify(indent=0)
+      } else {
+        @lib.stringify_bounded(result, pretty=true)
+      }
+      write_stdout(rendered + "\n")
       0
     }
     Batch(path~, compact~) => {
