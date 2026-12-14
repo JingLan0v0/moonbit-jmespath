@@ -1,37 +1,67 @@
 ///|
 fn preflight_json_text(text : String) -> Bool raise JmesPathError {
-  if text.length() > 16777216 {
+  let length = text.length()
+  if length > 16777216 {
     fail("limit_exceeded", 0, "JSON text exceeds 16 Mi UTF-16 units")
   }
-  let mut quoted = false
-  let mut escaped = false
   let mut atom = false
   let mut depth = 0
   let mut tokens = 0
-  let mut units = 0
   let mut number_start = -1
   let mut needs_normalization = false
-  for i in 0..<text.length() {
+  let mut i = 0
+  while i < length {
     let unit = text[i]
-    if quoted {
-      if !escaped && unit == 34 {
-        quoted = false
-        continue
+    if unit == 34 {
+      tokens += 1
+      if tokens > 1000000 {
+        fail("limit_exceeded", 0, "JSON text exceeds 1000000 lexical tokens")
       }
-      units += 1
-      if units > 8388608 {
-        fail("limit_exceeded", 0, "JSON string token exceeds 8 Mi source units")
+      number_start = -1
+      atom = false
+      let mut j = i + 1
+      let mut units = 0
+      let mut closed = false
+      while j < length {
+        let unit = text[j]
+        if unit == 34 {
+          closed = true
+          break
+        }
+        units += 1
+        if units > 8388608 {
+          fail(
+            "limit_exceeded", 0, "JSON string token exceeds 8 Mi source units",
+          )
+        }
+        if unit == 92 {
+          if j + 1 < length {
+            units += 1
+            if units > 8388608 {
+              fail(
+                "limit_exceeded", 0, "JSON string token exceeds 8 Mi source units",
+              )
+            }
+            j += 2
+          } else {
+            j += 1
+          }
+        } else {
+          j += 1
+        }
       }
-      if escaped {
-        escaped = false
-      } else if unit == 92 {
-        escaped = true
-      }
+      i = if closed { j + 1 } else { j }
       continue
     }
-    if number_space(unit) || unit == 44 || unit == 58 {
+    if unit == 32 ||
+      unit == 9 ||
+      unit == 10 ||
+      unit == 13 ||
+      unit == 44 ||
+      unit == 58 {
       atom = false
       number_start = -1
+      i += 1
       continue
     }
     if unit == 93 || unit == 125 {
@@ -41,21 +71,16 @@ fn preflight_json_text(text : String) -> Bool raise JmesPathError {
       if depth < 0 {
         fail("invalid_json", 0, "unmatched JSON closing delimiter")
       }
+      i += 1
       continue
     }
-    if unit == 34 || unit == 91 || unit == 123 || !atom {
+    if unit == 91 || unit == 123 || !atom {
       tokens += 1
       if tokens > 1000000 {
         fail("limit_exceeded", 0, "JSON text exceeds 1000000 lexical tokens")
       }
     }
-    if unit == 34 {
-      number_start = -1
-      quoted = true
-      escaped = false
-      units = 0
-      atom = false
-    } else if unit == 91 || unit == 123 {
+    if unit == 91 || unit == 123 {
       number_start = -1
       depth += 1
       if depth > 1024 {
@@ -63,7 +88,9 @@ fn preflight_json_text(text : String) -> Bool raise JmesPathError {
       }
       atom = false
     } else {
-      if !atom && !needs_normalization && (unit == 45 || number_digit(unit)) {
+      if !atom &&
+        !needs_normalization &&
+        (unit == 45 || (unit >= 48 && unit <= 57)) {
         number_start = i
       }
       if number_start >= 0 && i - number_start == 1023 {
@@ -72,6 +99,7 @@ fn preflight_json_text(text : String) -> Bool raise JmesPathError {
       }
       atom = true
     }
+    i += 1
   }
   needs_normalization
 }
