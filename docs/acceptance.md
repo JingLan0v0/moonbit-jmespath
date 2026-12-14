@@ -1,5 +1,12 @@
 # MoonJMES acceptance evidence
 
+## Mooncakes 0.1.54 publication on 2026-12-14
+
+Compact CLI search serializes the result after the same compact budget check already performed by search_json. Pretty formatting still applies its own indentation-aware budget. A local same-process microbenchmark of search plus rendering on a 400-item document observed 1.073 to 0.982 ms median with a fixed old-then-new order; the result is specific to that input and protocol.
+
+The release source `9cc29dc75d1f8bb3cec45359348654b0ac9bb74a` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/49247691645).
+The verified [131-file archive](https://download.mooncakes.io/user/JingLan0v0/jmespath/0.1.54.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.54) and registry SHA-256 `5bb5eb225cf09a963e59d8de386ef3b2780d8ff360ee7df3ff606f5bd6e84866`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.53 publication on 2026-12-14
 
 JSON text preflight scans string bodies directly and skips escaped pairs while preserving text, token, nesting and string-token guards. Local ten-group Release core medians changed from 7.6830 to 6.8629 ms on parse-large and from 6.596 to 5.227 ms on parse-strings. A/A ratios were about 0.984 and 0.986. Boundary and CLI parity checks passed; these measurements apply only to the recorded inputs.

@@ -1,3 +1,8 @@
+# moonbit-jmespath 0.1.54
+
+Published on 2026-12-14. Compact CLI search serializes the result after the same compact budget check already performed by search_json. Pretty formatting still applies its own indentation-aware budget. A local same-process microbenchmark of search plus rendering on a 400-item document observed 1.073 to 0.982 ms median with a fixed old-then-new order; the result is specific to that input and protocol.
+See [acceptance evidence](acceptance.md).
+
 # moonbit-jmespath 0.1.53
 
 Published on 2026-12-14. JSON text preflight scans string bodies directly and skips escaped pairs while preserving text, token, nesting and string-token guards. Local ten-group Release core medians changed from 7.6830 to 6.8629 ms on parse-large and from 6.596 to 5.227 ms on parse-strings. A/A ratios were about 0.984 and 0.986. Boundary and CLI parity checks passed; these measurements apply only to the recorded inputs.
