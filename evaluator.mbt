@@ -123,10 +123,13 @@ fn slice_array(
     fail("invalid_value", 0, "slice step cannot be zero")
   }
   let length = items.length()
-  let result : Array[Json] = []
   if stride > 0 {
     let first = normalize_positive(start, length, 0)
     let last = normalize_positive(stop, length, length)
+    let count = if last > first { (last - first - 1) / stride + 1 } else { 0 }
+    let remaining = state.limits.max_results - state.results
+    let capacity = if count < remaining { count } else { remaining }
+    let result : Array[Json] = Array(capacity~)
     let mut i = first
     while i < last {
       state.add_results(1)
@@ -136,6 +139,7 @@ fn slice_array(
       }
       i += stride
     }
+    return result
   } else {
     let mut first = match start {
       None => length - 1
@@ -158,14 +162,23 @@ fn slice_array(
     if end < -1 {
       end = -1
     }
+    let count = if first > end {
+      ((first.to_int64() - end.to_int64() - 1L) / (0L - stride.to_int64())).to_int() +
+      1
+    } else {
+      0
+    }
+    let remaining = state.limits.max_results - state.results
+    let capacity = if count < remaining { count } else { remaining }
+    let result : Array[Json] = Array(capacity~)
     let mut i = first
     while i > end {
       state.add_results(1)
       result.push(items[i])
       i += stride
     }
+    return result
   }
-  result
 }
 
 ///|

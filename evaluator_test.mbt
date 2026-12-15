@@ -209,6 +209,71 @@ test "large slice endpoints and strides are handled without overflow" {
 }
 
 ///|
+test "preallocated slice projections stay independent and budgeted" {
+  let items : Array[Json] = []
+  for i in 0..<8 {
+    items.push(Json::number(i.to_double()))
+  }
+  let data = Json::object(Map([("items", Json::array(items))]))
+  let forward = @jmespath.compile("items[::2]")
+  let first = forward.search(data)
+  assert_eq(first, @json.parse("[0,2,4,6]"))
+  guard first is Array(values) else { fail("expected slice array") }
+  values[0] = Json::string("changed")
+  values.push(Json::null())
+  assert_eq(forward.search(data), @json.parse("[0,2,4,6]"))
+  assert_eq(@jmespath.search("items[::-3]", data), @json.parse("[7,4,1]"))
+  let limits = { ..@jmespath.default_limits(), max_results: 15, }
+  let error = try {
+    @jmespath.search("items[:]", data, limits~) |> ignore
+    None
+  } catch {
+    @jmespath.JmesPathError(d) => Some(d.code)
+  }
+  assert_eq(error, Some("limit_exceeded"))
+  let exact = { ..limits, max_results: 16, }
+  assert_eq(
+    @jmespath.search("items[:]", data, limits=exact),
+    @json.parse("[0,1,2,3,4,5,6,7]"),
+  )
+}
+
+///|
+test "large slice preallocation respects the result budget" {
+  let items : Array[Json] = Array(capacity=100000)
+  for i in 0..<100000 {
+    items.push(Json::number(i.to_double()))
+  }
+  let data = Json::object(Map([("items", Json::array(items))]))
+  let result_count = 50000
+  let need = 100000
+  for expression in ["items[::2]", "items[::-2]"] {
+    for budget in [0, 1, need - 1] {
+      let limits = { ..@jmespath.default_limits(), max_results: budget, }
+      let error = try {
+        @jmespath.search(expression, data, limits~) |> ignore
+        None
+      } catch {
+        @jmespath.JmesPathError(d) => Some(d.code)
+      }
+      assert_eq(error, Some("limit_exceeded"))
+    }
+    let exact = { ..@jmespath.default_limits(), max_results: need, }
+    guard @jmespath.search(expression, data, limits=exact) is Array(result) else {
+      fail("expected slice array")
+    }
+    assert_eq(result.length(), result_count)
+    if expression == "items[::2]" {
+      assert_eq(result[0], Json::number(0.0))
+      assert_eq(result[result_count - 1], Json::number(99998.0))
+    } else {
+      assert_eq(result[0], Json::number(99999.0))
+      assert_eq(result[result_count - 1], Json::number(1.0))
+    }
+  }
+}
+
+///|
 test "array-producing functions observe the result budget" {
   let limits = { ..@jmespath.default_limits(), max_results: 1, }
   for expression in ["sort(@)", "reverse(@)", "values(@)", "keys(@)"] {
