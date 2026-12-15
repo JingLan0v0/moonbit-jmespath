@@ -307,6 +307,36 @@ test "expression reference delimiters nesting and lazy evaluation are preserved"
 }
 
 ///|
+test "map checks result budget before reserving output space" {
+  let data = @json.parse("[null,null,null,null]")
+  let limits = { ..@jmespath.default_limits(), max_results: 0, }
+  let error = try {
+    @jmespath.search("map(&@, @)", data, limits~) |> ignore
+    None
+  } catch {
+    @jmespath.JmesPathError(diagnostic) =>
+      Some((diagnostic.code, diagnostic.message))
+  }
+  assert_eq(error, Some(("limit_exceeded", "evaluation exceeds max_results")))
+  let limited = { ..@jmespath.default_limits(), max_results: 2, }
+  let three = @json.parse("[1,2,3]")
+  let two = @json.parse("[1,2]")
+  let over = try {
+    @jmespath.search("map(&@, @)", three, limits=limited) |> ignore
+    None
+  } catch {
+    @jmespath.JmesPathError(diagnostic) =>
+      Some((diagnostic.code, diagnostic.message))
+  }
+  assert_eq(over, Some(("limit_exceeded", "evaluation exceeds max_results")))
+  assert_eq(@jmespath.search("map(&@, @)", two, limits=limited), two)
+  assert_eq(
+    @jmespath.search_json("map(&map(&@, @)[0], @)", "[[1,2],[3,4]]"),
+    @json.parse("[1,3]"),
+  )
+}
+
+///|
 test "compile rejects misplaced references before data-dependent evaluation" {
   for
     (source, offset) in [

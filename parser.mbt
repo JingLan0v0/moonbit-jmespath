@@ -216,7 +216,8 @@ fn Parser::parse_prefix(self : Parser) -> Expr raise JmesPathError {
     LBrace => self.parse_multi_hash()
     FlattenToken => Projection(Flatten(Current), Current)
     LBracket =>
-      if self.peek().kind is Star && self.tokens[self.pos + 1].kind is RBracket {
+      if self.peek().kind is Star &&
+        self.tokens.unsafe_get(self.pos + 1).kind is RBracket {
         self.advance() |> ignore
         self.expect(RBracket, "]")
         Projection(ListWildcard(Current), Current)
@@ -323,7 +324,7 @@ fn Parser::parse_expression(
       continue
     }
     if self.peek().kind is LBracket {
-      let binding = if self.tokens[self.pos + 1].kind is Question {
+      let binding = if self.tokens.unsafe_get(self.pos + 1).kind is Question {
         21
       } else {
         55

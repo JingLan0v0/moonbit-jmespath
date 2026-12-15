@@ -189,6 +189,19 @@ test "zero result and small step limits stop expansion" {
 }
 
 ///|
+test "merge keeps object budget errors ahead of later argument type errors" {
+  let data = @json.parse("{\"a\":1}")
+  let limits = { ..@jmespath.default_limits(), max_results: 0, }
+  let error = try {
+    @jmespath.search("merge(@, `1`)", data, limits~) |> ignore
+    None
+  } catch {
+    @jmespath.JmesPathError(d) => Some(d.code)
+  }
+  assert_eq(error, Some("limit_exceeded"))
+}
+
+///|
 test "large slice endpoints and strides are handled without overflow" {
   let data = @json.parse("[1,2,3]")
   assert_eq(@jmespath.search("[2147483647:]", data), @json.parse("[]"))
@@ -290,4 +303,65 @@ test "array-producing functions observe the result budget" {
     }
     assert_eq(error, Some("limit_exceeded"))
   }
+}
+
+///|
+test "merge duplicate fields charge one result and keep later type errors" {
+  let data = @json.parse("{\"a\":1}")
+  let limits = { ..@jmespath.default_limits(), max_results: 1, }
+  assert_eq(@jmespath.search("merge(@, @)", data, limits~), data)
+  let code = try {
+    @jmespath.search("merge(@, `1`)", data, limits~) |> ignore
+    None
+  } catch {
+    @jmespath.JmesPathError(d) => Some(d.code)
+  }
+  assert_eq(code, Some("invalid_type"))
+}
+
+///|
+test "zero result budget preserves multi-select and filter order" {
+  let limits = { ..@jmespath.default_limits(), max_results: 0, }
+  assert_eq(
+    @jmespath.search(
+      "[?@]",
+      Json::array(Array::make(4, Json::boolean(false))),
+      limits~,
+    ),
+    @json.parse("[]"),
+  )
+  let list_code = try {
+    @jmespath.search("[unknown_function()]", Json::boolean(true), limits~)
+    |> ignore
+    None
+  } catch {
+    @jmespath.JmesPathError(d) => Some(d.code)
+  }
+  assert_eq(list_code, Some("unknown_function"))
+  let hash_code = try {
+    @jmespath.search("{a:unknown_function()}", Json::boolean(true), limits~)
+    |> ignore
+    None
+  } catch {
+    @jmespath.JmesPathError(d) => Some(d.code)
+  }
+  assert_eq(hash_code, Some("limit_exceeded"))
+}
+
+///|
+test "container literal copying charges scalar items once" {
+  let limits = { ..@jmespath.default_limits(), max_steps: 2, }
+  for source in ["`[0,0]`", "`{\"a\":0}`"] {
+    let code = try {
+      @jmespath.search(source, Json::null(), limits~) |> ignore
+      None
+    } catch {
+      @jmespath.JmesPathError(d) => Some(d.code)
+    }
+    assert_eq(code, Some("limit_exceeded"))
+  }
+  assert_eq(
+    @jmespath.search("`{\"a\":0}`", Json::null()),
+    @json.parse("{\"a\":0}"),
+  )
 }

@@ -12,6 +12,40 @@ fn preflight_json_text(text : String) -> Bool raise JmesPathError {
   let mut i = 0
   while i < length {
     let unit = text[i]
+    if !atom &&
+      !needs_normalization &&
+      (unit == 45 || (unit >= 48 && unit <= 57)) {
+      tokens += 1
+      if tokens > 1000000 {
+        fail("limit_exceeded", 0, "JSON text exceeds 1000000 lexical tokens")
+      }
+      let token_start = i
+      let mut j = i + 1
+      while j < length {
+        let following = text[j]
+        if following == 32 ||
+          following == 9 ||
+          following == 10 ||
+          following == 13 ||
+          following == 44 ||
+          following == 58 ||
+          following == 91 ||
+          following == 93 ||
+          following == 123 ||
+          following == 125 ||
+          following == 34 {
+          break
+        }
+        j += 1
+      }
+      if j - token_start >= 1024 {
+        needs_normalization = true
+      }
+      number_start = -1
+      atom = true
+      i = j
+      continue
+    }
     if unit == 34 {
       tokens += 1
       if tokens > 1000000 {

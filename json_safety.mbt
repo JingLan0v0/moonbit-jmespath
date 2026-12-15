@@ -38,7 +38,7 @@ fn JsonBudget::string(
   }
   self.add(length + 2)
   for i in 0..<length {
-    let unit = text[i]
+    let unit = text.unsafe_get(i)
     if unit < 0x20 {
       self.add(5)
     } else if unit == 0x22 || unit == 0x2F || unit == 0x5C {
@@ -118,7 +118,12 @@ fn measure_json(
       match stack[stack.length() - 1] {
         Items(cursor) =>
           if cursor.index < cursor.items.length() {
-            budget.add(1)
+            if 1 > 16777216 - budget.units {
+              fail(
+                "limit_exceeded", 0, "JSON output estimate exceeds 16 Mi UTF-16 units",
+              )
+            }
+            budget.units += 1
             let item = cursor.items[cursor.index]
             cursor.index += 1
             continue walk~ item

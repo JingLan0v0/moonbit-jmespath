@@ -41,14 +41,26 @@ fn copy_literal(value : Json, state : EvalState) -> Json raise JmesPathError {
     Array(items) => {
       let copied : Array[Json] = []
       for item in items {
-        copied.push(copy_literal(item, state))
+        match item {
+          Array(_) | Object(_) => copied.push(copy_literal(item, state))
+          _ => {
+            state.tick()
+            copied.push(item)
+          }
+        }
       }
       Json::array(copied)
     }
     Object(entries) => {
       let copied : Map[String, Json] = Map([])
       for key, item in entries {
-        copied[key] = copy_literal(item, state)
+        match item {
+          Array(_) | Object(_) => copied[key] = copy_literal(item, state)
+          _ => {
+            state.tick()
+            copied[key] = item
+          }
+        }
       }
       Json::object(copied)
     }
@@ -172,10 +184,18 @@ fn slice_array(
     let capacity = if count < remaining { count } else { remaining }
     let result : Array[Json] = Array(capacity~)
     let mut i = first
-    while i > end {
-      state.add_results(1)
-      result.push(items[i])
-      i += stride
+    if count <= state.limits.max_results - state.results {
+      state.add_results(count)
+      while i > end {
+        result.push(items[i])
+        i += stride
+      }
+    } else {
+      while i > end {
+        state.add_results(1)
+        result.push(items[i])
+        i += stride
+      }
     }
     return result
   }
@@ -217,7 +237,10 @@ fn evaluate(
   if state.depth >= 128 {
     fail("limit_exceeded", 0, "evaluation exceeds call depth 128")
   }
-  state.tick()
+  if 1 > state.limits.max_steps - state.steps {
+    fail("limit_exceeded", 0, "evaluation exceeds max_steps")
+  }
+  state.steps += 1
   state.depth += 1
   let result = match expr {
     Current => data
@@ -258,11 +281,23 @@ fn evaluate(
     ObjectWildcard(base) =>
       match evaluate(base, data, state) {
         Object(entries) => {
-          let values : Array[Json] = []
-          for entry in entries {
-            let (_, value) = entry
-            state.add_results(1)
-            values.push(value)
+          let remaining = state.limits.max_results - state.results
+          let capacity = if entries.length() < remaining {
+            entries.length()
+          } else {
+            remaining
+          }
+          let values : Array[Json] = Array(capacity~)
+          if entries.length() <= state.limits.max_results - state.results {
+            state.add_results(entries.length())
+            for _, value in entries {
+              values.push(value)
+            }
+          } else {
+            for _, value in entries {
+              state.add_results(1)
+              values.push(value)
+            }
           }
           Json::array(values)
         }
@@ -296,7 +331,10 @@ fn evaluate(
           for item in items {
             let value = evaluate(rhs, item, state)
             if !(value is Null) {
-              state.add_results(1)
+              if 1 > state.limits.max_results - state.results {
+                fail("limit_exceeded", 0, "evaluation exceeds max_results")
+              }
+              state.results += 1
               projected.push(value)
             }
           }

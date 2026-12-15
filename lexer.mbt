@@ -122,7 +122,7 @@ fn lex(source : String, limits : Limits) -> Array[Token] raise JmesPathError {
     let start = i
     if is_identifier_start(c) {
       i += 1
-      while i < chars.length() && is_identifier_continue(chars[i]) {
+      while i < chars.length() && is_identifier_continue(chars.unsafe_get(i)) {
         i += 1
       }
       tokens.push({
@@ -204,27 +204,47 @@ fn lex(source : String, limits : Limits) -> Array[Token] raise JmesPathError {
       }
       '`' => {
         i += 1
-        let b = StringBuilder()
+        let content_start = i
         let mut closed = false
-        while i < chars.length() {
-          if chars[i] == '`' {
+        let mut escaped = false
+        let mut scan = i
+        while scan < chars.length() {
+          if chars[scan] == '`' {
             closed = true
-            i += 1
+            scan += 1
             break
           }
-          if chars[i] == '\\' && i + 1 < chars.length() && chars[i + 1] == '`' {
-            b.write_char('`')
-            i += 2
+          if chars[scan] == '\\' &&
+            scan + 1 < chars.length() &&
+            chars[scan + 1] == '`' {
+            escaped = true
+            scan += 2
           } else {
-            b.write_char(chars[i])
-            i += 1
+            scan += 1
           }
         }
+        i = scan
         if !closed {
           fail("syntax", start, "unterminated JSON literal")
         }
+        let raw = if escaped {
+          let b = StringBuilder()
+          let mut j = content_start
+          while j < scan - 1 {
+            if chars[j] == '\\' && j + 1 < scan - 1 && chars[j + 1] == '`' {
+              b.write_char('`')
+              j += 2
+            } else {
+              b.write_char(chars[j])
+              j += 1
+            }
+          }
+          b.to_string()
+        } else {
+          String::from_array(chars[content_start:scan - 1])
+        }
         let value = try {
-          let value = parse_json_bounded(b.to_string())
+          let value = parse_json_bounded(raw)
           check_json_size(value, false)
           value
         } catch {

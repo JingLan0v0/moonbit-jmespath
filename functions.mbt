@@ -39,7 +39,14 @@ fn evaluate_args(
   data : Json,
   state : EvalState,
 ) -> Array[Json] raise JmesPathError {
-  args.map(arg => evaluate(arg, data, state))
+  if args.length() == 1 {
+    return [evaluate(args[0], data, state)]
+  }
+  let values : Array[Json] = Array(capacity=args.length())
+  for arg in args {
+    values.push(evaluate(arg, data, state))
+  }
+  values
 }
 
 ///|
@@ -200,8 +207,7 @@ fn function_contains(
       }
       if search is Number(needle, ..) {
         for item in items {
-          state.tick()
-          state.tick()
+          state.charge(2)
           if item is Number(value, ..) && value == needle {
             return Json::boolean(true)
           }
@@ -244,10 +250,18 @@ fn function_numeric_array(
 ) -> Json raise JmesPathError {
   guard value is Array(items) else { return invalid_type(name) }
   let mut total = 0.0
-  for item in items {
-    state.tick()
-    guard item is Number(number, ..) else { return invalid_type(name) }
-    total += number
+  if items.length() <= state.limits.max_steps - state.steps {
+    state.charge(items.length())
+    for item in items {
+      guard item is Number(number, ..) else { return invalid_type(name) }
+      total += number
+    }
+  } else {
+    for item in items {
+      state.tick()
+      guard item is Number(number, ..) else { return invalid_type(name) }
+      total += number
+    }
   }
   if average {
     if items.is_empty() {
@@ -423,6 +437,21 @@ fn function_extreme(
   }
   let kind = homogeneous_order(items, name, state)
   let mut best = items[0]
+  if kind == 1 {
+    guard items[0] is Number(first, ..) else { return invalid_type(name) }
+    let mut best_number = first
+    for i = 1; i < items.length(); i = i + 1 {
+      state.tick()
+      guard items.unsafe_get(i) is Number(number, ..) else {
+        return invalid_type(name)
+      }
+      if (maximum && number > best_number) || (!maximum && number < best_number) {
+        best = items.unsafe_get(i)
+        best_number = number
+      }
+    }
+    return best
+  }
   for i = 1; i < items.length(); i = i + 1 {
     let order = compare_ordered(items[i], best, kind, state)
     if (maximum && order > 0) || (!maximum && order < 0) {
@@ -433,13 +462,36 @@ fn function_extreme(
 }
 
 ///|
+fn compare_numeric_ordered(
+  left : Json,
+  right : Json,
+  state : EvalState,
+) -> Int32 raise JmesPathError {
+  if 1 > state.limits.max_steps - state.steps {
+    fail("limit_exceeded", 0, "evaluation exceeds max_steps")
+  }
+  state.steps += 1
+  guard left is Number(a, ..) && right is Number(b, ..) else { return 0 }
+  if a < b {
+    -1
+  } else if a > b {
+    1
+  } else {
+    0
+  }
+}
+
+///|
 fn function_sort(value : Json, state : EvalState) -> Json raise JmesPathError {
   guard value is Array(items) else { return invalid_type("sort") }
   state.add_results(items.length())
   let kind = homogeneous_order(items, "sort", state)
-  Json::array(
-    bounded_sort(items, (a, b) => compare_ordered(a, b, kind, state), state),
-  )
+  let ordered = if kind == 1 {
+    bounded_sort(items, (a, b) => compare_numeric_ordered(a, b, state), state)
+  } else {
+    bounded_sort(items, (a, b) => compare_ordered(a, b, kind, state), state)
+  }
+  Json::array(ordered)
 }
 
 ///|
@@ -473,7 +525,13 @@ fn evaluate_expref_function(
     return invalid_type(name)
   }
   if name == "map" {
-    let mapped : Array[Json] = []
+    let remaining = state.limits.max_results - state.results
+    let capacity = if items.length() < remaining {
+      items.length()
+    } else {
+      remaining
+    }
+    let mapped : Array[Json] = Array(capacity~)
     for item in items {
       let value = evaluate(reference, item, state)
       state.add_results(1)
@@ -499,13 +557,35 @@ fn evaluate_expref_function(
   }
   let maximum = name == "max_by"
   let mut best = 0
+  if kind == 1 {
+    guard keys.unsafe_get(0) is Number(first, ..) else {
+      return invalid_type(name)
+    }
+    let mut best_number = first
+    for i = 1; i < keys.length(); i = i + 1 {
+      state.tick()
+      guard keys.unsafe_get(i) is Number(number, ..) else {
+        return invalid_type(name)
+      }
+      if (maximum && number > best_number) || (!maximum && number < best_number) {
+        best = i
+        best_number = number
+      }
+    }
+    return items.unsafe_get(best)
+  }
   for i = 1; i < keys.length(); i = i + 1 {
-    let order = compare_ordered(keys[i], keys[best], kind, state)
+    let order = compare_ordered(
+      keys.unsafe_get(i),
+      keys.unsafe_get(best),
+      kind,
+      state,
+    )
     if (maximum && order > 0) || (!maximum && order < 0) {
       best = i
     }
   }
-  items[best]
+  items.unsafe_get(best)
 }
 
 ///|
@@ -557,10 +637,27 @@ fn evaluate_function(
       }
       let mut units = 0
       let output = StringBuilder()
-      for i in 0..<items.length() {
+      if items.is_empty() {
+        return Json::string("")
+      }
+      let batch_ticks = items.length() <= state.limits.max_steps - state.steps
+      if batch_ticks {
+        state.charge(items.length())
+      } else {
         state.tick()
+      }
+      guard items[0] is String(first) else { return invalid_type(name) }
+      if first.length() > 16777216 - units {
+        fail("limit_exceeded", 0, "join exceeds string size budget")
+      }
+      units += first.length()
+      output.write_string(first)
+      for i in 1..<items.length() {
+        if !batch_ticks {
+          state.tick()
+        }
         guard items[i] is String(text) else { return invalid_type(name) }
-        let separator_size = if i == 0 { 0 } else { separator.length() }
+        let separator_size = separator.length()
         if separator_size > 16777216 - units {
           fail("limit_exceeded", 0, "join exceeds string size budget")
         }
@@ -569,9 +666,7 @@ fn evaluate_function(
           fail("limit_exceeded", 0, "join exceeds string size budget")
         }
         units += text.length()
-        if i > 0 {
-          output.write_string(separator)
-        }
+        output.write_string(separator)
         output.write_string(text)
       }
       Json::string(output.to_string())
@@ -580,9 +675,9 @@ fn evaluate_function(
       require_arity(name, values.length(), 1)
       guard values[0] is Object(entries) else { return invalid_type(name) }
       state.add_results(entries.length())
-      let keys : Array[Json] = []
-      for entry in entries {
-        keys.push(Json::string(entry.0))
+      let keys : Array[Json] = Array(capacity=entries.length())
+      for key in entries.keys() {
+        keys.push(Json::string(key))
       }
       Json::array(keys)
     }

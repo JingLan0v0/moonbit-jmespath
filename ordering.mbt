@@ -19,11 +19,14 @@ fn[T] bounded_sort(
       for output in start..<end {
         state.tick()
         if left < middle &&
-          (right >= end || compare(source[left], source[right]) <= 0) {
-          target[output] = source[left]
+          (
+            right >= end ||
+            compare(source.unsafe_get(left), source.unsafe_get(right)) <= 0
+          ) {
+          target.unsafe_set(output, source.unsafe_get(left))
           left += 1
         } else {
-          target[output] = source[right]
+          target.unsafe_set(output, source.unsafe_get(right))
           right += 1
         }
       }
