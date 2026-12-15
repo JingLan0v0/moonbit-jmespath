@@ -1,5 +1,12 @@
 # MoonJMES acceptance evidence
 
+## Mooncakes 0.1.56 publication on 2026-12-15
+
+This release reduces overhead in numeric array sorting and JSON text preflight. Independent paired JS Release comparisons on selected fixtures found lower median execution times, with identical outputs. Targeted probes matched the previous release for result and work budget errors, large allocations, and flatten input reads.
+
+The release source `2171df89127456694bf89224c15bec353e26d587` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/49559876219).
+The verified [131-file archive](https://download.mooncakes.io/user/JingLan0v0/jmespath/0.1.56.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.56) and registry SHA-256 `a42056810a8a6c43ce0450a2d5a37e84f4d0f2964d5abc67bb12f029811466e4`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.55 publication on 2026-12-15
 
 Slice evaluation reserves the normalized slot count up to the remaining result budget. It retains the original per-item charges and output ownership. Five local JS Release pairs on the 90000-item fixture observed about 10% and 6% lower paired median search time for forward and reverse step-two slices.

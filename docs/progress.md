@@ -1,3 +1,8 @@
+# moonbit-jmespath 0.1.56
+
+Published on 2026-12-15. This release reduces overhead in numeric array sorting and JSON text preflight. Independent paired JS Release comparisons on selected fixtures found lower median execution times, with identical outputs. Targeted probes matched the previous release for result and work budget errors, large allocations, and flatten input reads.
+See [acceptance evidence](acceptance.md).
+
 # moonbit-jmespath 0.1.55
 
 Published on 2026-12-15. Slice evaluation reserves the normalized slot count up to the remaining result budget. It retains the original per-item charges and output ownership. Five local JS Release pairs on the 90000-item fixture observed about 10% and 6% lower paired median search time for forward and reverse step-two slices.
