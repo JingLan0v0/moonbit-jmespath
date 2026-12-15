@@ -1,5 +1,12 @@
 # MoonJMES acceptance evidence
 
+## Mooncakes 0.1.55 publication on 2026-12-15
+
+Slice evaluation reserves the normalized slot count up to the remaining result budget. It retains the original per-item charges and output ownership. Five local JS Release pairs on the 90000-item fixture observed about 10% and 6% lower paired median search time for forward and reverse step-two slices.
+
+The release source `8b9eabac4749923f5ad68e45c8cca85f07d32f64` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/49459991780).
+The verified [131-file archive](https://download.mooncakes.io/user/JingLan0v0/jmespath/0.1.55.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.55) and registry SHA-256 `3dcfdabe9c07ce406fea27ab439b54988124abed0d1ef327f1ad746601f36908`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.54 publication on 2026-12-14
 
 Compact CLI search serializes the result after the same compact budget check already performed by search_json. Pretty formatting still applies its own indentation-aware budget. A local same-process microbenchmark of search plus rendering on a 400-item document observed 1.073 to 0.982 ms median with a fixed old-then-new order; the result is specific to that input and protocol.

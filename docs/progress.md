@@ -1,3 +1,8 @@
+# moonbit-jmespath 0.1.55
+
+Published on 2026-12-15. Slice evaluation reserves the normalized slot count up to the remaining result budget. It retains the original per-item charges and output ownership. Five local JS Release pairs on the 90000-item fixture observed about 10% and 6% lower paired median search time for forward and reverse step-two slices.
+See [acceptance evidence](acceptance.md).
+
 # moonbit-jmespath 0.1.54
 
 Published on 2026-12-14. Compact CLI search serializes the result after the same compact budget check already performed by search_json. Pretty formatting still applies its own indentation-aware budget. A local same-process microbenchmark of search plus rendering on a 400-item document observed 1.073 to 0.982 ms median with a fixed old-then-new order; the result is specific to that input and protocol.
