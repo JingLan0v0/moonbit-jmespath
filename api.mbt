@@ -12,7 +12,7 @@ pub fn Compiled::search(
   self : Compiled,
   data : Json,
 ) -> Json raise JmesPathError {
-  check_json_size(data, false)
+  measure_json(data, false) |> ignore
   let state = {
     limits: self.limits,
     steps: 0,
@@ -21,7 +21,7 @@ pub fn Compiled::search(
     literal_copies: None,
   }
   let result = evaluate(self.expr, data, state)
-  check_json_size(result, false)
+  measure_json(result, false) |> ignore
   result
 }
 
@@ -83,7 +83,7 @@ pub fn search_batch(
   if items.length() > 10000 {
     fail("limit_exceeded", 0, "batch exceeds 10000 requests")
   }
-  let responses : Array[Json] = []
+  let responses : Array[Json] = Array(capacity=items.length())
   let mut reusable : Compiled? = None
   let mut reusable_second : Compiled? = None
   let mut response_nodes = 0

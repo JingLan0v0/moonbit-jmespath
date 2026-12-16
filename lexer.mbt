@@ -111,9 +111,10 @@ fn lex(source : String, limits : Limits) -> Array[Token] raise JmesPathError {
     }
   }
   let chars = source.to_array()
+  let char_count = chars.length()
   let tokens : Array[Token] = []
   let mut i = 0
-  while i < chars.length() {
+  while i < char_count {
     let c = chars[i]
     if is_space(c) {
       i += 1
@@ -209,12 +210,13 @@ fn lex(source : String, limits : Limits) -> Array[Token] raise JmesPathError {
         let mut escaped = false
         let mut scan = i
         while scan < chars.length() {
-          if chars[scan] == '`' {
+          let scan_char = chars[scan]
+          if scan_char == '`' {
             closed = true
             scan += 1
             break
           }
-          if chars[scan] == '\\' &&
+          if scan_char == '\\' &&
             scan + 1 < chars.length() &&
             chars[scan + 1] == '`' {
             escaped = true

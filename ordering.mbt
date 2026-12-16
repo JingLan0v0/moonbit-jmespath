@@ -6,10 +6,14 @@ fn[T] bounded_sort(
 ) -> Array[T] raise JmesPathError {
   let length = items.length()
   state.charge(length * 2)
+  if length <= 1 {
+    return items.copy()
+  }
   let mut source = items.copy()
   let mut target = items.copy()
   let mut width = 1
   while width < length {
+    state.charge(length)
     let mut start = 0
     while start < length {
       let middle = (start + width).min(length)
@@ -17,7 +21,6 @@ fn[T] bounded_sort(
       let mut left = start
       let mut right = middle
       for output in start..<end {
-        state.tick()
         if left < middle &&
           (
             right >= end ||

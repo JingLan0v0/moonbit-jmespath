@@ -271,7 +271,7 @@ fn Parser::parse_expression(
       "expression exceeds max_ast_depth",
     )
   }
-  let grouped = self.peek().kind is LParen
+  let grouped = self.tokens.unsafe_get(self.pos).kind is LParen
   let mut left = if function_arg && self.accept(Ampersand) {
     ExpressionRef(self.parse_expression(1))
   } else {

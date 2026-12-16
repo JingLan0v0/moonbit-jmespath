@@ -365,3 +365,51 @@ test "container literal copying charges scalar items once" {
     @json.parse("{\"a\":0}"),
   )
 }
+
+///|
+test "mixed container literals charge exact steps" {
+  let cases = [
+    ("`[{\"a\":0},[1]]`", "[{\"a\":0},[1]]"),
+    ("`{\"a\":[1],\"b\":{\"c\":0}}`", "{\"a\":[1],\"b\":{\"c\":0}}"),
+  ]
+  for pair in cases {
+    let (source, expected) = pair
+    let short = { ..@jmespath.default_limits(), max_steps: 5, }
+    let code = try {
+      @jmespath.search(source, Json::null(), limits=short) |> ignore
+      None
+    } catch {
+      @jmespath.JmesPathError(d) => Some(d.code)
+    }
+    assert_eq(code, Some("limit_exceeded"))
+    let exact = { ..short, max_steps: 6, }
+    assert_eq(
+      @jmespath.search(source, Json::null(), limits=exact),
+      @json.parse(expected),
+    )
+  }
+}
+
+///|
+test "projections charge only collected results" {
+  let empty_data = @json.parse("[{},{}]")
+  let empty = { ..@jmespath.default_limits(), max_results: 0, }
+  assert_eq(
+    @jmespath.search("[*].missing", empty_data, limits=empty),
+    @json.parse("[]"),
+  )
+  let data = @json.parse("[{\"value\":1},{\"value\":null},{\"value\":2}]")
+  let limited = { ..@jmespath.default_limits(), max_results: 1, }
+  let code = try {
+    @jmespath.search("[*].value", data, limits=limited) |> ignore
+    None
+  } catch {
+    @jmespath.JmesPathError(d) => Some(d.code)
+  }
+  assert_eq(code, Some("limit_exceeded"))
+  let exact = { ..limited, max_results: 2, }
+  assert_eq(
+    @jmespath.search("[*].value", data, limits=exact),
+    @json.parse("[1,2]"),
+  )
+}

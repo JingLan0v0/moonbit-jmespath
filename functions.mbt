@@ -42,6 +42,11 @@ fn evaluate_args(
   if args.length() == 1 {
     return [evaluate(args[0], data, state)]
   }
+  if args.length() == 2 {
+    let first = evaluate(args[0], data, state)
+    let second = evaluate(args[1], data, state)
+    return [first, second]
+  }
   let values : Array[Json] = Array(capacity=args.length())
   for arg in args {
     values.push(evaluate(arg, data, state))
@@ -60,20 +65,34 @@ fn homogeneous_order(
   }
   match values[0] {
     Number(_, ..) => {
-      for value in values {
-        state.tick()
-        if !(value is Number(_, ..)) {
+      let count = values.length()
+      let available = state.limits.max_steps - state.steps
+      let limit = if count < available { count } else { available }
+      for i in 0..<limit {
+        if !(values.unsafe_get(i) is Number(_, ..)) {
+          state.steps += i + 1
           return invalid_type(name)
         }
+      }
+      state.steps += limit
+      if limit < count {
+        fail("limit_exceeded", 0, "evaluation exceeds max_steps")
       }
       1
     }
     String(_) => {
-      for value in values {
-        state.tick()
-        if !(value is String(_)) {
+      let count = values.length()
+      let available = state.limits.max_steps - state.steps
+      let limit = if count < available { count } else { available }
+      for i in 0..<limit {
+        if !(values.unsafe_get(i) is String(_)) {
+          state.steps += i + 1
           return invalid_type(name)
         }
+      }
+      state.steps += limit
+      if limit < count {
+        fail("limit_exceeded", 0, "evaluation exceeds max_steps")
       }
       2
     }
@@ -251,7 +270,7 @@ fn function_numeric_array(
   guard value is Array(items) else { return invalid_type(name) }
   let mut total = 0.0
   if items.length() <= state.limits.max_steps - state.steps {
-    state.charge(items.length())
+    state.steps += items.length()
     for item in items {
       guard item is Number(number, ..) else { return invalid_type(name) }
       total += number
@@ -440,15 +459,33 @@ fn function_extreme(
   if kind == 1 {
     guard items[0] is Number(first, ..) else { return invalid_type(name) }
     let mut best_number = first
-    for i = 1; i < items.length(); i = i + 1 {
-      state.tick()
-      guard items.unsafe_get(i) is Number(number, ..) else {
-        return invalid_type(name)
+    let count = items.length()
+    let available = state.limits.max_steps - state.steps
+    let limit = if count - 1 < available { count } else { available + 1 }
+    if maximum {
+      for i in 1..<limit {
+        guard items.unsafe_get(i) is Number(number, ..) else {
+          return invalid_type(name)
+        }
+        if number > best_number {
+          best = items.unsafe_get(i)
+          best_number = number
+        }
       }
-      if (maximum && number > best_number) || (!maximum && number < best_number) {
-        best = items.unsafe_get(i)
-        best_number = number
+    } else {
+      for i in 1..<limit {
+        guard items.unsafe_get(i) is Number(number, ..) else {
+          return invalid_type(name)
+        }
+        if number < best_number {
+          best = items.unsafe_get(i)
+          best_number = number
+        }
       }
+    }
+    state.steps += limit - 1
+    if limit < count {
+      fail("limit_exceeded", 0, "evaluation exceeds max_steps")
     }
     return best
   }
@@ -467,7 +504,7 @@ fn compare_numeric_ordered(
   right : Json,
   state : EvalState,
 ) -> Int32 raise JmesPathError {
-  if 1 > state.limits.max_steps - state.steps {
+  if state.steps >= state.limits.max_steps {
     fail("limit_exceeded", 0, "evaluation exceeds max_steps")
   }
   state.steps += 1
@@ -486,6 +523,10 @@ fn function_sort(value : Json, state : EvalState) -> Json raise JmesPathError {
   guard value is Array(items) else { return invalid_type("sort") }
   state.add_results(items.length())
   let kind = homogeneous_order(items, "sort", state)
+  if items.length() <= 1 {
+    state.charge(items.length() * 2)
+    return Json::array(items.copy())
+  }
   let ordered = if kind == 1 {
     bounded_sort(items, (a, b) => compare_numeric_ordered(a, b, state), state)
   } else {
@@ -643,31 +684,49 @@ fn evaluate_function(
       let batch_ticks = items.length() <= state.limits.max_steps - state.steps
       if batch_ticks {
         state.charge(items.length())
+        guard items[0] is String(first) else { return invalid_type(name) }
+        if first.length() > 16777216 - units {
+          fail("limit_exceeded", 0, "join exceeds string size budget")
+        }
+        units += first.length()
+        output.write_string(first)
+        for i in 1..<items.length() {
+          guard items[i] is String(text) else { return invalid_type(name) }
+          let separator_size = separator.length()
+          if separator_size > 16777216 - units {
+            fail("limit_exceeded", 0, "join exceeds string size budget")
+          }
+          units += separator_size
+          if text.length() > 16777216 - units {
+            fail("limit_exceeded", 0, "join exceeds string size budget")
+          }
+          units += text.length()
+          output.write_string(separator)
+          output.write_string(text)
+        }
       } else {
         state.tick()
-      }
-      guard items[0] is String(first) else { return invalid_type(name) }
-      if first.length() > 16777216 - units {
-        fail("limit_exceeded", 0, "join exceeds string size budget")
-      }
-      units += first.length()
-      output.write_string(first)
-      for i in 1..<items.length() {
-        if !batch_ticks {
+        guard items[0] is String(first) else { return invalid_type(name) }
+        if first.length() > 16777216 - units {
+          fail("limit_exceeded", 0, "join exceeds string size budget")
+        }
+        units += first.length()
+        output.write_string(first)
+        for i in 1..<items.length() {
           state.tick()
+          guard items[i] is String(text) else { return invalid_type(name) }
+          let separator_size = separator.length()
+          if separator_size > 16777216 - units {
+            fail("limit_exceeded", 0, "join exceeds string size budget")
+          }
+          units += separator_size
+          if text.length() > 16777216 - units {
+            fail("limit_exceeded", 0, "join exceeds string size budget")
+          }
+          units += text.length()
+          output.write_string(separator)
+          output.write_string(text)
         }
-        guard items[i] is String(text) else { return invalid_type(name) }
-        let separator_size = separator.length()
-        if separator_size > 16777216 - units {
-          fail("limit_exceeded", 0, "join exceeds string size budget")
-        }
-        units += separator_size
-        if text.length() > 16777216 - units {
-          fail("limit_exceeded", 0, "join exceeds string size budget")
-        }
-        units += text.length()
-        output.write_string(separator)
-        output.write_string(text)
       }
       Json::string(output.to_string())
     }
@@ -692,8 +751,15 @@ fn evaluate_function(
     "merge" => {
       require_min_arity(name, values.length(), 1)
       let result : Map[String, Json] = Map([])
-      for value in values {
-        guard value is Object(entries) else { return invalid_type(name) }
+      let first = values[0]
+      guard first is Object(entries) else { return invalid_type(name) }
+      for entry in entries {
+        state.tick()
+        state.add_results(1)
+        result[entry.0] = entry.1
+      }
+      for i in 1..<values.length() {
+        guard values[i] is Object(entries) else { return invalid_type(name) }
         for entry in entries {
           state.tick()
           if !result.contains(entry.0) {

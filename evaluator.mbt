@@ -143,13 +143,24 @@ fn slice_array(
     let capacity = if count < remaining { count } else { remaining }
     let result : Array[Json] = Array(capacity~)
     let mut i = first
-    while i < last {
-      state.add_results(1)
-      result.push(items[i])
-      if stride > last - 1 - i {
-        break
+    if count <= state.limits.max_results - state.results {
+      state.add_results(count)
+      while i < last {
+        result.push(items[i])
+        if stride > last - 1 - i {
+          break
+        }
+        i += stride
       }
-      i += stride
+    } else {
+      while i < last {
+        state.add_results(1)
+        result.push(items[i])
+        if stride > last - 1 - i {
+          break
+        }
+        i += stride
+      }
     }
     return result
   } else {
@@ -282,14 +293,11 @@ fn evaluate(
       match evaluate(base, data, state) {
         Object(entries) => {
           let remaining = state.limits.max_results - state.results
-          let capacity = if entries.length() < remaining {
-            entries.length()
-          } else {
-            remaining
-          }
+          let count = entries.length()
+          let capacity = count.min(remaining)
           let values : Array[Json] = Array(capacity~)
-          if entries.length() <= state.limits.max_results - state.results {
-            state.add_results(entries.length())
+          if count <= remaining {
+            state.add_results(count)
             for _, value in entries {
               values.push(value)
             }
@@ -396,7 +404,10 @@ fn evaluate(
       for entry in entries {
         let (key, item) = entry
         if !values.contains(key) {
-          state.add_results(1)
+          if 1 > state.limits.max_results - state.results {
+            fail("limit_exceeded", 0, "evaluation exceeds max_results")
+          }
+          state.results += 1
         }
         values[key] = evaluate(item, data, state)
       }
@@ -422,7 +433,7 @@ fn evaluate(
         "invalid_type", 0, "expression references are only valid as function arguments",
       )
   }
-  if result is Number(number, ..) && (number.is_nan() || number.is_inf()) {
+  if result is Number(number, ..) && !number.is_finite() {
     fail("invalid_value", 0, "non-finite numbers cannot be represented as JSON")
   }
   state.depth -= 1

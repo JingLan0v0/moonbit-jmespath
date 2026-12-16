@@ -97,9 +97,23 @@ fn measure_json(
         }
         stack.push(Members(entries.iter()))
       }
-      String(text) => budget.string(text)
+      String(text) => {
+        let length = text.length()
+        if length > 16777216 - budget.units {
+          fail("limit_exceeded", 0, "JSON string exceeds size budget")
+        }
+        budget.add(length + 2)
+        for i in 0..<length {
+          let unit = text.unsafe_get(i)
+          if unit < 0x20 {
+            budget.add(5)
+          } else if unit == 0x22 || unit == 0x2F || unit == 0x5C {
+            budget.add(1)
+          }
+        }
+      }
       Number(number, repr~) => {
-        if number.is_nan() || number.is_inf() {
+        if !number.is_finite() {
           fail(
             "invalid_value", 0, "non-finite numbers cannot be represented as JSON",
           )
@@ -109,13 +123,27 @@ fn measure_json(
             budget.add(text.length())
             validate_number_repr(number, text)
           }
-          None => budget.add(32)
+          None => {
+            if 32 > 16777216 - budget.units {
+              fail(
+                "limit_exceeded", 0, "JSON output estimate exceeds 16 Mi UTF-16 units",
+              )
+            }
+            budget.units += 32
+          }
         }
       }
-      _ => budget.add(5)
+      _ => {
+        if 5 > 16777216 - budget.units {
+          fail(
+            "limit_exceeded", 0, "JSON output estimate exceeds 16 Mi UTF-16 units",
+          )
+        }
+        budget.units += 5
+      }
     }
     while !stack.is_empty() {
-      match stack[stack.length() - 1] {
+      match stack.unsafe_get(stack.length() - 1) {
         Items(cursor) =>
           if cursor.index < cursor.items.length() {
             if 1 > 16777216 - budget.units {
@@ -124,7 +152,7 @@ fn measure_json(
               )
             }
             budget.units += 1
-            let item = cursor.items[cursor.index]
+            let item = cursor.items.unsafe_get(cursor.index)
             cursor.index += 1
             continue walk~ item
           }
