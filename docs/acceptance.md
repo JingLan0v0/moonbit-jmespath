@@ -1,5 +1,12 @@
 # MoonJMES acceptance evidence
 
+## Mooncakes 0.1.57 publication on 2026-12-16
+
+Numeric extrema and ordering evaluation avoid repeated dispatch while preserving work and result budgets. Independent budget probes matched the preceding release, including empty projection allocation and literal step limits. Three paired local JS Release tests on numeric max retained lower median time with identical output.
+
+The release source `f762063e9a198df75f409c1697852db6987ae1d1` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/49767394685).
+The verified [131-file archive](https://download.mooncakes.io/user/JingLan0v0/jmespath/0.1.57.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.57) and registry SHA-256 `25f9be5e62eadf9aa7594a8d200b2e5b526b6cdbc549b24b5e57cb05d9e45df8`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.56 publication on 2026-12-15
 
 This release reduces overhead in numeric array sorting and JSON text preflight. Independent paired JS Release comparisons on selected fixtures found lower median execution times, with identical outputs. Targeted probes matched the previous release for result and work budget errors, large allocations, and flatten input reads.

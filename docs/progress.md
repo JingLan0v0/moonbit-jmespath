@@ -1,3 +1,8 @@
+# moonbit-jmespath 0.1.57
+
+Published on 2026-12-16. Numeric extrema and ordering evaluation avoid repeated dispatch while preserving work and result budgets. Independent budget probes matched the preceding release, including empty projection allocation and literal step limits. Three paired local JS Release tests on numeric max retained lower median time with identical output.
+See [acceptance evidence](acceptance.md).
+
 # moonbit-jmespath 0.1.56
 
 Published on 2026-12-15. This release reduces overhead in numeric array sorting and JSON text preflight. Independent paired JS Release comparisons on selected fixtures found lower median execution times, with identical outputs. Targeted probes matched the previous release for result and work budget errors, large allocations, and flatten input reads.
