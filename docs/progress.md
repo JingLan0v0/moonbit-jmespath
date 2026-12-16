@@ -1,3 +1,8 @@
+# moonbit-jmespath 0.1.58
+
+Published on 2026-12-16. Single-member object contains queries avoid repeated equality iterator allocation while retaining the original work charges and fallback paths. Three independent local JS Release pairs on the 30000-object fixture observed lower time with identical output.
+See [acceptance evidence](acceptance.md).
+
 # moonbit-jmespath 0.1.57
 
 Published on 2026-12-16. Numeric extrema and ordering evaluation avoid repeated dispatch while preserving work and result budgets. Independent budget probes matched the preceding release, including empty projection allocation and literal step limits. Three paired local JS Release tests on numeric max retained lower median time with identical output.

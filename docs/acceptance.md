@@ -1,5 +1,12 @@
 # MoonJMES acceptance evidence
 
+## Mooncakes 0.1.58 publication on 2026-12-16
+
+Single-member object contains queries avoid repeated equality iterator allocation while retaining the original work charges and fallback paths. Three independent local JS Release pairs on the 30000-object fixture observed lower time with identical output.
+
+The release source `f7d9c001e87d5a8b0fc95294d125c1c2bf8d4533` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/49802917457).
+The verified [131-file archive](https://download.mooncakes.io/user/JingLan0v0/jmespath/0.1.58.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.58) and registry SHA-256 `7b499c2567db74f94345c64cf4679a1127a09e2751c45397e910201ba7afae64`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.57 publication on 2026-12-16
 
 Numeric extrema and ordering evaluation avoid repeated dispatch while preserving work and result budgets. Independent budget probes matched the preceding release, including empty projection allocation and literal step limits. Three paired local JS Release tests on numeric max retained lower median time with identical output.
