@@ -247,8 +247,30 @@ fn function_contains(
         }
         return Json::boolean(false)
       }
+      let needle_object : (String, Json)? = match search {
+        Object(entries) =>
+          if entries.length() == 1 {
+            entries.iter().next()
+          } else {
+            None
+          }
+        _ => None
+      }
       let stack : Array[EqualityFrame] = []
       for item in items {
+        if needle_object is Some((needle_key, needle_value)) {
+          if item is Object(candidate) &&
+            candidate.length() == 1 &&
+            candidate.get(needle_key) is Some(value) {
+            state.tick()
+            state.tick()
+            state.charge(needle_key.length())
+            if json_equal(value, needle_value, state, stack~) {
+              return Json::boolean(true)
+            }
+            continue
+          }
+        }
         state.tick()
         if json_equal(item, search, state, stack~) {
           return Json::boolean(true)

@@ -100,3 +100,27 @@ test "single member object depth preflight takes priority and recovers" {
   assert_eq(error, Some(("limit_exceeded", "JSON value exceeds depth 256")))
   assert_eq(query.search(data), Json::boolean(true))
 }
+
+///|
+test "single member object membership keeps exact work" {
+  let cases = [
+    ("{\"a\":[{\"x\":1},{\"x\":2}],\"b\":{\"x\":2}}", 11, true),
+    ("{\"a\":[{\"x\":1},{\"x\":2}],\"b\":{\"x\":3}}", 11, false),
+    ("{\"a\":[{\"y\":2},{\"x\":2}],\"b\":{\"x\":2}}", 10, true),
+    (
+      "{\"a\":[{\"x\":[1,2]},{\"x\":{\"k\":1}}],\"b\":{\"x\":{\"k\":1}}}", 13, true,
+    ),
+    ("{\"a\":[{\"x\":1,\"y\":2}],\"b\":{\"x\":1,\"y\":2}}", 9, true),
+    ("{\"a\":[{\"\":1}],\"b\":{\"\":1}}", 6, true),
+    ("{\"a\":[{\"\":1}],\"b\":{\"\":2}}", 6, false),
+  ]
+  for item in cases {
+    let (text, required, expected) = item
+    assert_singleton_work(
+      "contains(a,b)",
+      @json.parse(text),
+      required,
+      expected,
+    )
+  }
+}
