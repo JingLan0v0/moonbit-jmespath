@@ -277,8 +277,9 @@ fn Parser::parse_expression(
   } else {
     self.parse_prefix()
   }
-  let mut projection_open = !grouped && has_projection(left)
-  if expr_depth(left) > self.max_depth {
+  let leaf = left is (Current | Field(_) | Literal(_) | ContainerLiteral(_, _))
+  let mut projection_open = !grouped && !leaf && has_projection(left)
+  if !leaf && expr_depth(left) > self.max_depth {
     fail(
       "limit_exceeded",
       self.peek().offset,

@@ -23,6 +23,10 @@ fn preflight_json_text(text : String) -> Bool raise JmesPathError {
       let mut j = i + 1
       while j < length {
         let following = text[j]
+        if following >= 48 && following <= 57 {
+          j += 1
+          continue
+        }
         if following == 32 ||
           following == 9 ||
           following == 10 ||

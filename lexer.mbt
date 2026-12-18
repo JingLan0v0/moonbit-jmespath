@@ -123,7 +123,7 @@ fn lex(source : String, limits : Limits) -> Array[Token] raise JmesPathError {
     let start = i
     if is_identifier_start(c) {
       i += 1
-      while i < chars.length() && is_identifier_continue(chars.unsafe_get(i)) {
+      while i < char_count && is_identifier_continue(chars.unsafe_get(i)) {
         i += 1
       }
       tokens.push({

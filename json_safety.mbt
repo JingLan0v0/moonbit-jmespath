@@ -36,7 +36,10 @@ fn JsonBudget::string(
   if length > 16777216 - self.units {
     fail("limit_exceeded", 0, "JSON string exceeds size budget")
   }
-  self.add(length + 2)
+  if length + 2 > 16777216 - self.units {
+    fail("limit_exceeded", 0, "JSON output estimate exceeds 16 Mi UTF-16 units")
+  }
+  self.units += length + 2
   for i in 0..<length {
     let unit = text.unsafe_get(i)
     if unit < 0x20 {

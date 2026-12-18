@@ -235,7 +235,10 @@ fn function_contains(
       }
       if search is (Null | True | False) {
         for item in items {
-          state.tick()
+          if 1 > state.limits.max_steps - state.steps {
+            fail("limit_exceeded", 0, "evaluation exceeds max_steps")
+          }
+          state.steps += 1
           state.tick()
           let hit = match (item, search) {
             (Null, Null) | (True, True) | (False, False) => true
@@ -263,7 +266,10 @@ fn function_contains(
             candidate.length() == 1 &&
             candidate.get(needle_key) is Some(value) {
             state.tick()
-            state.tick()
+            if 1 > state.limits.max_steps - state.steps {
+              fail("limit_exceeded", 0, "evaluation exceeds max_steps")
+            }
+            state.steps += 1
             state.charge(needle_key.length())
             if json_equal(value, needle_value, state, stack~) {
               return Json::boolean(true)
@@ -483,7 +489,7 @@ fn function_extreme(
     let mut best_number = first
     let count = items.length()
     let available = state.limits.max_steps - state.steps
-    let limit = if count - 1 < available { count } else { available + 1 }
+    let limit = (count - 1).min(available) + 1
     if maximum {
       for i in 1..<limit {
         guard items.unsafe_get(i) is Number(number, ..) else {
@@ -757,7 +763,7 @@ fn evaluate_function(
       guard values[0] is Object(entries) else { return invalid_type(name) }
       state.add_results(entries.length())
       let keys : Array[Json] = Array(capacity=entries.length())
-      for key in entries.keys() {
+      for key, _ in entries {
         keys.push(Json::string(key))
       }
       Json::array(keys)

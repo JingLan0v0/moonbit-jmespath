@@ -36,7 +36,10 @@ fn EvalState::add_results(
 
 ///|
 fn copy_literal(value : Json, state : EvalState) -> Json raise JmesPathError {
-  state.tick()
+  if 1 > state.limits.max_steps - state.steps {
+    fail("limit_exceeded", 0, "evaluation exceeds max_steps")
+  }
+  state.steps += 1
   match value {
     Array(items) => {
       let copied : Array[Json] = []
@@ -44,7 +47,10 @@ fn copy_literal(value : Json, state : EvalState) -> Json raise JmesPathError {
         match item {
           Array(_) | Object(_) => copied.push(copy_literal(item, state))
           _ => {
-            state.tick()
+            if 1 > state.limits.max_steps - state.steps {
+              fail("limit_exceeded", 0, "evaluation exceeds max_steps")
+            }
+            state.steps += 1
             copied.push(item)
           }
         }
@@ -146,7 +152,7 @@ fn slice_array(
     if count <= state.limits.max_results - state.results {
       state.add_results(count)
       while i < last {
-        result.push(items[i])
+        result.push(items.unsafe_get(i))
         if stride > last - 1 - i {
           break
         }
@@ -245,7 +251,7 @@ fn evaluate(
   data : Json,
   state : EvalState,
 ) -> Json raise JmesPathError {
-  if state.depth >= 128 {
+  if state.depth == 128 {
     fail("limit_exceeded", 0, "evaluation exceeds call depth 128")
   }
   if 1 > state.limits.max_steps - state.steps {
@@ -257,7 +263,11 @@ fn evaluate(
     Current => data
     Field(name) =>
       match data {
-        Object(entries) => entries.get(name).unwrap_or(Json::null())
+        Object(entries) =>
+          match entries.get(name) {
+            Some(value) => value
+            None => Json::null()
+          }
         _ => Json::null()
       }
     Literal(value) => value
@@ -319,7 +329,10 @@ fn evaluate(
             match item {
               Array(children) =>
                 for child in children {
-                  state.add_results(1)
+                  if 1 > state.limits.max_results - state.results {
+                    fail("limit_exceeded", 0, "evaluation exceeds max_results")
+                  }
+                  state.results += 1
                   flattened.push(child)
                 }
               _ => {

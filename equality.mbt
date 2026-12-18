@@ -57,7 +57,7 @@ fn json_equal(
       _ => return false
     }
     while !stack.is_empty() {
-      match stack[stack.length() - 1] {
+      match stack.unsafe_get(stack.length() - 1) {
         Arrays(cursor) =>
           if cursor.index < cursor.left.length() {
             let index = cursor.index
