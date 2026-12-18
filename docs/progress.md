@@ -1,3 +1,8 @@
+# moonbit-jmespath 0.1.59
+
+Published on 2026-12-18. MoonJMES parser, evaluator, ordering, and JSON safety paths avoid repeated work and excess allocation while preserving the documented resource limits and error behavior. Three independent paired JS Release runs observed lower median time on sort-array and parse-json with identical output; contains-object was treated as a neutral control.
+See [acceptance evidence](acceptance.md).
+
 # moonbit-jmespath 0.1.58
 
 Published on 2026-12-16. Single-member object contains queries avoid repeated equality iterator allocation while retaining the original work charges and fallback paths. Three independent local JS Release pairs on the 30000-object fixture observed lower time with identical output.
