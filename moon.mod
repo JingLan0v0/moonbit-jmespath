@@ -1,6 +1,6 @@
 name = "JingLan0v0/jmespath"
 
-version = "0.1.63"
+version = "0.1.64"
 
 readme = "README.md"
 

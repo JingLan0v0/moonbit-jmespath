@@ -27,6 +27,50 @@ fn assert_function_work(
 }
 
 ///|
+test "numeric field filters preserve comparison and budget boundaries" {
+  let rows = "[{\"k\":-1},{\"k\":0},{\"k\":2},{\"k\":\"3\"},{},null]"
+  for
+    (op, size, expected) in [
+      ("<", 1, "[-1]"),
+      ("<=", 2, "[-1,0]"),
+      (">", 1, "[2]"),
+      (">=", 2, "[0,2]"),
+    ] {
+    let expr = "[?k " + op + " `0`].k"
+    assert_function_work(expr, rows, 21 + 3 * size, expected)
+    assert_result_work(expr, rows, 2 * size, expected)
+  }
+}
+
+///|
+test "nested projections preserve false and zero and charge missing fields" {
+  let rows =
+    #|[{"a":{"b":false}},{"a":1},{"a":{}},{"a":{"b":0}},{"a":{"b":null}},null,{}]
+  assert_function_work("[*].a.b", rows, 38, "[false,0]")
+  assert_result_work("[*].a.b", rows, 2, "[false,0]")
+  let data = @json.parse(rows)
+  for
+    (steps, message) in [
+      (7, "evaluation exceeds max_steps"),
+      (8, "evaluation exceeds max_results"),
+      (38, "evaluation exceeds max_results"),
+    ] {
+    let limits = {
+      ..@jmespath.default_limits(),
+      max_steps: steps,
+      max_results: 0,
+    }
+    let error = try {
+      @jmespath.search("[*].a.b", data, limits~) |> ignore
+      None
+    } catch {
+      @jmespath.JmesPathError(d) => Some(d.message)
+    }
+    assert_eq(error, Some(message))
+  }
+}
+
+///|
 test "string membership charges both visits and the larger UTF-16 width" {
   assert_function_work(
     "contains(a,b)", "{\"a\":[null,\"abc\",\"😀\",[]],\"b\":\"😀\"}", 14, "true",

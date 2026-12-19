@@ -219,6 +219,17 @@ fn slice_array(
 }
 
 ///|
+fn ordered_numbers(op : CompareOp, a : Double, b : Double) -> Bool {
+  match op {
+    Lt => a < b
+    Le => a <= b
+    Gt => a > b
+    Ge => a >= b
+    _ => false
+  }
+}
+
+///|
 fn relation(
   op : CompareOp,
   left : Json,
@@ -230,16 +241,7 @@ fn relation(
     Ne => json_bool(!json_equal(left, right, state))
     Lt | Le | Gt | Ge =>
       match (left, right) {
-        (Number(a, ..), Number(b, ..)) =>
-          json_bool(
-            match op {
-              Lt => a < b
-              Le => a <= b
-              Gt => a > b
-              Ge => a >= b
-              _ => false
-            },
-          )
+        (Number(a, ..), Number(b, ..)) => json_bool(ordered_numbers(op, a, b))
         _ => Json::null()
       }
   }
@@ -362,6 +364,23 @@ fn evaluate(
                 projected.push(value)
               }
             }
+          } else if rhs
+            is Subexpression(
+              Subexpression(Current, Field(parent)),
+              Field(child)
+            ) &&
+            state.depth <= 125 &&
+            items.length() <= available / 5 {
+            state.charge(items.length() * 5)
+            for item in items {
+              if item is Object(fields) &&
+                fields.get(parent) is Some(Object(nested)) &&
+                nested.get(child) is Some(value) &&
+                !(value is Null) {
+                state.add_results(1)
+                projected.push(value)
+              }
+            }
           } else if rhs is Current &&
             state.depth < 128 &&
             items.length() <= available {
@@ -397,6 +416,22 @@ fn evaluate(
               if item is Object(fields) &&
                 fields.get(key) is Some(value) &&
                 truthy(value) {
+                state.add_results(1)
+                selected.push(item)
+              }
+            }
+          } else if condition
+            is Compare(op, Field(key), Literal(Number(bound, ..))) &&
+            op != Eq &&
+            op != Ne &&
+            bound.is_finite() &&
+            state.depth <= 126 &&
+            items.length() <= (state.limits.max_steps - state.steps) / 3 {
+            state.charge(items.length() * 3)
+            for item in items {
+              if item is Object(fields) &&
+                fields.get(key) is Some(Number(value, ..)) &&
+                ordered_numbers(op, value, bound) {
                 state.add_results(1)
                 selected.push(item)
               }
