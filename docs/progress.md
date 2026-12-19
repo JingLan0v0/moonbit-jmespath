@@ -1,3 +1,8 @@
+# moonbit-jmespath 0.1.64
+
+Published on 2026-12-20. Optimize numeric field filters and nested projections while preserving query budgets.
+See [acceptance evidence](acceptance.md).
+
 # moonbit-jmespath 0.1.63
 
 Published on 2026-12-19. MoonJMES reduces the cost of nested field access, array projections, sorting and selecting extrema by key. Numeric validation and size accounting avoid redundant work without changing query limits.

@@ -1,5 +1,12 @@
 # MoonJMES acceptance evidence
 
+## Mooncakes 0.1.64 publication on 2026-12-20
+
+Optimize numeric field filters and nested projections while preserving query budgets.
+
+The release source `ed65d7b9c13b985f8a526abc668e4f3d77f3c457` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/50518142455).
+The verified [131-file archive](https://download.mooncakes.io/user/JingLan0v0/jmespath/0.1.64.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.64) and registry SHA-256 `d3497154cea449aa109647c2a00cf874716d8948dbde6a7867ab9d5889f1e6ec`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.63 publication on 2026-12-19
 
 MoonJMES reduces the cost of nested field access, array projections, sorting and selecting extrema by key. Numeric validation and size accounting avoid redundant work without changing query limits.
