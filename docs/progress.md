@@ -1,3 +1,8 @@
+# moonbit-jmespath 0.1.61
+
+Published on 2026-12-19. Specialize stable sort and sort_by while preserving numeric representations, Unicode order, and exact work budgets.
+See [acceptance evidence](acceptance.md).
+
 # moonbit-jmespath 0.1.60
 
 Published on 2026-12-19. Compile ASCII expressions with a bounded direct lexer; preserve Unicode, diagnostics, and JSON string limits.

@@ -5,8 +5,8 @@ Repository: https://github.com/JingLan0v0/moonbit-jmespath
 
 Use the existing account session; never commit or paste credentials.json.
 
-Latest observed release: **0.1.60**, published on 2026-12-19 with 200 OK.
-See [release evidence](acceptance.md#mooncakes-0160-publication-on-2026-12-19).
+Latest observed release: **0.1.61**, published on 2026-12-19 with 200 OK.
+See [release evidence](acceptance.md#mooncakes-0161-publication-on-2026-12-19).
 The reusable commands below were verified against this release.
 
 ## Source checks and archive audit

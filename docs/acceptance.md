@@ -1,5 +1,12 @@
 # MoonJMES acceptance evidence
 
+## Mooncakes 0.1.61 publication on 2026-12-19
+
+Specialize stable sort and sort_by while preserving numeric representations, Unicode order, and exact work budgets.
+
+The release source `7a12b517c418e87951587c658835745ec939a4df` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/50467929063).
+The verified [131-file archive](https://download.mooncakes.io/user/JingLan0v0/jmespath/0.1.61.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.61) and registry SHA-256 `1d95ab2b1908c69b90eb33a3dd065aac2595f9c68c7097d1d425a1628033f235`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.60 publication on 2026-12-19
 
 Compile ASCII expressions with a bounded direct lexer; preserve Unicode, diagnostics, and JSON string limits.
