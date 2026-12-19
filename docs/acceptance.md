@@ -1,5 +1,12 @@
 # MoonJMES acceptance evidence
 
+## Mooncakes 0.1.62 publication on 2026-12-19
+
+MoonJMES avoids redundant traversals for direct selections and reduces work in field mapping, filters, merges and string operations while retaining work and result budgets.
+
+The release source `6a94419c4fec7c1f116dbe03fccc12b7befe6edd` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/50494038152).
+The verified [131-file archive](https://download.mooncakes.io/user/JingLan0v0/jmespath/0.1.62.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.62) and registry SHA-256 `0497fdb41b18f84521151b4fe73a77705c5650e1bb8be7ba0f3843c7308a3cb2`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.61 publication on 2026-12-19
 
 Specialize stable sort and sort_by while preserving numeric representations, Unicode order, and exact work budgets.

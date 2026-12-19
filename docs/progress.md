@@ -1,3 +1,8 @@
+# moonbit-jmespath 0.1.62
+
+Published on 2026-12-19. MoonJMES avoids redundant traversals for direct selections and reduces work in field mapping, filters, merges and string operations while retaining work and result budgets.
+See [acceptance evidence](acceptance.md).
+
 # moonbit-jmespath 0.1.61
 
 Published on 2026-12-19. Specialize stable sort and sort_by while preserving numeric representations, Unicode order, and exact work budgets.
