@@ -1,5 +1,12 @@
 # MoonJMES acceptance evidence
 
+## Mooncakes 0.1.60 publication on 2026-12-19
+
+Compile ASCII expressions with a bounded direct lexer; preserve Unicode, diagnostics, and JSON string limits.
+
+The release source `b913aad7326c3499a456bb73571d46c73dbab18b` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/50436145492).
+The verified [131-file archive](https://download.mooncakes.io/user/JingLan0v0/jmespath/0.1.60.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.60) and registry SHA-256 `dc6c544e7105c25efdb6e5907e3e291c4de785f1cbdba8e35bdec87b219e5627`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.59 publication on 2026-12-18
 
 MoonJMES parser, evaluator, ordering, and JSON safety paths avoid repeated work and excess allocation while preserving the documented resource limits and error behavior. Three independent paired JS Release runs observed lower median time on sort-array and parse-json with identical output; contains-object was treated as a neutral control.
