@@ -102,6 +102,38 @@ test "direct selections revalidate the whole input and only reuse its current su
 }
 
 ///|
+test "nested selections recheck siblings and measure constructed intermediates" {
+  let rows = [Json::number(1.0)]
+  let values = [Json::object(Map([("rows", Json::array(rows))]))]
+  let fields = Map([("data", Json::array(values))])
+  let input = Json::object(fields)
+  let query = @jmespath.compile("data[-1].rows | [0]")
+  assert_eq(query.search(input), Json::number(1.0))
+  rows[0] = Json::number(2.0)
+  assert_eq(query.search(input), Json::number(2.0))
+  assert_eq(@jmespath.search("data[1].missing", input), Json::null())
+  let mut deep = Json::null()
+  for _ in 0..<256 {
+    deep = Json::array([deep])
+  }
+  fields["other"] = deep
+  for
+    (expr, data) in [
+      ("data[0].rows", input),
+      ("[[@]] | [0]", deep),
+      ("{nested: [@]}.nested", deep),
+    ] {
+    let error = try {
+      @jmespath.search(expr, data) |> ignore
+      None
+    } catch {
+      @jmespath.JmesPathError(d) => Some((d.code, d.message))
+    }
+    assert_eq(error, Some(("limit_exceeded", "JSON value exceeds depth 256")))
+  }
+}
+
+///|
 test "compiled queries revalidate wide object mutations and recover after a cycle" {
   let entries : Map[String, Json] = Map([])
   for i in 0..<4096 {

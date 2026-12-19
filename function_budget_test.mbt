@@ -340,6 +340,53 @@ test "keys and values keep insertion order and check the result budget first" {
 }
 
 ///|
+test "compact arrays charge each numeric prefix and resume at the first other value" {
+  let raw = "[0,1,2,3,4,5,6,7]"
+  assert_function_work(
+    "to_string(@)",
+    raw,
+    2 + 2 + 8 * 33,
+    Json::string(raw).stringify(),
+  )
+  let mixed = "[0,1,2,3,4,5,6,7,null,[8]]"
+  assert_function_work(
+    "to_string(@)",
+    mixed,
+    2 + 2 + 8 * 33 + 6 + 1 + 2 + 33,
+    Json::string(mixed).stringify(),
+  )
+}
+
+///|
+test "wildcards charge skipped nulls but emit only present values" {
+  let raw = "[{\"id\":0},null,{},{\"id\":null},{\"id\":false},{\"id\":[]}]"
+  assert_function_work("[*].id", raw, 21, "[0,false,[]]")
+  assert_result_work("[*].id", raw, 3, "[0,false,[]]")
+  assert_function_work("[*]", "[null,0,false,null]", 7, "[0,false]")
+  assert_result_work("[*]", "[null,0,false,null]", 2, "[0,false]")
+  let data = @json.parse(raw)
+  for
+    (steps, message) in [
+      (5, "evaluation exceeds max_steps"),
+      (6, "evaluation exceeds max_results"),
+      (21, "evaluation exceeds max_results"),
+    ] {
+    let limits = {
+      ..@jmespath.default_limits(),
+      max_steps: steps,
+      max_results: 0,
+    }
+    let error = try {
+      @jmespath.search("[*].id", data, limits~) |> ignore
+      None
+    } catch {
+      @jmespath.JmesPathError(d) => Some(d.message)
+    }
+    assert_eq(error, Some(message))
+  }
+}
+
+///|
 test "sort and sort_by preserve exact work and result boundaries" {
   let cases = [
     ("sort(@)", "[3,0,2,1]", 27, "[0,1,2,3]"),
@@ -356,5 +403,26 @@ test "sort and sort_by preserve exact work and result boundaries" {
   for (expression, text, required, expected) in cases {
     assert_function_work(expression, text, required, expected)
     assert_result_work(expression, text, 4, expected)
+  }
+}
+
+///|
+test "extrema by field or identity charge all keys before validating their types" {
+  let rows = "[{\"k\":2,\"pos\":0},{\"k\":2,\"pos\":1},{\"k\":1}]"
+  assert_function_work("max_by(@, &k)", rows, 10, "{\"k\":2,\"pos\":0}")
+  assert_function_work("min_by(@, &k)", rows, 10, "{\"k\":1}")
+  assert_function_work("min_by(@, &@)", "[3,1,2]", 10, "1")
+  let invalid = @json.parse("[{},null,{\"k\":3}]")
+  for name in ["sort_by", "min_by", "max_by"] {
+    for (max_steps, code) in [(4, "limit_exceeded"), (5, "invalid_type")] {
+      let limits = { ..@jmespath.default_limits(), max_steps, }
+      let actual = try {
+        @jmespath.search(name + "(@, &k)", invalid, limits~) |> ignore
+        None
+      } catch {
+        @jmespath.JmesPathError(d) => Some(d.code)
+      }
+      assert_eq(actual, Some(code))
+    }
   }
 }

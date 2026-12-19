@@ -379,6 +379,68 @@ test "numeric representation validation preserves matching precision and notatio
 }
 
 ///|
+test "round-trip representations keep integer and decimal syntax and numeric identity" {
+  for
+    text in [
+      "0", "-0", "1", "0.125", "1.2300", "999999999", "-999999999", "1000000000",
+      "1e3", "-2147483648", "2147483647", "2147483648",
+    ] {
+    guard @json.parse(text) is Number(n, ..) else { fail("number") }
+    let good = Json::number(n, repr=text)
+    assert_eq(@jmespath.stringify_bounded(good), text)
+    let bad = Json::number(n + 1.0, repr=text)
+    let error = try {
+      @jmespath.search("@", bad) |> ignore
+      None
+    } catch {
+      @jmespath.JmesPathError(d) => Some(d.message)
+    }
+    assert_eq(error, Some("numeric representation disagrees with value"))
+  }
+  for text in ["00", "-00", "+0", "-", "-0x", "٠"] {
+    let bad = Json::number(0.0, repr=text)
+    let code = try {
+      @jmespath.stringify_bounded(bad) |> ignore
+      None
+    } catch {
+      @jmespath.JmesPathError(d) => Some(d.code)
+    }
+    assert_eq(code, Some("invalid_value"))
+  }
+}
+
+///|
+test "raw numeric arrays still validate boundary and exceptional elements" {
+  let items = Array::make(32, Json::number(1.0))
+  let query = @jmespath.compile("length(@)")
+  let data = Json::array(items)
+  for index in [0, 1, 7, 8, 31] {
+    for bad in [Json::number(1.0, repr="2"), Json::number(1.0e308 * 10.0)] {
+      items[index] = bad
+      let code = try {
+        query.search(data) |> ignore
+        None
+      } catch {
+        @jmespath.JmesPathError(d) => Some(d.code)
+      }
+      assert_eq(code, Some("invalid_value"))
+      items[index] = Json::number(1.0)
+    }
+  }
+  let width = (16777216 - 2) / 33
+  let numbers = Array::make(width, Json::number(0.0))
+  assert_eq(query.search(Json::array(numbers)), Json::number(width.to_double()))
+  numbers.push(Json::number(0.0))
+  let message = try {
+    query.search(Json::array(numbers)) |> ignore
+    None
+  } catch {
+    @jmespath.JmesPathError(d) => Some(d.message)
+  }
+  assert_eq(message, Some("JSON output estimate exceeds 16 Mi UTF-16 units"))
+}
+
+///|
 test "forged numeric representations are isolated before evaluation" {
   let forged = Json::object(Map([("n", Json::number(1.0, repr="1,2"))]))
   let query = @jmespath.compile("type(n)")

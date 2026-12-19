@@ -56,14 +56,41 @@ fn validate_number_repr(
   number : Double,
   text : String,
 ) -> Unit raise JmesPathError {
-  for c in text {
-    if !(is_digit(c) || c == '-' || c == '+' || c == '.' || c == 'e' || c == 'E') {
+  if text.length() <= 24 && number.to_string() == text {
+    return
+  }
+  for i in 0..<text.length() {
+    let unit = text.unsafe_get(i)
+    if !(ascii_digit(unit) ||
+      unit == 45 ||
+      unit == 43 ||
+      unit == 46 ||
+      unit == 101 ||
+      unit == 69) {
       fail("invalid_value", 0, "invalid numeric representation")
     }
   }
   guard parse_number_text(text) is Some(Number(value, ..)) && value == number else {
     fail("invalid_value", 0, "numeric representation disagrees with value")
   }
+}
+
+///|
+fn JsonBudget::numeric_prefix(self : JsonBudget, items : Array[Json]) -> Int32 {
+  let mut index = 0
+  let limit = items
+    .length()
+    .min(1000000 - self.nodes)
+    .min((16777216 - self.units) / 33)
+  while index < limit {
+    guard items[index] is Number(number, repr=None) && number.is_finite() else {
+      break
+    }
+    index += 1
+  }
+  self.nodes += index
+  self.units += index * 33
+  index
 }
 
 ///|
@@ -92,7 +119,14 @@ fn measure_json(
         if pretty {
           budget.add(2 * depth + 2)
         }
-        stack.push(Items({ items, index: 0, }))
+        let index = if !pretty && depth < 256 && items.length() >= 8 {
+          budget.numeric_prefix(items)
+        } else {
+          0
+        }
+        if index < items.length() {
+          stack.push(Items({ items, index, }))
+        }
       }
       Object(entries) => {
         budget.add(2)

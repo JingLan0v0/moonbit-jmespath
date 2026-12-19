@@ -349,14 +349,36 @@ fn evaluate(
       match evaluate(source, data, state) {
         Array(items) => {
           let projected : Array[Json] = []
-          for item in items {
-            let value = evaluate(rhs, item, state)
-            if !(value is Null) {
-              if 1 > state.limits.max_results - state.results {
-                fail("limit_exceeded", 0, "evaluation exceeds max_results")
+          let available = state.limits.max_steps - state.steps
+          if rhs is Subexpression(Current, Field(key)) &&
+            state.depth <= 126 &&
+            items.length() <= available / 3 {
+            state.charge(items.length() * 3)
+            for item in items {
+              if item is Object(fields) &&
+                fields.get(key) is Some(value) &&
+                !(value is Null) {
+                state.add_results(1)
+                projected.push(value)
               }
-              state.results += 1
-              projected.push(value)
+            }
+          } else if rhs is Current &&
+            state.depth < 128 &&
+            items.length() <= available {
+            state.charge(items.length())
+            for value in items {
+              if !(value is Null) {
+                state.add_results(1)
+                projected.push(value)
+              }
+            }
+          } else {
+            for item in items {
+              let value = evaluate(rhs, item, state)
+              if !(value is Null) {
+                state.add_results(1)
+                projected.push(value)
+              }
             }
           }
           Json::array(projected)

@@ -511,6 +511,16 @@ fn json_type(value : Json) -> String {
 }
 
 ///|
+fn field_values(items : Array[Json], key : String) -> Array[Json] {
+  items.map(item => {
+    match item {
+      Object(fields) => fields.get(key).unwrap_or(Json::null())
+      _ => Json::null()
+    }
+  })
+}
+
+///|
 fn evaluate_expref_function(
   name : String,
   args : Array[Expr],
@@ -543,14 +553,7 @@ fn evaluate_expref_function(
         Field(key) => {
           state.charge(count)
           state.add_results(count)
-          return Json::array(
-            items.map(item => {
-              match item {
-                Object(fields) => fields.get(key).unwrap_or(Json::null())
-                _ => Json::null()
-              }
-            }),
-          )
+          return Json::array(field_values(items, key))
         }
         _ => ()
       }
@@ -574,7 +577,17 @@ fn evaluate_expref_function(
   if name == "sort_by" {
     state.add_results(items.length())
   }
-  let keys = items.map(item => evaluate(reference, item, state))
+  let keys = if state.depth < 128 &&
+    items.length() <= state.limits.max_steps - state.steps &&
+    reference is (Current | Field(_)) {
+    state.charge(items.length())
+    match reference {
+      Field(key) => field_values(items, key)
+      _ => items
+    }
+  } else {
+    items.map(item => evaluate(reference, item, state))
+  }
   let kind = homogeneous_order(keys, name, state)
   if name == "sort_by" {
     let sorted = if kind == 1 {
