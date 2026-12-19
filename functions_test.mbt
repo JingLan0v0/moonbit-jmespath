@@ -598,3 +598,112 @@ test "contains matches null and boolean needles with the same budget" {
   assert_eq(query.search(data), Json::boolean(true))
   assert_eq(query.search(data), Json::boolean(true))
 }
+
+///|
+test "sort and sort_by retain numeric representations and equal-key order" {
+  let data = Json::array([
+    Json::number(1.0, repr="1.00"),
+    Json::number(1.0, repr="1.0"),
+    Json::number(0.5, repr="0.50"),
+    Json::number(1.0, repr="1e0"),
+  ])
+  let source = @jmespath.stringify_bounded(data)
+  let sorted = @jmespath.search("sort(@)", data)
+  assert_eq(@jmespath.stringify_bounded(sorted), "[0.50,1.00,1.0,1e0]")
+  assert_eq(@jmespath.stringify_bounded(data), source)
+  let records = Json::array([
+    Json::object(
+      Map([("id", Json::number(0.0)), ("k", Json::number(1.0, repr="1.00"))]),
+    ),
+    Json::object(
+      Map([("id", Json::number(1.0)), ("k", Json::number(1.0, repr="1.0"))]),
+    ),
+    Json::object(
+      Map([("id", Json::number(2.0)), ("k", Json::number(0.5, repr="0.50"))]),
+    ),
+    Json::object(
+      Map([("id", Json::number(3.0)), ("k", Json::number(1.0, repr="1e0"))]),
+    ),
+  ])
+  let recordSource = @jmespath.stringify_bounded(records)
+  assert_eq(
+    @jmespath.search("sort_by(@, &k)[*].id", records),
+    @json.parse("[2,0,1,3]"),
+  )
+  let byKey = @jmespath.search("sort_by(@, &k)", records)
+  guard byKey is Array(items) else { fail("expected sorted records") }
+  assert_eq(
+    @jmespath.stringify_bounded(
+      Json::array(items.map(item => @jmespath.search("k", item))),
+    ),
+    "[0.50,1.00,1.0,1e0]",
+  )
+  assert_eq(@jmespath.stringify_bounded(records), recordSource)
+}
+
+///|
+test "expression-reference ordering keeps surrogate-pair and long-prefix ties" {
+  let prefix = Array::make(300, "a").join("")
+  let records = Json::array([
+    Json::object(
+      Map([("id", Json::number(0.0)), ("k", Json::string(prefix + "😀b"))]),
+    ),
+    Json::object(
+      Map([("id", Json::number(1.0)), ("k", Json::string(prefix + "😀a"))]),
+    ),
+    Json::object(
+      Map([("id", Json::number(2.0)), ("k", Json::string(prefix + "é"))]),
+    ),
+    Json::object(
+      Map([("id", Json::number(3.0)), ("k", Json::string(prefix + "😀a"))]),
+    ),
+  ])
+  assert_eq(
+    @jmespath.search("sort_by(@, &k)[*].id", records),
+    @json.parse("[2,1,3,0]"),
+  )
+  let sorted = @jmespath.search("sort_by(@, &k)", records)
+  guard sorted is Array(items) else { fail("expected sorted records") }
+  for (index, id) in [(0, 2), (1, 1), (2, 3), (3, 0)] {
+    assert_eq(
+      @jmespath.search("id", items[index]),
+      Json::number(id.to_double()),
+    )
+  }
+}
+
+///|
+test "small ordering inputs retain validation boundaries and duplicate order" {
+  let empty : Array[Json] = []
+  assert_eq(
+    @jmespath.search("sort_by(@, &k)", Json::array(empty)),
+    Json::array(empty),
+  )
+  assert_eq(@jmespath.search("sort(@)", Json::array(empty)), Json::array(empty))
+  let one = @json.parse("[{\"id\":0,\"k\":true}]")
+  let error = try {
+    @jmespath.search("sort_by(@, &k)", one) |> ignore
+    None
+  } catch {
+    @jmespath.JmesPathError(d) => Some(d.code)
+  }
+  assert_eq(error, Some("invalid_type"))
+  let size_one = @json.parse("[3]")
+  assert_eq(@jmespath.search("sort(@)", size_one), size_one)
+  let two = @json.parse("[2,1]")
+  assert_eq(@jmespath.search("sort(@)", two), @json.parse("[1,2]"))
+  let four = @json.parse("[3,1,2,0]")
+  assert_eq(@jmespath.search("sort(@)", four), @json.parse("[0,1,2,3]"))
+  let duplicate_two = @json.parse("[{\"id\":0,\"k\":1},{\"id\":1,\"k\":1}]")
+  assert_eq(
+    @jmespath.search("sort_by(@, &k)[*].id", duplicate_two),
+    @json.parse("[0,1]"),
+  )
+  let duplicate_four = @json.parse(
+    "[{\"id\":0,\"k\":2},{\"id\":1,\"k\":1},{\"id\":2,\"k\":2},{\"id\":3,\"k\":0}]",
+  )
+  assert_eq(
+    @jmespath.search("sort_by(@, &k)[*].id", duplicate_four),
+    @json.parse("[3,1,0,2]"),
+  )
+}

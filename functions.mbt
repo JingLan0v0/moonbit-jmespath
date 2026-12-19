@@ -527,26 +527,6 @@ fn function_extreme(
 }
 
 ///|
-fn compare_numeric_ordered(
-  left : Json,
-  right : Json,
-  state : EvalState,
-) -> Int32 raise JmesPathError {
-  if state.steps >= state.limits.max_steps {
-    fail("limit_exceeded", 0, "evaluation exceeds max_steps")
-  }
-  state.steps += 1
-  guard left is Number(a, ..) && right is Number(b, ..) else { return 0 }
-  if a < b {
-    -1
-  } else if a > b {
-    1
-  } else {
-    0
-  }
-}
-
-///|
 fn function_sort(value : Json, state : EvalState) -> Json raise JmesPathError {
   guard value is Array(items) else { return invalid_type("sort") }
   state.add_results(items.length())
@@ -556,9 +536,9 @@ fn function_sort(value : Json, state : EvalState) -> Json raise JmesPathError {
     return Json::array(items.copy())
   }
   let ordered = if kind == 1 {
-    bounded_sort(items, (a, b) => compare_numeric_ordered(a, b, state), state)
+    bounded_sort_numeric(items, items, state)
   } else {
-    bounded_sort(items, (a, b) => compare_ordered(a, b, kind, state), state)
+    bounded_sort_strings(items, items, state)
   }
   Json::array(ordered)
 }
@@ -617,12 +597,12 @@ fn evaluate_expref_function(
   let keys = items.map(item => evaluate(reference, item, state))
   let kind = homogeneous_order(keys, name, state)
   if name == "sort_by" {
-    let sorted = bounded_sort(
-      Array::makei(items.length(), i => i),
-      (a, b) => compare_ordered(keys[a], keys[b], kind, state),
-      state,
-    )
-    return Json::array(sorted.map(i => items[i]))
+    let sorted = if kind == 1 {
+      bounded_sort_numeric(items, keys, state)
+    } else {
+      bounded_sort_strings(items, keys, state)
+    }
+    return Json::array(sorted)
   }
   let maximum = name == "max_by"
   let mut best = 0

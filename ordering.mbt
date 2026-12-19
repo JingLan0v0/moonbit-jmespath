@@ -1,14 +1,41 @@
 ///|
-fn[T] bounded_sort(
-  items : Array[T],
-  compare : (T, T) -> Int32 raise JmesPathError,
+fn bounded_sort_numeric(
+  items : Array[Json],
+  keys : Array[Json],
   state : EvalState,
-) -> Array[T] raise JmesPathError {
+) -> Array[Json] raise JmesPathError {
   let length = items.length()
   state.charge(length * 2)
   if length <= 1 {
     return items.copy()
   }
+  if length == 2 {
+    state.charge(length)
+    state.tick()
+    let left = match keys.unsafe_get(0) {
+      Number(value, ..) => value
+      _ => 0.0
+    }
+    let right = match keys.unsafe_get(1) {
+      Number(value, ..) => value
+      _ => 0.0
+    }
+    return if left > right {
+      [items.unsafe_get(1), items.unsafe_get(0)]
+    } else {
+      items.copy()
+    }
+  }
+  let mut source_keys : Array[Double] = Array(capacity=length)
+  for key in keys {
+    source_keys.push(
+      match key {
+        Number(value, ..) => value
+        _ => 0.0
+      },
+    )
+  }
+  let mut target_keys = source_keys.copy()
   let mut source = items.copy()
   let mut target = items.copy()
   let mut width = 1
@@ -20,26 +47,185 @@ fn[T] bounded_sort(
       let end = (middle + width).min(length)
       let mut left = start
       let mut right = middle
-      for output in start..<end {
-        if left >= middle {
-          let chosen = source.unsafe_get(right)
-          target.unsafe_set(output, chosen)
+      let mut output = start
+      while left < middle && right < end {
+        state.tick()
+        if source_keys.unsafe_get(left) > source_keys.unsafe_get(right) {
+          target_keys.unsafe_set(output, source_keys.unsafe_get(right))
+          target.unsafe_set(output, source.unsafe_get(right))
           right += 1
-        } else if right >= end {
-          let chosen = source.unsafe_get(left)
-          target.unsafe_set(output, chosen)
+        } else {
+          target_keys.unsafe_set(output, source_keys.unsafe_get(left))
+          target.unsafe_set(output, source.unsafe_get(left))
+          left += 1
+        }
+        output += 1
+      }
+      while left < middle {
+        target_keys.unsafe_set(output, source_keys.unsafe_get(left))
+        target.unsafe_set(output, source.unsafe_get(left))
+        left += 1
+        output += 1
+      }
+      while right < end {
+        target_keys.unsafe_set(output, source_keys.unsafe_get(right))
+        target.unsafe_set(output, source.unsafe_get(right))
+        right += 1
+        output += 1
+      }
+      start = end
+    }
+    let previous_keys = source_keys
+    source_keys = target_keys
+    target_keys = previous_keys
+    let previous = source
+    source = target
+    target = previous
+    width *= 2
+  }
+  source
+}
+
+///|
+fn compare_string_values(
+  left : String,
+  right : String,
+  state : EvalState,
+) -> Int32 raise JmesPathError {
+  state.tick()
+  let limit = left.length().min(right.length())
+  let mut index = 0
+  let mut ascii = true
+  while index < limit {
+    let x = left.unsafe_get(index)
+    let y = right.unsafe_get(index)
+    if x != y {
+      if x < 128 && y < 128 {
+        state.charge(index + 1)
+        return if x < y { -1 } else { 1 }
+      }
+      ascii = false
+      break
+    }
+    if x >= 128 {
+      ascii = false
+      break
+    }
+    index += 1
+  }
+  if ascii {
+    state.charge(index + 1)
+    let left_length = left.length()
+    let right_length = right.length()
+    return if left_length < right_length {
+      -1
+    } else if left_length > right_length {
+      1
+    } else {
+      0
+    }
+  }
+  if index > 0 {
+    state.charge(index)
+  }
+  let left_tail = left.unsafe_view(start=index, end=left.length())
+  let right_tail = right.unsafe_view(start=index, end=right.length())
+  let left_chars = left_tail.iter()
+  let right_chars = right_tail.iter()
+  while true {
+    state.tick()
+    match (left_chars.next(), right_chars.next()) {
+      (None, None) => return 0
+      (None, Some(_)) => return -1
+      (Some(_), None) => return 1
+      (Some(x), Some(y)) => {
+        if x.to_int() < y.to_int() {
+          return -1
+        }
+        if x.to_int() > y.to_int() {
+          return 1
+        }
+      }
+    }
+  } nobreak {
+    0
+  }
+}
+
+///|
+fn bounded_sort_strings(
+  items : Array[Json],
+  keys : Array[Json],
+  state : EvalState,
+) -> Array[Json] raise JmesPathError {
+  let length = items.length()
+  state.charge(length * 2)
+  if length <= 1 {
+    return items.copy()
+  }
+  if length == 2 {
+    state.charge(length)
+    let left = match keys.unsafe_get(0) {
+      String(text) => text
+      _ => ""
+    }
+    let right = match keys.unsafe_get(1) {
+      String(text) => text
+      _ => ""
+    }
+    return if compare_string_values(left, right, state) <= 0 {
+      items.copy()
+    } else {
+      [items.unsafe_get(1), items.unsafe_get(0)]
+    }
+  }
+  let source_keys : Array[String] = Array(capacity=length)
+  for key in keys {
+    source_keys.push(
+      match key {
+        String(text) => text
+        _ => ""
+      },
+    )
+  }
+  let mut source = Array::makei(length, index => index)
+  let mut target = source.copy()
+  let mut width = 1
+  while width < length {
+    state.charge(length)
+    let mut start = 0
+    while start < length {
+      let middle = (start + width).min(length)
+      let end = (middle + width).min(length)
+      let mut left = start
+      let mut right = middle
+      let mut output = start
+      while left < middle && right < end {
+        let left_index = source.unsafe_get(left)
+        let right_index = source.unsafe_get(right)
+        let order = compare_string_values(
+          source_keys.unsafe_get(left_index),
+          source_keys.unsafe_get(right_index),
+          state,
+        )
+        if order <= 0 {
+          target.unsafe_set(output, left_index)
           left += 1
         } else {
-          let left_value = source.unsafe_get(left)
-          let right_value = source.unsafe_get(right)
-          if compare(left_value, right_value) <= 0 {
-            target.unsafe_set(output, left_value)
-            left += 1
-          } else {
-            target.unsafe_set(output, right_value)
-            right += 1
-          }
+          target.unsafe_set(output, right_index)
+          right += 1
         }
+        output += 1
+      }
+      while left < middle {
+        target.unsafe_set(output, source.unsafe_get(left))
+        left += 1
+        output += 1
+      }
+      while right < end {
+        target.unsafe_set(output, source.unsafe_get(right))
+        right += 1
+        output += 1
       }
       start = end
     }
@@ -48,5 +234,9 @@ fn[T] bounded_sort(
     target = previous
     width *= 2
   }
-  source
+  let sorted : Array[Json] = Array(capacity=length)
+  for index in source {
+    sorted.push(items.unsafe_get(index))
+  }
+  sorted
 }

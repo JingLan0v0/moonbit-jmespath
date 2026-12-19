@@ -179,3 +179,54 @@ test "eager nested errors preserve budget priority and per search recovery" {
     }
   }
 }
+
+///|
+fn assert_result_work(
+  expression : String,
+  text : String,
+  required : Int32,
+  expected : String,
+) -> Unit raise {
+  let input = @json.parse(text)
+  for adjustment in [-1, 0, 1] {
+    let limits = {
+      ..@jmespath.default_limits(),
+      max_results: required + adjustment,
+    }
+    let query = @jmespath.compile(expression, limits~)
+    if adjustment < 0 {
+      let error = try {
+        query.search(input) |> ignore
+        None
+      } catch {
+        @jmespath.JmesPathError(d) => Some((d.code, d.message))
+      }
+      assert_eq(
+        error,
+        Some(("limit_exceeded", "evaluation exceeds max_results")),
+      )
+    } else {
+      assert_eq(query.search(input), @json.parse(expected))
+    }
+  }
+}
+
+///|
+test "sort and sort_by preserve exact work and result boundaries" {
+  let cases = [
+    ("sort(@)", "[3,0,2,1]", 27, "[0,1,2,3]"),
+    ("sort(@)", "[\"d\",\"a\",\"c\",\"b\"]", 32, "[\"a\",\"b\",\"c\",\"d\"]"),
+    (
+      "sort_by(@, &k)", "[{\"id\":0,\"k\":3},{\"id\":1,\"k\":0},{\"id\":2,\"k\":2},{\"id\":3,\"k\":1}]",
+      31, "[{\"id\":1,\"k\":0},{\"id\":3,\"k\":1},{\"id\":2,\"k\":2},{\"id\":0,\"k\":3}]",
+    ),
+    (
+      "sort_by(@, &k)", "[{\"id\":0,\"k\":\"d\"},{\"id\":1,\"k\":\"a\"},{\"id\":2,\"k\":\"c\"},{\"id\":3,\"k\":\"b\"}]",
+      36, "[{\"id\":1,\"k\":\"a\"},{\"id\":3,\"k\":\"b\"},{\"id\":2,\"k\":\"c\"},{\"id\":0,\"k\":\"d\"}]",
+    ),
+  ]
+  for (expression, text, required, expected) in cases {
+    assert_function_work(expression, text, required, expected)
+    assert_result_work(expression, text, 4, expected)
+  }
+}
