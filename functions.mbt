@@ -101,82 +101,16 @@ fn homogeneous_order(
 }
 
 ///|
-fn compare_ordered(
+fn compare_string_keys(
   left : Json,
   right : Json,
-  kind : Int32,
   state : EvalState,
 ) -> Int32 raise JmesPathError {
-  state.tick()
-  if kind == 1 {
-    guard left is Number(a, ..) && right is Number(b, ..) else { return 0 }
-    if a < b {
-      -1
-    } else if a > b {
-      1
-    } else {
-      0
-    }
-  } else {
-    guard left is String(a) && right is String(b) else { return 0 }
-    let limit = a.length().min(b.length())
-    let mut index = 0
-    let mut ascii = true
-    while index < limit {
-      let x = a.unsafe_get(index)
-      let y = b.unsafe_get(index)
-      if x != y {
-        if x < 128 && y < 128 {
-          state.charge(index + 1)
-          return if x < y { -1 } else { 1 }
-        }
-        ascii = false
-        break
-      }
-      if x >= 128 {
-        ascii = false
-        break
-      }
-      index += 1
-    }
-    if ascii {
-      state.charge(index + 1)
-      let left_length = a.length()
-      let right_length = b.length()
-      return if left_length < right_length {
-        -1
-      } else if left_length > right_length {
-        1
-      } else {
-        0
-      }
-    }
-    if index > 0 {
-      state.charge(index)
-    }
-    let left_tail = a.unsafe_view(start=index, end=a.length())
-    let right_tail = b.unsafe_view(start=index, end=b.length())
-    let left_chars = left_tail.iter()
-    let right_chars = right_tail.iter()
-    while true {
-      state.tick()
-      match (left_chars.next(), right_chars.next()) {
-        (None, None) => return 0
-        (None, Some(_)) => return -1
-        (Some(_), None) => return 1
-        (Some(x), Some(y)) => {
-          if x.to_int() < y.to_int() {
-            return -1
-          }
-          if x.to_int() > y.to_int() {
-            return 1
-          }
-        }
-      }
-    } nobreak {
-      0
-    }
+  guard left is String(a) && right is String(b) else {
+    state.tick()
+    return 0
   }
+  compare_string_values(a, b, state)
 }
 
 ///|
@@ -184,22 +118,30 @@ fn function_length(value : Json, state : EvalState) -> Json raise JmesPathError 
   match value {
     String(text) => {
       let length = text.length()
+      let available = state.limits.max_steps - state.steps
+      if length - length / 2 > available {
+        fail("limit_exceeded", 0, "evaluation exceeds max_steps")
+      }
       let mut index = 0
-      while index < length && text.unsafe_get(index) < 128 {
+      while index < length && text.unsafe_get(index) < 0xd800 {
         index += 1
       }
       if index == length {
         state.charge(length)
         return Json::number(length.to_double())
       }
-      let mut count = index
-      if index > 0 {
-        state.charge(index)
+      let mut count = length
+      while index < length {
+        let unit = text.unsafe_get(index)
+        index += 1
+        if unit.is_leading_surrogate() &&
+          index < length &&
+          text.unsafe_get(index).is_trailing_surrogate() {
+          index += 1
+          count -= 1
+        }
       }
-      for _ in text.unsafe_view(start=index, end=length).iter() {
-        state.tick()
-        count += 1
-      }
+      state.charge(count)
       Json::number(count.to_double())
     }
     Array(items) => Json::number(items.length().to_double())
@@ -229,6 +171,19 @@ fn function_contains(
           state.charge(2)
           if item is Number(value, ..) && value == needle {
             return Json::boolean(true)
+          }
+        }
+        return Json::boolean(false)
+      }
+      if search is String(needle) {
+        let width = needle.length()
+        for item in items {
+          state.charge(2)
+          if item is String(text) {
+            state.charge(text.length().max(width))
+            if text == needle {
+              return Json::boolean(true)
+            }
           }
         }
         return Json::boolean(false)
@@ -518,7 +473,7 @@ fn function_extreme(
     return best
   }
   for i = 1; i < items.length(); i = i + 1 {
-    let order = compare_ordered(items[i], best, kind, state)
+    let order = compare_string_keys(items[i], best, state)
     if (maximum && order > 0) || (!maximum && order < 0) {
       best = items[i]
     }
@@ -575,6 +530,31 @@ fn evaluate_expref_function(
   }
   if name == "map" {
     let remaining = state.limits.max_results - state.results
+    let count = items.length()
+    if state.depth < 128 &&
+      count <= remaining &&
+      count <= state.limits.max_steps - state.steps {
+      match reference {
+        Current => {
+          state.charge(count)
+          state.add_results(count)
+          return Json::array(items.copy())
+        }
+        Field(key) => {
+          state.charge(count)
+          state.add_results(count)
+          return Json::array(
+            items.map(item => {
+              match item {
+                Object(fields) => fields.get(key).unwrap_or(Json::null())
+                _ => Json::null()
+              }
+            }),
+          )
+        }
+        _ => ()
+      }
+    }
     let capacity = if items.length() < remaining {
       items.length()
     } else {
@@ -624,10 +604,9 @@ fn evaluate_expref_function(
     return items.unsafe_get(best)
   }
   for i = 1; i < keys.length(); i = i + 1 {
-    let order = compare_ordered(
+    let order = compare_string_keys(
       keys.unsafe_get(i),
       keys.unsafe_get(best),
-      kind,
       state,
     )
     if (maximum && order > 0) || (!maximum && order < 0) {
@@ -743,9 +722,7 @@ fn evaluate_function(
       guard values[0] is Object(entries) else { return invalid_type(name) }
       state.add_results(entries.length())
       let keys : Array[Json] = Array(capacity=entries.length())
-      for key, _ in entries {
-        keys.push(Json::string(key))
-      }
+      entries.each((key, _) => keys.push(Json::string(key)))
       Json::array(keys)
     }
     "length" => {
@@ -758,23 +735,34 @@ fn evaluate_function(
     }
     "merge" => {
       require_min_arity(name, values.length(), 1)
-      let result : Map[String, Json] = Map([])
       let first = values[0]
       guard first is Object(entries) else { return invalid_type(name) }
-      for entry in entries {
-        state.tick()
-        state.add_results(1)
-        result[entry.0] = entry.1
+      let count = entries.length()
+      let result = if count >= 8 &&
+        entries.capacity() / 4 <= count &&
+        count <= state.limits.max_steps - state.steps &&
+        count <= state.limits.max_results - state.results {
+        state.charge(count)
+        state.add_results(count)
+        entries.copy()
+      } else {
+        let copied : Map[String, Json] = Map([])
+        entries.each((key, value) => {
+          state.tick()
+          state.add_results(1)
+          copied[key] = value
+        })
+        copied
       }
       for i in 1..<values.length() {
         guard values[i] is Object(entries) else { return invalid_type(name) }
-        for entry in entries {
+        entries.each((key, value) => {
           state.tick()
-          if !result.contains(entry.0) {
+          if !result.contains(key) {
             state.add_results(1)
           }
-          result[entry.0] = entry.1
-        }
+          result[key] = value
+        })
       }
       Json::object(result)
     }
@@ -839,18 +827,21 @@ fn evaluate_function(
       match values[0] {
         Number(_, ..) => values[0]
         String(text) => {
-          for c in text.iter() {
-            state.tick()
-            if !(is_digit(c) ||
-              is_space(c) ||
-              c == '-' ||
-              c == '+' ||
-              c == '.' ||
-              c == 'e' ||
-              c == 'E') {
+          let limit = text.length().min(state.limits.max_steps - state.steps)
+          for i in 0..<limit {
+            let unit = text.unsafe_get(i)
+            if !(ascii_digit(unit) ||
+              ascii_space(unit) ||
+              unit == 45 ||
+              unit == 43 ||
+              unit == 46 ||
+              unit == 101 ||
+              unit == 69) {
+              state.charge(i + 1)
               return Json::null()
             }
           }
+          state.charge(text.length())
           match parse_number_text(text) {
             Some(parsed) => parsed
             None => Json::null()
@@ -878,10 +869,8 @@ fn evaluate_function(
       require_arity(name, values.length(), 1)
       guard values[0] is Object(entries) else { return invalid_type(name) }
       state.add_results(entries.length())
-      let result : Array[Json] = []
-      for entry in entries {
-        result.push(entry.1)
-      }
+      let result : Array[Json] = Array(capacity=entries.length())
+      entries.each((_, value) => result.push(value))
       Json::array(result)
     }
     _ => fail("unknown_function", 0, "unknown function: " + name)

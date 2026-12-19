@@ -27,6 +27,69 @@ fn assert_function_work(
 }
 
 ///|
+test "string membership charges both visits and the larger UTF-16 width" {
+  assert_function_work(
+    "contains(a,b)", "{\"a\":[null,\"abc\",\"😀\",[]],\"b\":\"😀\"}", 14, "true",
+  )
+  assert_function_work(
+    "contains(a,b)", "{\"a\":[\"\",{},\"月\"],\"b\":\"😀\"}", 13, "false",
+  )
+  assert_function_work(
+    "contains(a,b)", "{\"a\":[\"\",\"later\"],\"b\":\"\"}", 5, "true",
+  )
+}
+
+///|
+test "map keeps missing field positions and owns the outer result array" {
+  let raw = "[{\"id\":1},{},null,{\"id\":false}]"
+  let expected = "[1,null,null,false]"
+  assert_function_work("map(&id, @)", raw, 6, expected)
+  assert_result_work("map(&id, @)", raw, 4, expected)
+  assert_function_work("map(&@, @)", raw, 6, raw)
+  assert_result_work("map(&@, @)", raw, 4, raw)
+  let source = @json.parse(raw)
+  guard @jmespath.search("map(&@, @)", source) is Array(items) else {
+    fail("array expected")
+  }
+  items.clear()
+  assert_eq(source, @json.parse(raw))
+}
+
+///|
+test "field filters distinguish zero from empty values and charge projected nulls" {
+  let raw =
+    #|[{"ok":0,"id":7},{"ok":false},{"ok":[]},{"ok":{}},{"ok":true},null]
+  assert_function_work("[?ok].id", raw, 15, "[7]")
+  assert_result_work("[?ok].id", raw, 3, "[7]")
+  assert_function_work("[?ok].id", "[{},0,null,{\"ok\":null}]", 7, "[]")
+}
+
+///|
+test "merge owns its dense copy and charges only new keys" {
+  let raw =
+    #|{"a":{"z":1,"b":2,"a":3,"c":4,"d":5,"e":6,"f":7,"g":8},"b":{"z":9,"h":10}}
+  let expected =
+    #|{"z":9,"b":2,"a":3,"c":4,"d":5,"e":6,"f":7,"g":8,"h":10}
+  assert_function_work("merge(a,b)", raw, 13, expected)
+  assert_result_work("merge(a,b)", raw, 9, expected)
+  let source = @json.parse(raw)
+  let output = @jmespath.search("merge(a,b)", source)
+  assert_eq(output.stringify(), expected)
+  guard output is Object(fields) else { fail("object expected") }
+  fields.clear()
+  assert_eq(source, @json.parse(raw))
+  let sparse : Map[String, Json] = Map([], capacity=65536)
+  for i in 0..<8 {
+    sparse[i.to_string()] = Json::null()
+  }
+  guard @jmespath.search("merge(@)", Json::object(sparse)) is Object(other) else {
+    fail("object expected")
+  }
+  assert_true(other.capacity() < 65536)
+  assert_eq(other.length(), 8)
+}
+
+///|
 test "ordinary functions preserve null distinction and scalar length work" {
   let cases = [
     ("a || length()", "{\"a\":0,\"b\":null}", 2, "0"),
@@ -50,6 +113,41 @@ test "ordinary functions preserve null distinction and scalar length work" {
   ]
   for (expression, text, required, expected) in cases {
     assert_function_work(expression, text, required, expected)
+  }
+}
+
+///|
+test "length preserves the budget across BMP prefixes and supplementary tails" {
+  let prefix = "中文é".repeat(80)
+  assert_function_work(
+    "length(@)",
+    Json::string(prefix).stringify(),
+    242,
+    "240",
+  )
+  let mixed = prefix + "😀e\u0301"
+  assert_function_work("length(@)", Json::string(mixed).stringify(), 245, "243")
+  let pairs = Json::string("😀".repeat(4096)).stringify()
+  assert_function_work("length(@)", pairs, 4098, "4096")
+}
+
+///|
+test "to_number charges the valid prefix and exactly one invalid scalar" {
+  for
+    (s, steps, expected) in [
+      ("-4.5e+2", 9, "-450"),
+      ("123😀456", 6, "null"),
+      ("月123", 3, "null"),
+      ("123_456", 6, "null"),
+      ("+.", 4, "null"),
+      ("", 2, "null"),
+    ] {
+    assert_function_work(
+      "to_number(@)",
+      Json::string(s).stringify(),
+      steps,
+      expected,
+    )
   }
 }
 
@@ -209,6 +307,36 @@ fn assert_result_work(
       assert_eq(query.search(input), @json.parse(expected))
     }
   }
+}
+
+///|
+test "string ordering charges a shared BMP prefix before comparing scalars" {
+  let prefix = "月光".repeat(2048)
+  let low = Json::string(prefix + "a")
+  let high = Json::string(prefix + "b")
+  assert_function_work(
+    "max(@)",
+    Json::array([high, low]).stringify(),
+    4102,
+    high.stringify(),
+  )
+  let pair = "[\"月😀\",\"月\\ue000\"]"
+  assert_function_work("sort(@)", pair, 13, "[\"月\\ue000\",\"月😀\"]")
+  assert_function_work("max(@)", pair, 7, "\"月😀\"")
+  assert_function_work("min(@)", pair, 7, "\"月\\ue000\"")
+  assert_function_work(
+    "sort(@)", "[\"月光\",\"月\"]", 13, "[\"月\",\"月光\"]",
+  )
+  assert_function_work("max(@)", "[\"月é\",\"月星\"]", 7, "\"月星\"")
+}
+
+///|
+test "keys and values keep insertion order and check the result budget first" {
+  let text = "{\"z\":null,\"月\":false,\"a\":[1,2],\"😀\":{\"v\":0}}"
+  assert_result_work("keys(@)", text, 4, "[\"z\",\"月\",\"a\",\"😀\"]")
+  assert_result_work("values(@)", text, 4, "[null,false,[1,2],{\"v\":0}]")
+  assert_function_work("keys(@)", "{}", 2, "[]")
+  assert_function_work("values(@)", "{}", 2, "[]")
 }
 
 ///|

@@ -1,4 +1,23 @@
 ///|
+test "single-key objects retain escaped key costs and nesting depth" {
+  let escaped = Json::object(Map([("\n/\"", Json::null())]))
+  let size = measure_json(escaped, false)
+  assert_eq((size.nodes, size.units), (2, 22))
+  let mut tree = Json::object({})
+  for _ in 0..<256 {
+    tree = Json::object(Map([("child", tree)]))
+  }
+  assert_eq(measure_json(tree, false).nodes, 257)
+  let reason = try {
+    measure_json(tree, true, initial_depth=1) |> ignore
+    None
+  } catch {
+    JmesPathError(d) => Some((d.code, d.message))
+  }
+  assert_eq(reason, Some(("limit_exceeded", "JSON value exceeds depth 256")))
+}
+
+///|
 test "JSON string estimates reserve escapes and UTF-16 units at the boundary" {
   let text = "a月😀\u0000\"\\/"
   let exact : JsonBudget = { nodes: 0, units: 16777216 - 18, }

@@ -1,4 +1,34 @@
 ///|
+test "quote search after a long prefix preserves escaped delimiters" {
+  for n in [31, 32, 33, 95, 96, 1024] {
+    let prefix = "x".repeat(n)
+    for tail in ["", "\\\"[{", "\\\\", "月😀\\\"}", "\\u0022"] {
+      let source = "[\"" + prefix + tail + "\",{\"next\":true}]"
+      assert_eq(parse_json_bounded(source), @json.parse(source))
+    }
+  }
+}
+
+///|
+test "escaped quotes count both source units at the token boundary" {
+  let prefix = "[\"" + "a".repeat(8388606)
+  assert_false(preflight_json_text(prefix + "\\\"\"]"))
+  assert_false(preflight_json_text(prefix + "a\\"))
+  for suffix in ["a\\\"\"]", "\\\"a\"]", "a\\\\\"]"] {
+    let error = try {
+      preflight_json_text(prefix + suffix) |> ignore
+      None
+    } catch {
+      JmesPathError(d) => Some((d.code, d.offset, d.message))
+    }
+    assert_eq(
+      error,
+      Some(("limit_exceeded", 0, "JSON string token exceeds 8 Mi source units")),
+    )
+  }
+}
+
+///|
 test "text preflight string source limit is inclusive and escape-aware" {
   preflight_json_text("\"" + "a".repeat(8388608) + "\"") |> ignore
   let code = try {

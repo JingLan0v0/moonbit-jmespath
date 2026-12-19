@@ -10,7 +10,7 @@ fn preflight_json_text(text : String) -> Bool raise JmesPathError {
   let mut number_start = -1
   let mut needs_normalization = false
   let mut i = 0
-  while i < length {
+  scan~: while i < length {
     let unit = text[i]
     if !atom &&
       !needs_normalization &&
@@ -48,7 +48,7 @@ fn preflight_json_text(text : String) -> Bool raise JmesPathError {
       number_start = -1
       atom = true
       i = j
-      continue
+      continue scan~
     }
     if unit == 34 {
       tokens += 1
@@ -57,39 +57,41 @@ fn preflight_json_text(text : String) -> Bool raise JmesPathError {
       }
       number_start = -1
       atom = false
-      let mut j = i + 1
-      let mut units = 0
-      let mut closed = false
-      while j < length {
-        let unit = text[j]
+      let start = i + 1
+      let prefix_end = length.min(start + 32)
+      let mut j = start
+      while j < prefix_end {
+        let unit = text.unsafe_get(j)
         if unit == 34 {
-          closed = true
-          break
-        }
-        units += 1
-        if units > 8388608 {
-          fail(
-            "limit_exceeded", 0, "JSON string token exceeds 8 Mi source units",
-          )
+          i = j + 1
+          continue scan~
         }
         if unit == 92 {
-          if j + 1 < length {
-            units += 1
-            if units > 8388608 {
-              fail(
-                "limit_exceeded", 0, "JSON string token exceeds 8 Mi source units",
-              )
-            }
-            j += 2
-          } else {
-            j += 1
-          }
-        } else {
-          j += 1
+          break
+        }
+        j += 1
+      }
+      let end = length.min(start + 8388609)
+      if j == start + 32 && end - j >= 64 {
+        let window = text.unsafe_view(start=j, end~)
+        if window.find("\"") is Some(offset) &&
+          text.unsafe_get(j + offset - 1) != 92 {
+          i = j + offset + 1
+          continue scan~
         }
       }
-      i = if closed { j + 1 } else { j }
-      continue
+      while j < end {
+        let unit = text.unsafe_get(j)
+        if unit == 34 {
+          break
+        }
+        j += if unit == 92 && j + 1 < length { 2 } else { 1 }
+      }
+      if j - start > 8388608 {
+        fail("limit_exceeded", 0, "JSON string token exceeds 8 Mi source units")
+      }
+      i = j + 1
+      continue scan~
     }
     if unit == 32 ||
       unit == 9 ||
@@ -100,7 +102,7 @@ fn preflight_json_text(text : String) -> Bool raise JmesPathError {
       atom = false
       number_start = -1
       i += 1
-      continue
+      continue scan~
     }
     if unit == 93 || unit == 125 {
       depth -= 1
@@ -110,7 +112,7 @@ fn preflight_json_text(text : String) -> Bool raise JmesPathError {
         fail("invalid_json", 0, "unmatched JSON closing delimiter")
       }
       i += 1
-      continue
+      continue scan~
     }
     if unit == 91 || unit == 123 || !atom {
       tokens += 1

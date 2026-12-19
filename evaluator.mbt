@@ -367,10 +367,24 @@ fn evaluate(
       match evaluate(source, data, state) {
         Array(items) => {
           let selected : Array[Json] = []
-          for item in items {
-            if truthy(evaluate(condition, item, state)) {
-              state.add_results(1)
-              selected.push(item)
+          if condition is Field(key) &&
+            state.depth < 128 &&
+            items.length() <= state.limits.max_steps - state.steps {
+            state.charge(items.length())
+            for item in items {
+              if item is Object(fields) &&
+                fields.get(key) is Some(value) &&
+                truthy(value) {
+                state.add_results(1)
+                selected.push(item)
+              }
+            }
+          } else {
+            for item in items {
+              if truthy(evaluate(condition, item, state)) {
+                state.add_results(1)
+                selected.push(item)
+              }
             }
           }
           Json::array(selected)

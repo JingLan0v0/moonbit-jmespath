@@ -68,6 +68,40 @@ test "copying a deeply nested literal respects the existing JSON boundary" {
 }
 
 ///|
+test "direct selections revalidate the whole input and only reuse its current subtree" {
+  let rows = [Json::number(1.0), Json::number(2.0)]
+  let obj : Map[String, Json] = Map([("rows", Json::array(rows))])
+  let input = Json::object(obj)
+  let query = @jmespath.compile("rows[-1]")
+  assert_eq(query.search(input), Json::number(2.0))
+  let mut deep = Json::null()
+  for _ in 0..<256 {
+    deep = Json::array([deep])
+  }
+  assert_eq(@jmespath.search("@", deep), deep)
+  obj["unused"] = deep
+  for expression in ["@", "rows", "rows[-1]", "absent", "[0]"] {
+    let error = try {
+      @jmespath.search(expression, input) |> ignore
+      None
+    } catch {
+      @jmespath.JmesPathError(d) => Some((d.code, d.message))
+    }
+    assert_eq(error, Some(("limit_exceeded", "JSON value exceeds depth 256")))
+  }
+  obj.remove("unused")
+  rows.push(Json::number(3.0))
+  assert_eq(query.search(input), Json::number(3.0))
+  let wrapped = try {
+    @jmespath.search("[@,@]", deep) |> ignore
+    None
+  } catch {
+    @jmespath.JmesPathError(d) => Some((d.code, d.message))
+  }
+  assert_eq(wrapped, Some(("limit_exceeded", "JSON value exceeds depth 256")))
+}
+
+///|
 test "compiled queries revalidate wide object mutations and recover after a cycle" {
   let entries : Map[String, Json] = Map([])
   for i in 0..<4096 {

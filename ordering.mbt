@@ -93,27 +93,27 @@ fn compare_string_values(
   state : EvalState,
 ) -> Int32 raise JmesPathError {
   state.tick()
-  let limit = left.length().min(right.length())
+  let limit = left
+    .length()
+    .min(right.length())
+    .min(state.limits.max_steps - state.steps)
   let mut index = 0
-  let mut ascii = true
   while index < limit {
     let x = left.unsafe_get(index)
     let y = right.unsafe_get(index)
     if x != y {
-      if x < 128 && y < 128 {
+      if x < 0xd800 && y < 0xd800 {
         state.charge(index + 1)
         return if x < y { -1 } else { 1 }
       }
-      ascii = false
       break
     }
-    if x >= 128 {
-      ascii = false
+    if x >= 0xd800 {
       break
     }
     index += 1
   }
-  if ascii {
+  if index == limit {
     state.charge(index + 1)
     let left_length = left.length()
     let right_length = right.length()

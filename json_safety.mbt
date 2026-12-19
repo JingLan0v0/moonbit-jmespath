@@ -8,6 +8,7 @@ priv struct JsonArrayCursor {
 priv enum JsonFrame {
   Items(JsonArrayCursor)
   Members(Iter[(String, Json)])
+  EndObject
 }
 
 ///|
@@ -98,7 +99,18 @@ fn measure_json(
         if pretty {
           budget.add(2 * depth + 2)
         }
-        stack.push(Members(entries.iter()))
+        if entries.length() == 1 {
+          let mut child = Json::null()
+          entries.each((key, item) => {
+            budget.string(key)
+            budget.add(3)
+            child = item
+          })
+          stack.push(EndObject)
+          continue walk~ child
+        } else if !entries.is_empty() {
+          stack.push(Members(entries.iter()))
+        }
       }
       String(text) => {
         let length = text.length()
@@ -159,6 +171,7 @@ fn measure_json(
             cursor.index += 1
             continue walk~ item
           }
+        EndObject => ()
         Members(members) =>
           if members.next() is Some((key, item)) {
             budget.string(key)

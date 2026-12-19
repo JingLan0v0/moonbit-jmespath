@@ -12,6 +12,19 @@ pub fn Compiled::search(
   self : Compiled,
   data : Json,
 ) -> Json raise JmesPathError {
+  let result = self.evaluate_input(data)
+  match self.expr {
+    Current | Field(_) | Index(Current, _) | Index(Field(_), _) => ()
+    _ => measure_json(result, false) |> ignore
+  }
+  result
+}
+
+///|
+fn Compiled::evaluate_input(
+  self : Compiled,
+  data : Json,
+) -> Json raise JmesPathError {
   measure_json(data, false) |> ignore
   let state = {
     limits: self.limits,
@@ -20,9 +33,7 @@ pub fn Compiled::search(
     depth: 0,
     literal_copies: None,
   }
-  let result = evaluate(self.expr, data, state)
-  measure_json(result, false) |> ignore
-  result
+  evaluate(self.expr, data, state)
 }
 
 ///|
@@ -115,8 +126,13 @@ pub fn search_batch(
                     }
                   }
               }
-              let result = query.search(data)
-              let size = measure_json(result, true, initial_depth=2)
+              let result = query.evaluate_input(data)
+              let size = measure_json(result, true, initial_depth=2) catch {
+                JmesPathError(diagnostic) => {
+                  measure_json(result, false) |> ignore
+                  raise JmesPathError(diagnostic)
+                }
+              }
               let nodes = size.nodes + envelope_nodes
               let units = size.units + envelope_units
               if nodes > 1000000 {

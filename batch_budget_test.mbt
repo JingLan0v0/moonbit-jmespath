@@ -1,4 +1,29 @@
 ///|
+test "batch result checks prefer compact errors and isolate envelope failures" {
+  let mut deep = Json::null()
+  for _ in 0..<255 {
+    deep = Json::array([deep])
+  }
+  let requests = Json::array([
+    batch_request("[@, @]", Json::string("x".repeat(8388605))),
+    batch_request("@", deep),
+    batch_request("@", Json::boolean(true)),
+  ])
+  guard @jmespath.search_batch(requests) is Array(items) else {
+    fail("expected array")
+  }
+  assert_eq(
+    @jmespath.search("error.message", items[0]),
+    Json::string("JSON output estimate exceeds 16 Mi UTF-16 units"),
+  )
+  assert_eq(
+    @jmespath.search("error.message", items[1]),
+    Json::string("JSON value exceeds depth 256"),
+  )
+  assert_eq(@jmespath.search("result", items[2]), Json::boolean(true))
+}
+
+///|
 fn batch_request(expression : String, data : Json) -> Json {
   Json::object(Map([("expression", Json::string(expression)), ("data", data)]))
 }
