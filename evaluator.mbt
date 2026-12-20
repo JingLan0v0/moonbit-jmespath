@@ -484,7 +484,11 @@ fn evaluate(
       Json::array(values)
     }
     MultiHash(entries) => {
-      let values : Map[String, Json] = Map([])
+      let capacity = entries
+        .length()
+        .min(state.limits.max_results - state.results)
+        .min(state.limits.max_steps - state.steps)
+      let values : Map[String, Json] = Map([], capacity~)
       for entry in entries {
         let (key, item) = entry
         if !values.contains(key) {

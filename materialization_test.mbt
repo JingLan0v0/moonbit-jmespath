@@ -135,3 +135,40 @@ test "map preserves reference errors before result-budget exhaustion" {
     }
   }
 }
+
+///|
+test "multi-hash preallocation respects result and step budgets" {
+  let source = "{a:a,b:b,c:c,d:d,e:e,f:f,g:g,h:h}"
+  let data = @json.parse(
+    "{\"a\":0,\"b\":1,\"c\":2,\"d\":3,\"e\":4,\"f\":5,\"g\":6,\"h\":7}",
+  )
+  let expected = @json.parse(
+    "{\"a\":0,\"b\":1,\"c\":2,\"d\":3,\"e\":4,\"f\":5,\"g\":6,\"h\":7}",
+  )
+  let exact_results = { ..@jmespath.default_limits(), max_results: 8, }
+  assert_eq(@jmespath.search(source, data, limits=exact_results), expected)
+  let short_results = { ..@jmespath.default_limits(), max_results: 7, }
+  let result_error = try {
+    @jmespath.search(source, data, limits=short_results) |> ignore
+    None
+  } catch {
+    @jmespath.JmesPathError(d) => Some((d.code, d.message))
+  }
+  assert_eq(
+    result_error,
+    Some(("limit_exceeded", "evaluation exceeds max_results")),
+  )
+  let exact_steps = { ..@jmespath.default_limits(), max_steps: 9, }
+  assert_eq(@jmespath.search(source, data, limits=exact_steps), expected)
+  let short_steps = { ..@jmespath.default_limits(), max_steps: 8, }
+  let step_error = try {
+    @jmespath.search(source, data, limits=short_steps) |> ignore
+    None
+  } catch {
+    @jmespath.JmesPathError(d) => Some((d.code, d.message))
+  }
+  assert_eq(
+    step_error,
+    Some(("limit_exceeded", "evaluation exceeds max_steps")),
+  )
+}
