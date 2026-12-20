@@ -1,5 +1,12 @@
 # MoonJMES acceptance evidence
 
+## Mooncakes 0.1.65 publication on 2026-12-20
+
+Reserve bounded capacity for multi-field object results while retaining per-entry evaluation and work and result budgets.
+
+The release source `75a9554b1e465034998531cc1efddbe969cb079f` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/50614238706).
+The verified [131-file archive](https://download.mooncakes.io/user/JingLan0v0/jmespath/0.1.65.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.65) and registry SHA-256 `e05f164f748906181a2b8800c0574aeffb776144829340ca60c25fb987f4d703`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.64 publication on 2026-12-20
 
 Optimize numeric field filters and nested projections while preserving query budgets.

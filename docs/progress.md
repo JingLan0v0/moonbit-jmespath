@@ -1,3 +1,8 @@
+# moonbit-jmespath 0.1.65
+
+Published on 2026-12-20. Reserve bounded capacity for multi-field object results while retaining per-entry evaluation and work and result budgets.
+See [acceptance evidence](acceptance.md).
+
 # moonbit-jmespath 0.1.64
 
 Published on 2026-12-20. Optimize numeric field filters and nested projections while preserving query budgets.
