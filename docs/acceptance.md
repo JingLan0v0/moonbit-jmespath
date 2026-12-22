@@ -1,5 +1,12 @@
 # MoonJMES acceptance evidence
 
+## Mooncakes 0.1.66 publication on 2026-12-22
+
+Accumulate JSON string and object-key size estimates while preserving bounded early failure and diagnostic order.
+
+The release source `45bbe16929635c141c321f4b9867d2cd95085cd6` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/50985740923).
+The verified [131-file archive](https://download.mooncakes.io/user/JingLan0v0/jmespath/0.1.66.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.66) and registry SHA-256 `caf49fd6b1c0834d7b07c3956a0cf9232ea8b53c7bdcc0e65b121e577f145773`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.65 publication on 2026-12-20
 
 Reserve bounded capacity for multi-field object results while retaining per-entry evaluation and work and result budgets.
