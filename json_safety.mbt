@@ -34,21 +34,75 @@ fn JsonBudget::string(
   text : String,
 ) -> Unit raise JmesPathError {
   let length = text.length()
-  if length > 16777216 - self.units {
+  let remaining = 16777216 - self.units
+  if length > remaining {
     fail("limit_exceeded", 0, "JSON string exceeds size budget")
   }
-  if length + 2 > 16777216 - self.units {
+  if length + 2 > remaining {
     fail("limit_exceeded", 0, "JSON output estimate exceeds 16 Mi UTF-16 units")
   }
-  self.units += length + 2
+  let reserve = remaining - length - 2
+  let mut extra = 0
   for i in 0..<length {
     let unit = text.unsafe_get(i)
     if unit < 0x20 {
-      self.add(5)
+      extra += 5
+      if extra > reserve {
+        fail(
+          "limit_exceeded", 0, "JSON output estimate exceeds 16 Mi UTF-16 units",
+        )
+      }
     } else if unit == 0x22 || unit == 0x2F || unit == 0x5C {
-      self.add(1)
+      extra += 1
+      if extra > reserve {
+        fail(
+          "limit_exceeded", 0, "JSON output estimate exceeds 16 Mi UTF-16 units",
+        )
+      }
     }
   }
+  let added = length + 2 + extra
+  self.units += added
+}
+
+///|
+fn JsonBudget::key(self : JsonBudget, key : String) -> Unit raise JmesPathError {
+  let length = key.length()
+  let remaining = 16777216 - self.units
+  if length > remaining {
+    fail("limit_exceeded", 0, "JSON string exceeds size budget")
+  }
+  if length + 2 > remaining {
+    fail("limit_exceeded", 0, "JSON output estimate exceeds 16 Mi UTF-16 units")
+  }
+  if length + 5 > remaining {
+    fail("limit_exceeded", 0, "JSON output estimate exceeds 16 Mi UTF-16 units")
+  }
+  let reserve = remaining - length - 5
+  let mut extra = 0
+  for i in 0..<length {
+    let unit = key.unsafe_get(i)
+    if unit < 0x20 {
+      extra += 5
+      if extra > reserve {
+        fail(
+          "limit_exceeded", 0, "JSON output estimate exceeds 16 Mi UTF-16 units",
+        )
+      }
+    } else if unit == 0x22 || unit == 0x2F || unit == 0x5C {
+      extra += 1
+      if extra > reserve {
+        fail(
+          "limit_exceeded", 0, "JSON output estimate exceeds 16 Mi UTF-16 units",
+        )
+      }
+    }
+  }
+  let added = length + 5 + extra
+  if added > remaining {
+    fail("limit_exceeded", 0, "JSON output estimate exceeds 16 Mi UTF-16 units")
+  }
+  self.units += added
 }
 
 ///|
@@ -136,8 +190,7 @@ fn measure_json(
         if entries.length() == 1 {
           let mut child = Json::null()
           entries.each((key, item) => {
-            budget.string(key)
-            budget.add(3)
+            budget.key(key)
             child = item
           })
           stack.push(EndObject)
@@ -146,21 +199,7 @@ fn measure_json(
           stack.push(Members(entries.iter()))
         }
       }
-      String(text) => {
-        let length = text.length()
-        if length > 16777216 - budget.units {
-          fail("limit_exceeded", 0, "JSON string exceeds size budget")
-        }
-        budget.add(length + 2)
-        for i in 0..<length {
-          let unit = text.unsafe_get(i)
-          if unit < 0x20 {
-            budget.add(5)
-          } else if unit == 0x22 || unit == 0x2F || unit == 0x5C {
-            budget.add(1)
-          }
-        }
-      }
+      String(text) => budget.string(text)
       Number(number, repr~) => {
         if !number.is_finite() {
           fail(
@@ -208,8 +247,7 @@ fn measure_json(
         EndObject => ()
         Members(members) =>
           if members.next() is Some((key, item)) {
-            budget.string(key)
-            budget.add(3)
+            budget.key(key)
             continue walk~ item
           }
       }

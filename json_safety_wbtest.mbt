@@ -40,6 +40,81 @@ test "JSON string estimates reserve escapes and UTF-16 units at the boundary" {
 }
 
 ///|
+test "JSON object key estimates reserve escapes and member punctuation at the boundary" {
+  let key = "a月😀\u0000\"\\/"
+  let exact : JsonBudget = { nodes: 0, units: 16777216 - 21, }
+  exact.key(key)
+  assert_eq(exact.units, 16777216)
+  for
+    (remaining, message) in [
+      (20, "JSON output estimate exceeds 16 Mi UTF-16 units"),
+      (7, "JSON string exceeds size budget"),
+    ] {
+    let budget : JsonBudget = { nodes: 0, units: 16777216 - remaining, }
+    let diagnostic = try {
+      budget.key(key)
+      None
+    } catch {
+      JmesPathError(d) => Some((d.code, d.offset, d.message))
+    }
+    assert_eq(diagnostic, Some(("limit_exceeded", 0, message)))
+  }
+}
+
+///|
+test "long JSON keys precheck fixed overhead before scanning" {
+  let key = "k".repeat(100000)
+  let exact : JsonBudget = { nodes: 0, units: 16777216 - (key.length() + 5), }
+  exact.key(key)
+  assert_eq(exact.units, 16777216)
+  for remaining in [key.length(), key.length() + 1, key.length() + 4] {
+    let budget : JsonBudget = { nodes: 0, units: 16777216 - remaining, }
+    let diagnostic = try {
+      budget.key(key)
+      None
+    } catch {
+      JmesPathError(d) => Some((d.code, d.offset, d.message))
+    }
+    assert_eq(
+      diagnostic,
+      Some(
+        ("limit_exceeded", 0, "JSON output estimate exceeds 16 Mi UTF-16 units"),
+      ),
+    )
+  }
+}
+
+///|
+test "long escaped JSON strings stop once the accumulated budget is exhausted" {
+  let suffix = "a".repeat(99999)
+  for (text, extra) in [("\u0000" + suffix, 5), ("\"" + suffix, 1)] {
+    let length = text.length()
+    let exact : JsonBudget = {
+      nodes: 0,
+      units: 16777216 - (length + 2 + extra),
+    }
+    exact.string(text)
+    assert_eq(exact.units, 16777216)
+    let budget : JsonBudget = {
+      nodes: 0,
+      units: 16777216 - (length + 2 + extra - 1),
+    }
+    let diagnostic = try {
+      budget.string(text)
+      None
+    } catch {
+      JmesPathError(d) => Some((d.code, d.offset, d.message))
+    }
+    assert_eq(
+      diagnostic,
+      Some(
+        ("limit_exceeded", 0, "JSON output estimate exceeds 16 Mi UTF-16 units"),
+      ),
+    )
+  }
+}
+
+///|
 test "JSON accounting counts shared arrays through each container path" {
   let child = Json::array([Json::null(), Json::array([])])
   let root = Json::array([
