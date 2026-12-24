@@ -15,9 +15,15 @@ pub fn Compiled::search(
   let result = self.evaluate_input(data)
   match self.expr {
     Current | Field(_) | Index(Current, _) | Index(Field(_), _) => ()
-    Index(_, _) | Subexpression(_, _) | Pipe(_, _) if selects_input_subtree(
-        self.expr,
-      ) => ()
+    Index(_, _)
+    | Subexpression(_, _)
+    | Pipe(_, _)
+    | Slice(_, _, _, _)
+    | ListWildcard(_)
+    | ObjectWildcard(_)
+    | Flatten(_)
+    | Projection(_, _)
+    | Filter(_, _) if selects_input_subtree(self.expr) => ()
     _ => measure_json(result, false) |> ignore
   }
   result
@@ -27,9 +33,16 @@ pub fn Compiled::search(
 fn selects_input_subtree(expr : Expr) -> Bool {
   match expr {
     Current | Field(_) => true
-    Index(base, _) => selects_input_subtree(base)
     Subexpression(left, right) | Pipe(left, right) =>
       selects_input_subtree(left) && selects_input_subtree(right)
+    Index(base, _)
+    | Slice(base, _, _, _)
+    | ListWildcard(base)
+    | ObjectWildcard(base)
+    | Flatten(base) => selects_input_subtree(base)
+    Projection(source, rhs) =>
+      selects_input_subtree(source) && selects_input_subtree(rhs)
+    Filter(source, _) => selects_input_subtree(source)
     _ => false
   }
 }
