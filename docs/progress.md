@@ -1,3 +1,8 @@
+# moonbit-jmespath 0.1.68
+
+Published on 2026-12-24. Avoid duplicate JSON size traversal for projections and filters that only select from validated input.
+See [acceptance evidence](acceptance.md).
+
 # moonbit-jmespath 0.1.67
 
 Published on 2026-12-24. Measure wide JSON containers with bounded recursive traversal while retaining the iterative path for small roots.

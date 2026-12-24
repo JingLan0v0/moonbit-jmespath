@@ -1,5 +1,12 @@
 # MoonJMES acceptance evidence
 
+## Mooncakes 0.1.68 publication on 2026-12-24
+
+Avoid duplicate JSON size traversal for projections and filters that only select from validated input.
+
+The release source `8e1f8336cc11c90cd40f4c7e541d90caf8b5bcd2` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/51614292508).
+The verified [133-file archive](https://download.mooncakes.io/user/JingLan0v0/jmespath/0.1.68.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.68) and registry SHA-256 `1c613edcf21116f4ba4b8776b444ce3ed37f72f3b1ef9d6d5af0c9bc7720c95e`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.67 publication on 2026-12-24
 
 Measure wide JSON containers with bounded recursive traversal while retaining the iterative path for small roots.
