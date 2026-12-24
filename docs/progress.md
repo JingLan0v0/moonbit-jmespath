@@ -1,3 +1,8 @@
+# moonbit-jmespath 0.1.67
+
+Published on 2026-12-24. Measure wide JSON containers with bounded recursive traversal while retaining the iterative path for small roots.
+See [acceptance evidence](acceptance.md).
+
 # moonbit-jmespath 0.1.66
 
 Published on 2026-12-22. Accumulate JSON string and object-key size estimates while preserving bounded early failure and diagnostic order.
