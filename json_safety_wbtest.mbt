@@ -169,3 +169,32 @@ test "shared object values count toward the inclusive expanded node limit" {
     Some(("limit_exceeded", "JSON value exceeds 1000000 expanded nodes")),
   )
 }
+
+///|
+test "alternating JSON containers preserve the depth boundary" {
+  let mut value = Json::string("leaf")
+  for index in 0..<255 {
+    value = if index % 2 == 0 {
+      Json::object(Map([("child", value), ("empty", Json::null())]))
+    } else {
+      Json::array([value, Json::null()])
+    }
+  }
+  let root = Array::make(8, Json::null())
+  root[0] = value
+  let narrow = Json::array(root)
+  assert_eq(measure_json(narrow, false).nodes, 519)
+  let deep_root = Array::make(8, Json::null())
+  deep_root[0] = narrow
+  let too_deep = Json::array(deep_root)
+  let diagnostic = try {
+    measure_json(too_deep, false) |> ignore
+    None
+  } catch {
+    JmesPathError(d) => Some((d.code, d.message))
+  }
+  assert_eq(
+    diagnostic,
+    Some(("limit_exceeded", "JSON value exceeds depth 256")),
+  )
+}

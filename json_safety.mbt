@@ -148,12 +148,88 @@ fn JsonBudget::numeric_prefix(self : JsonBudget, items : Array[Json]) -> Int32 {
 }
 
 ///|
-fn measure_json(
+fn measure_json_value(
   value : Json,
   pretty : Bool,
-  initial_depth~ : Int32 = 0,
-) -> JsonBudget raise JmesPathError {
-  let budget = { nodes: 0, units: 0, }
+  depth : Int32,
+  budget : JsonBudget,
+) -> Unit raise JmesPathError {
+  if depth > 256 {
+    fail("limit_exceeded", 0, "JSON value exceeds depth 256")
+  }
+  if budget.nodes >= 1000000 {
+    fail("limit_exceeded", 0, "JSON value exceeds 1000000 expanded nodes")
+  }
+  budget.nodes += 1
+  if pretty {
+    budget.add(2 * depth + 2)
+  }
+  match value {
+    Array(items) => {
+      budget.add(2)
+      if pretty {
+        budget.add(2 * depth + 2)
+      }
+      let index = if !pretty && depth < 256 && items.length() >= 8 {
+        budget.numeric_prefix(items)
+      } else {
+        0
+      }
+      for i in index..<items.length() {
+        budget.add(1)
+        measure_json_value(items.unsafe_get(i), pretty, depth + 1, budget)
+      }
+    }
+    Object(entries) => {
+      budget.add(2)
+      if pretty {
+        budget.add(2 * depth + 2)
+      }
+      entries.each((key, item) => {
+        budget.key(key)
+        measure_json_value(item, pretty, depth + 1, budget)
+      })
+    }
+    String(text) => budget.string(text)
+    Number(number, repr~) => {
+      if !number.is_finite() {
+        fail(
+          "invalid_value", 0, "non-finite numbers cannot be represented as JSON",
+        )
+      }
+      match repr {
+        Some(text) => {
+          budget.add(text.length())
+          validate_number_repr(number, text)
+        }
+        None => {
+          if 32 > 16777216 - budget.units {
+            fail(
+              "limit_exceeded", 0, "JSON output estimate exceeds 16 Mi UTF-16 units",
+            )
+          }
+          budget.units += 32
+        }
+      }
+    }
+    _ => {
+      if 5 > 16777216 - budget.units {
+        fail(
+          "limit_exceeded", 0, "JSON output estimate exceeds 16 Mi UTF-16 units",
+        )
+      }
+      budget.units += 5
+    }
+  }
+}
+
+///|
+fn measure_json_iterative(
+  value : Json,
+  pretty : Bool,
+  initial_depth : Int32,
+  budget : JsonBudget,
+) -> Unit raise JmesPathError {
   let stack : Array[JsonFrame] = []
   walk~: for current = value {
     let depth = initial_depth + stack.length()
@@ -254,6 +330,22 @@ fn measure_json(
       stack.pop() |> ignore
     }
     break walk~
+  }
+}
+
+///|
+fn measure_json(
+  value : Json,
+  pretty : Bool,
+  initial_depth~ : Int32 = 0,
+) -> JsonBudget raise JmesPathError {
+  let budget = { nodes: 0, units: 0, }
+  match value {
+    Array(items) if items.length() >= 8 =>
+      measure_json_value(value, pretty, initial_depth, budget)
+    Object(entries) if entries.length() >= 8 =>
+      measure_json_value(value, pretty, initial_depth, budget)
+    _ => measure_json_iterative(value, pretty, initial_depth, budget)
   }
   budget
 }
