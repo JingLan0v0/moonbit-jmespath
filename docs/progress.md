@@ -1,3 +1,8 @@
+# moonbit-jmespath 0.1.69
+
+Published on 2026-12-25. Batch numeric array membership accounting within the remaining step budget.
+See [acceptance evidence](acceptance.md).
+
 # moonbit-jmespath 0.1.68
 
 Published on 2026-12-24. Avoid duplicate JSON size traversal for projections and filters that only select from validated input.

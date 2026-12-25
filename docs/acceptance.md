@@ -1,5 +1,12 @@
 # MoonJMES acceptance evidence
 
+## Mooncakes 0.1.69 publication on 2026-12-25
+
+Batch numeric array membership accounting within the remaining step budget.
+
+The release source `9d1ee15b9e0a189cf6bd7ea9c601e93baed612dd` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/51796338644).
+The verified [133-file archive](https://download.mooncakes.io/user/JingLan0v0/jmespath/0.1.69.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.69) and registry SHA-256 `e123dce5073741af34deac91a3e658f67f55869fbb7a0a85716351d8ed6154fc`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.68 publication on 2026-12-24
 
 Avoid duplicate JSON size traversal for projections and filters that only select from validated input.
