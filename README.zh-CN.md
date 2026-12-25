@@ -5,14 +5,14 @@
 MoonJMES 是用 MoonBit 实现的 JMESPath JSON 查询库和命令行工具。可以筛选记录、提取字段、
 投影嵌套数据和排序报表。项目支持 JS 后端，命令行工具由 Node.js 运行。
 
-**0.1.68** 加快了嵌套字段提取、数组投影和按键排序，减少了验证数值文本和计算 JSON 大小时的重复工作。查询预算和错误顺序保持不变。[验证记录](docs/acceptance.md) · [Mooncakes 包](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.68) · [更新记录](CHANGELOG.md)
+**0.1.69** 加快了嵌套字段提取、数组投影和按键排序，减少了验证数值文本和计算 JSON 大小时的重复工作。查询预算和错误顺序保持不变。[验证记录](docs/acceptance.md) · [Mooncakes 包](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.69) · [更新记录](CHANGELOG.md)
 
 ## 安装库
 
 在已有 MoonBit 模块中安装指定版本。
 
 ```sh
-moon add JingLan0v0/jmespath@0.1.68
+moon add JingLan0v0/jmespath@0.1.69
 ```
 
 最小可执行示例的 `moon.pkg` 如下。

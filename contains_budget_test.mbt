@@ -78,3 +78,40 @@ test "membership type arity and empty inputs keep error ordering" {
     Json::boolean(false),
   )
 }
+
+///|
+test "numeric membership charges first and last hits and misses at each boundary" {
+  let cases : Array[(String, Bool, Int32)] = [
+    ("{\"a\":[5,1,2,3],\"b\":5}", true, 5),
+    ("{\"a\":[1,2,3,4,5],\"b\":5}", true, 13),
+    ("{\"a\":[1,2,3,4,5],\"b\":9}", false, 13),
+    ("{\"a\":[\"5\",true,null,{\"x\":5},5],\"b\":5}", true, 13),
+    ("{\"a\":[5,1,2,3,4,5],\"b\":5}", true, 5),
+  ]
+  for (text, expected, required) in cases {
+    let data = @json.parse(text)
+    for budget in [required, required + 1] {
+      let limits = { ..@jmespath.default_limits(), max_steps: budget, }
+      assert_eq(
+        @jmespath.search("contains(a,b)", data, limits~),
+        Json::boolean(expected),
+      )
+    }
+    for budget in [1, required - 1] {
+      let limits = { ..@jmespath.default_limits(), max_steps: budget, }
+      let code = try {
+        @jmespath.search("contains(a,b)", data, limits~) |> ignore
+        None
+      } catch {
+        @jmespath.JmesPathError(d) => Some(d.code)
+      }
+      assert_eq(code, Some("limit_exceeded"))
+    }
+  }
+  let data = @json.parse("{\"a\":[1,2,3,4,5],\"b\":9}")
+  let limits = { ..@jmespath.default_limits(), max_steps: 13, max_results: 0, }
+  assert_eq(
+    @jmespath.search("contains(a,b)", data, limits~),
+    Json::boolean(false),
+  )
+}

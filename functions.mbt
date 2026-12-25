@@ -167,11 +167,18 @@ fn function_contains(
         return Json::boolean(false)
       }
       if search is Number(needle, ..) {
-        for item in items {
-          state.charge(2)
-          if item is Number(value, ..) && value == needle {
+        let count = items.length()
+        let allowed = (state.limits.max_steps - state.steps) / 2
+        let limit = if count < allowed { count } else { allowed }
+        for i in 0..<limit {
+          if items.unsafe_get(i) is Number(value, ..) && value == needle {
+            state.steps += (i + 1) * 2
             return Json::boolean(true)
           }
+        }
+        state.steps += limit * 2
+        if limit < count {
+          fail("limit_exceeded", 0, "evaluation exceeds max_steps")
         }
         return Json::boolean(false)
       }
