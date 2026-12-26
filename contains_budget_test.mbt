@@ -115,3 +115,33 @@ test "numeric membership charges first and last hits and misses at each boundary
     Json::boolean(false),
   )
 }
+
+///|
+test "boolean membership charges each visited item once across hit and miss paths" {
+  let cases : Array[(String, Bool, Int32)] = [
+    ("{\"a\":[true,false,false],\"b\":true}", true, 5),
+    ("{\"a\":[true,false,false],\"b\":null}", false, 9),
+    ("{\"a\":[1,\"true\",null,false],\"b\":true}", false, 11),
+    ("{\"a\":[1,null,3],\"b\":null}", true, 7),
+  ]
+  for (text, expected, required) in cases {
+    let data = @json.parse(text)
+    for budget in [required, required + 1] {
+      let limits = { ..@jmespath.default_limits(), max_steps: budget, }
+      assert_eq(
+        @jmespath.search("contains(a,b)", data, limits~),
+        Json::boolean(expected),
+      )
+    }
+    for budget in [1, required - 1] {
+      let limits = { ..@jmespath.default_limits(), max_steps: budget, }
+      let code = try {
+        @jmespath.search("contains(a,b)", data, limits~) |> ignore
+        None
+      } catch {
+        @jmespath.JmesPathError(d) => Some(d.code)
+      }
+      assert_eq(code, Some("limit_exceeded"))
+    }
+  }
+}

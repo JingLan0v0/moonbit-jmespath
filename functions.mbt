@@ -197,11 +197,7 @@ fn function_contains(
       }
       if search is (Null | True | False) {
         for item in items {
-          if 1 > state.limits.max_steps - state.steps {
-            fail("limit_exceeded", 0, "evaluation exceeds max_steps")
-          }
-          state.steps += 1
-          state.tick()
+          state.charge(2)
           let hit = match (item, search) {
             (Null, Null) | (True, True) | (False, False) => true
             _ => false
