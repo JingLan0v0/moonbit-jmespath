@@ -196,15 +196,22 @@ fn function_contains(
         return Json::boolean(false)
       }
       if search is (Null | True | False) {
-        for item in items {
-          state.charge(2)
-          let hit = match (item, search) {
+        let count = items.length()
+        let allowed = (state.limits.max_steps - state.steps) / 2
+        let limit = if count < allowed { count } else { allowed }
+        for i in 0..<limit {
+          let hit = match (items.unsafe_get(i), search) {
             (Null, Null) | (True, True) | (False, False) => true
             _ => false
           }
           if hit {
+            state.steps += (i + 1) * 2
             return Json::boolean(true)
           }
+        }
+        state.steps += limit * 2
+        if limit < count {
+          fail("limit_exceeded", 0, "evaluation exceeds max_steps")
         }
         return Json::boolean(false)
       }

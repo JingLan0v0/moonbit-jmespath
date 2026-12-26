@@ -145,3 +145,68 @@ test "boolean membership charges each visited item once across hit and miss path
     }
   }
 }
+
+///|
+test "boolean membership scans only the affordable prefix and preserves remaining budget" {
+  let cases : Array[(String, Bool, Int32)] = [
+    ("{\"a\":[true,true,true],\"b\":false}", false, 9),
+    ("{\"a\":[true,true,false],\"b\":false}", true, 9),
+    ("{\"a\":[true,false,null],\"b\":null}", true, 9),
+    ("{\"a\":[false,false,false],\"b\":true}", false, 9),
+    ("{\"a\":[null],\"b\":null}", true, 5),
+    ("{\"a\":[false],\"b\":null}", false, 5),
+    ("{\"a\":[],\"b\":true}", false, 3),
+  ]
+  for (text, expected, required) in cases {
+    let data = @json.parse(text)
+    for adjustment in [-2, -1, 0, 1, 2] {
+      let limits = {
+        ..@jmespath.default_limits(),
+        max_steps: required + adjustment,
+      }
+      if adjustment < 0 {
+        let code = try {
+          @jmespath.search("contains(a,b)", data, limits~) |> ignore
+          None
+        } catch {
+          @jmespath.JmesPathError(d) => Some(d.code)
+        }
+        assert_eq(code, Some("limit_exceeded"))
+      } else {
+        assert_eq(
+          @jmespath.search("contains(a,b)", data, limits~),
+          Json::boolean(expected),
+        )
+      }
+    }
+  }
+  let miss_data = @json.parse(
+    "{\"a\":[false,false,false],\"b\":true,\"tail\":1}",
+  )
+  let hit_data = @json.parse("{\"a\":[false,true],\"b\":true,\"tail\":1}")
+  let empty_data = @json.parse("{\"a\":[],\"b\":true,\"tail\":1}")
+  for
+    (query, data, required) in [
+      ("contains(a,b) || tail", miss_data, 11),
+      ("contains(a,b) && tail", hit_data, 9),
+      ("contains(a,b) || tail", empty_data, 5),
+    ] {
+    for adjustment in [-2, -1, 0, 1, 2] {
+      let limits = {
+        ..@jmespath.default_limits(),
+        max_steps: required + adjustment,
+      }
+      if adjustment < 0 {
+        let code = try {
+          @jmespath.search(query, data, limits~) |> ignore
+          None
+        } catch {
+          @jmespath.JmesPathError(d) => Some(d.code)
+        }
+        assert_eq(code, Some("limit_exceeded"))
+      } else {
+        assert_eq(@jmespath.search(query, data, limits~), Json::number(1.0))
+      }
+    }
+  }
+}
