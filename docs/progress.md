@@ -1,3 +1,8 @@
+# moonbit-jmespath 0.1.72
+
+Published on 2026-12-26. Optimize one-key object membership, numeric extrema and reversing strings with ASCII suffixes.
+See [acceptance evidence](acceptance.md).
+
 # moonbit-jmespath 0.1.71
 
 Published on 2026-12-26. Bound boolean and null membership scans by the available step budget and charge only for visited elements.

@@ -1,5 +1,12 @@
 # MoonJMES acceptance evidence
 
+## Mooncakes 0.1.72 publication on 2026-12-26
+
+Optimize one-key object membership, numeric extrema and reversing strings with ASCII suffixes.
+
+The release source `45dabce8f2c6ea0190295e0041389502f201fb16` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/51951490695).
+The verified [133-file archive](https://download.mooncakes.io/user/JingLan0v0/jmespath/0.1.72.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.72) and registry SHA-256 `e64f07b54437d7c815f4ed52089173d2d304a00a3f1c2e8a04bf53239bd640fe`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.71 publication on 2026-12-26
 
 Bound boolean and null membership scans by the available step budget and charge only for visited elements.
