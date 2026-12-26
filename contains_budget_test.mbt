@@ -1,6 +1,10 @@
 ///|
 test "membership candidate changes preserve exact work and discard open cursors" {
   let cases = [
+    ("{\"a\":[{},[0],[]],\"b\":[]}", 9, true),
+    ("{\"a\":[[],{\"x\":1},{}],\"b\":{}}", 9, true),
+    ("{\"a\":[[],[0],null],\"b\":{}}", 9, false),
+    ("{\"a\":[{},[],null],\"b\":[]}", 7, true),
     (
       "{\"a\":[{\"x\":[0],\"y\":9},{\"x\":[1],\"y\":9}],\"b\":{\"x\":[1],\"y\":9}}",
       15, true,

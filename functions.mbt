@@ -215,6 +215,27 @@ fn function_contains(
         }
         return Json::boolean(false)
       }
+      let empty_array = search is Array(xs) && xs.is_empty()
+      if empty_array || (search is Object(fields) && fields.is_empty()) {
+        let count = items.length()
+        let limit = count.min((state.limits.max_steps - state.steps) / 2)
+        for i in 0..<limit {
+          let hit = match items.unsafe_get(i) {
+            Array(values) => empty_array && values.is_empty()
+            Object(entries) => !empty_array && entries.is_empty()
+            _ => false
+          }
+          if hit {
+            state.steps += (i + 1) * 2
+            return Json::boolean(true)
+          }
+        }
+        state.steps += limit * 2
+        if limit < count {
+          fail("limit_exceeded", 0, "evaluation exceeds max_steps")
+        }
+        return Json::boolean(false)
+      }
       let needle_object : (String, Json)? = match search {
         Object(entries) =>
           if entries.length() == 1 {
