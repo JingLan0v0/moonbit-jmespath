@@ -236,6 +236,20 @@ fn function_contains(
         }
         return Json::boolean(false)
       }
+      if search is Array(keys) &&
+        keys.length() == 1 &&
+        keys[0] is Number(key, ..) {
+        for item in items {
+          state.charge(2)
+          if item is Array(values) && values.length() == 1 {
+            state.tick()
+            if values[0] is Number(value, ..) && value == key {
+              return Json::boolean(true)
+            }
+          }
+        }
+        return Json::boolean(false)
+      }
       let needle_object : (String, Json)? = match search {
         Object(entries) =>
           if entries.length() == 1 {
