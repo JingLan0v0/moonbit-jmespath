@@ -1,5 +1,12 @@
 # MoonJMES acceptance evidence
 
+## Mooncakes 0.1.76 publication on 2026-12-26
+
+Compare singleton string arrays directly in contains, preserving UTF-16 work charges.
+
+The release source `fdb8a469cbccde9e5e5f9a850c900d26823966a5` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/51967687721).
+The verified [133-file archive](https://download.mooncakes.io/user/JingLan0v0/jmespath/0.1.76.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.76) and registry SHA-256 `7d5c2aecb2e5a67cda05dcdb33ec6bd2cd12fec28c6da098057034e3242e1981`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.75 publication on 2026-12-26
 
 Compare singleton numeric array needles directly while retaining exact evaluation charges.
