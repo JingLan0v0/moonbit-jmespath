@@ -1,5 +1,12 @@
 # MoonJMES acceptance evidence
 
+## Mooncakes 0.1.70 publication on 2026-12-26
+
+Charge two steps together per visited array item for boolean and null membership checks.
+
+The release source `91a811545296acd68baa2336dee6bd68cd8aa8f3` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/51891396015).
+The verified [133-file archive](https://download.mooncakes.io/user/JingLan0v0/jmespath/0.1.70.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.70) and registry SHA-256 `e04c5fa17e62657b81491b27c9c02a9f7f27e491e552cd0ed75f299d21535fea`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.69 publication on 2026-12-25
 
 Batch numeric array membership accounting within the remaining step budget.

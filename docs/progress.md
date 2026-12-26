@@ -1,3 +1,8 @@
+# moonbit-jmespath 0.1.70
+
+Published on 2026-12-26. Charge two steps together per visited array item for boolean and null membership checks.
+See [acceptance evidence](acceptance.md).
+
 # moonbit-jmespath 0.1.69
 
 Published on 2026-12-25. Batch numeric array membership accounting within the remaining step budget.
