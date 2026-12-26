@@ -819,13 +819,23 @@ fn evaluate_function(
       }
       for i in 1..<values.length() {
         guard values[i] is Object(entries) else { return invalid_type(name) }
-        entries.each((key, value) => {
-          state.tick()
-          if !result.contains(key) {
-            state.add_results(1)
-          }
-          result[key] = value
-        })
+        let size = entries.length()
+        if size >= 8 &&
+          size <= state.limits.max_steps - state.steps &&
+          size <= state.limits.max_results - state.results {
+          let before = result.length()
+          state.charge(size)
+          entries.each((key, value) => result[key] = value)
+          state.add_results(result.length() - before)
+        } else {
+          entries.each((key, value) => {
+            state.tick()
+            if !result.contains(key) {
+              state.add_results(1)
+            }
+            result[key] = value
+          })
+        }
       }
       Json::object(result)
     }

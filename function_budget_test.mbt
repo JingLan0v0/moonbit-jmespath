@@ -494,3 +494,17 @@ test "reverse preserves surrogate pairs at the ASCII suffix boundary" {
   assert_function_work("reverse(@)", "\"abc\"", 5, "\"cba\"")
   assert_function_work("reverse(@)", "\"\"", 2, "\"\"")
 }
+
+///|
+test "wide merge charges overwritten and new keys separately" {
+  let raw =
+    #|{"a":{"a":1,"b":2},"b":{"b":3,"c":4,"d":5,"e":6,"f":7,"g":8,"h":9,"i":10}}
+  let expected =
+    #|{"a":1,"b":3,"c":4,"d":5,"e":6,"f":7,"g":8,"h":9,"i":10}
+  assert_function_work("merge(a,b)", raw, 13, expected)
+  assert_result_work("merge(a,b)", raw, 9, expected)
+  assert_eq(
+    @jmespath.search("merge(a,b)", @json.parse(raw)).stringify(),
+    expected,
+  )
+}
