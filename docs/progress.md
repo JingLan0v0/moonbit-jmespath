@@ -1,3 +1,8 @@
+# moonbit-jmespath 0.1.73
+
+Published on 2026-12-26. Batch wide object merges when both budgets cover every key, charging results only for distinct additions.
+See [acceptance evidence](acceptance.md).
+
 # moonbit-jmespath 0.1.72
 
 Published on 2026-12-26. Optimize one-key object membership, numeric extrema and reversing strings with ASCII suffixes.

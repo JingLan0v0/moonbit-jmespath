@@ -1,5 +1,12 @@
 # MoonJMES acceptance evidence
 
+## Mooncakes 0.1.73 publication on 2026-12-26
+
+Batch wide object merges when both budgets cover every key, charging results only for distinct additions.
+
+The release source `0ffb4806ceadb4cccd91673af3bf34ec9e071946` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/51957409989).
+The verified [133-file archive](https://download.mooncakes.io/user/JingLan0v0/jmespath/0.1.73.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.73) and registry SHA-256 `1741d88b426f5c5a92c1d81b35f51b21d163ad461535013c14495f61ee37f792`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.72 publication on 2026-12-26
 
 Optimize one-key object membership, numeric extrema and reversing strings with ASCII suffixes.
