@@ -1,3 +1,8 @@
+# moonbit-jmespath 0.1.75
+
+Published on 2026-12-26. Compare singleton numeric array needles directly while retaining exact evaluation charges.
+See [acceptance evidence](acceptance.md).
+
 # moonbit-jmespath 0.1.74
 
 Published on 2026-12-26. Scan empty array and object membership within the remaining evaluation budget.

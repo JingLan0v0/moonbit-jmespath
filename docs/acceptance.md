@@ -1,5 +1,12 @@
 # MoonJMES acceptance evidence
 
+## Mooncakes 0.1.75 publication on 2026-12-26
+
+Compare singleton numeric array needles directly while retaining exact evaluation charges.
+
+The release source `384cb07fce1996734a6cf3921b47f4cd50f79a70` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/51965434061).
+The verified [133-file archive](https://download.mooncakes.io/user/JingLan0v0/jmespath/0.1.75.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.75) and registry SHA-256 `a73fa19ba67a13ae6045753184a8c34a6b92079fb4bd0cca516d6521f9d1011d`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.74 publication on 2026-12-26
 
 Scan empty array and object membership within the remaining evaluation budget.
