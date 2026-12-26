@@ -470,3 +470,27 @@ test "extrema by field or identity charge all keys before validating their types
     }
   }
 }
+
+///|
+test "numeric extrema charge validation before comparisons" {
+  assert_function_work("max(@)", "[5,5,-2]", 7, "5")
+  assert_function_work("min(@)", "[5,5,-2]", 7, "-2")
+  for budget in [4, 5] {
+    let limits = { ..@jmespath.default_limits(), max_steps: budget, }
+    let data = @json.parse("[1,2,false]")
+    let code = try {
+      @jmespath.search("max(@)", data, limits~) |> ignore
+      ""
+    } catch {
+      @jmespath.JmesPathError(d) => d.code
+    }
+    assert_eq(code, if budget == 4 { "limit_exceeded" } else { "invalid_type" })
+  }
+}
+
+///|
+test "reverse preserves surrogate pairs at the ASCII suffix boundary" {
+  assert_function_work("reverse(@)", "\"a月😀abc\"", 9, "\"cba😀月a\"")
+  assert_function_work("reverse(@)", "\"abc\"", 5, "\"cba\"")
+  assert_function_work("reverse(@)", "\"\"", 2, "\"\"")
+}

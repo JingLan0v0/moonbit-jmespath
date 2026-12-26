@@ -225,27 +225,65 @@ fn function_contains(
         _ => None
       }
       let stack : Array[EqualityFrame] = []
-      for item in items {
-        if needle_object is Some((needle_key, needle_value)) {
-          if item is Object(candidate) &&
-            candidate.length() == 1 &&
-            candidate.get(needle_key) is Some(value) {
-            state.tick()
-            if 1 > state.limits.max_steps - state.steps {
-              fail("limit_exceeded", 0, "evaluation exceeds max_steps")
+      match needle_object {
+        Some((needle_key, needle_value)) => {
+          let key_length = needle_key.length()
+          for item in items {
+            if item is Object(candidate) &&
+              candidate.length() == 1 &&
+              candidate.get(needle_key) is Some(value) {
+              state.tick()
+              if 1 > state.limits.max_steps - state.steps {
+                fail("limit_exceeded", 0, "evaluation exceeds max_steps")
+              }
+              state.steps += 1
+              state.charge(key_length)
+              let mut equal = false
+              match needle_value {
+                Number(expected, ..) => {
+                  state.tick()
+                  equal = value is Number(actual, ..) && actual == expected
+                }
+                String(expected) => {
+                  state.tick()
+                  if value is String(actual) {
+                    state.charge(Int32::max(actual.length(), expected.length()))
+                    equal = actual == expected
+                  }
+                }
+                Null => {
+                  state.tick()
+                  equal = value is Null
+                }
+                True => {
+                  state.tick()
+                  equal = value is True
+                }
+                False => {
+                  state.tick()
+                  equal = value is False
+                }
+                Array(_) | Object(_) =>
+                  equal = json_equal(value, needle_value, state, stack~)
+              }
+              if equal {
+                return Json::boolean(true)
+              }
+              continue
             }
-            state.steps += 1
-            state.charge(needle_key.length())
-            if json_equal(value, needle_value, state, stack~) {
+            state.tick()
+            if json_equal(item, search, state, stack~) {
               return Json::boolean(true)
             }
-            continue
           }
         }
-        state.tick()
-        if json_equal(item, search, state, stack~) {
-          return Json::boolean(true)
-        }
+        None =>
+          for item in items {
+            state.tick()
+            if json_equal(item, search, state, stack~) {
+              return Json::boolean(true)
+            }
+          }
       }
       Json::boolean(false)
     }
@@ -447,17 +485,16 @@ fn function_extreme(
   if items.is_empty() {
     return Json::null()
   }
-  let kind = homogeneous_order(items, name, state)
   let mut best = items[0]
-  if kind == 1 {
-    guard items[0] is Number(first, ..) else { return invalid_type(name) }
+  if best is Number(first, ..) {
     let mut best_number = first
     let count = items.length()
     let available = state.limits.max_steps - state.steps
-    let limit = (count - 1).min(available) + 1
+    let limit = count.min(available)
     if maximum {
       for i in 1..<limit {
         guard items.unsafe_get(i) is Number(number, ..) else {
+          state.steps += i + 1
           return invalid_type(name)
         }
         if number > best_number {
@@ -468,6 +505,7 @@ fn function_extreme(
     } else {
       for i in 1..<limit {
         guard items.unsafe_get(i) is Number(number, ..) else {
+          state.steps += i + 1
           return invalid_type(name)
         }
         if number < best_number {
@@ -476,12 +514,14 @@ fn function_extreme(
         }
       }
     }
-    state.steps += limit - 1
+    state.steps += limit
     if limit < count {
       fail("limit_exceeded", 0, "evaluation exceeds max_steps")
     }
+    state.charge(count - 1)
     return best
   }
+  ignore(homogeneous_order(items, name, state))
   for i = 1; i < items.length(); i = i + 1 {
     let order = compare_string_keys(items[i], best, state)
     if (maximum && order > 0) || (!maximum && order < 0) {
@@ -811,9 +851,20 @@ fn evaluate_function(
         }
         String(text) => {
           state.charge(text.length())
-          let reversed = StringBuilder()
-          for c in text.rev_iter() {
-            reversed.write_char(c)
+          let reversed = StringBuilder(size_hint=text.length())
+          let mut end = text.length()
+          while end > 0 {
+            let unit = text.unsafe_get(end - 1)
+            if unit > 127 {
+              break
+            }
+            reversed.write_char(unit.unsafe_to_char())
+            end -= 1
+          }
+          if end > 0 {
+            for c in text.unsafe_view(start=0, end~).rev_iter() {
+              reversed.write_char(c)
+            }
           }
           Json::string(reversed.to_string())
         }

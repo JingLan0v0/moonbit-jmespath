@@ -210,3 +210,36 @@ test "boolean membership scans only the affordable prefix and preserves remainin
     }
   }
 }
+
+///|
+test "single-key object membership preserves scalar work boundaries and fallback order" {
+  let cases : Array[(String, Bool, Int32)] = [
+    ("{\"a\":[{\"x\":1},{\"x\":2}],\"b\":{\"x\":2}}", true, 11),
+    ("{\"a\":[{\"x\":1},{\"x\":2}],\"b\":{\"x\":9}}", false, 11),
+    (
+      "{\"a\":[{\"k\":\"abc\"},{\"k\":\"abd\"}],\"b\":{\"k\":\"abd\"}}", true, 17,
+    ),
+    ("{\"a\":[{\"x\":null},{\"x\":false}],\"b\":{\"x\":false}}", true, 11),
+    ("{\"a\":[{\"x\":false},{\"x\":true}],\"b\":{\"x\":true}}", true, 11),
+    ("{\"a\":[{\"x\":[1]},{\"x\":[2]}],\"b\":{\"x\":[2]}}", true, 13),
+    ("{\"a\":[1,{\"x\":2}],\"b\":{\"x\":2}}", true, 9),
+  ]
+  for (text, expected, required) in cases {
+    let data = @json.parse(text)
+    for budget in [required, required + 1] {
+      let limits = { ..@jmespath.default_limits(), max_steps: budget, }
+      assert_eq(
+        @jmespath.search("contains(a,b)", data, limits~),
+        Json::boolean(expected),
+      )
+    }
+    let limits = { ..@jmespath.default_limits(), max_steps: required - 1, }
+    let code = try {
+      @jmespath.search("contains(a,b)", data, limits~) |> ignore
+      None
+    } catch {
+      @jmespath.JmesPathError(d) => Some(d.code)
+    }
+    assert_eq(code, Some("limit_exceeded"))
+  }
+}
