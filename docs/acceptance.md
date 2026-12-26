@@ -1,5 +1,12 @@
 # MoonJMES acceptance evidence
 
+## Mooncakes 0.1.74 publication on 2026-12-26
+
+Scan empty array and object membership within the remaining evaluation budget.
+
+The release source `c5ed643f21679ce902aec741dd8fdcdd9c3c1e54` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/51963153999).
+The verified [133-file archive](https://download.mooncakes.io/user/JingLan0v0/jmespath/0.1.74.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.74) and registry SHA-256 `d60b898c204ccc7f599f577a0ec2f29cf490524d7d551de09f2b4174e1351f33`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.73 publication on 2026-12-26
 
 Batch wide object merges when both budgets cover every key, charging results only for distinct additions.

@@ -1,3 +1,8 @@
+# moonbit-jmespath 0.1.74
+
+Published on 2026-12-26. Scan empty array and object membership within the remaining evaluation budget.
+See [acceptance evidence](acceptance.md).
+
 # moonbit-jmespath 0.1.73
 
 Published on 2026-12-26. Batch wide object merges when both budgets cover every key, charging results only for distinct additions.
