@@ -1,3 +1,8 @@
+# moonbit-jmespath 0.1.77
+
+Published on 2026-12-27. Reduce JSON traversal and evaluation overhead on wide inputs, filters and sorting.
+See [acceptance evidence](acceptance.md).
+
 # moonbit-jmespath 0.1.76
 
 Published on 2026-12-26. Compare singleton string arrays directly in contains, preserving UTF-16 work charges.

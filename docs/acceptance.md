@@ -1,5 +1,12 @@
 # MoonJMES acceptance evidence
 
+## Mooncakes 0.1.77 publication on 2026-12-27
+
+Reduce JSON traversal and evaluation overhead on wide inputs, filters and sorting.
+
+The release source `35895747fd7123601cd2e05d321ad0596ea3e18c` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/52105954849).
+The verified [133-file archive](https://download.mooncakes.io/user/JingLan0v0/jmespath/0.1.77.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.77) and registry SHA-256 `129c81e5cf2a0b5d6ec70b3a3de24dc48da52fcdfaee4d489bea8a9d02b6aa46`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.76 publication on 2026-12-26
 
 Compare singleton string arrays directly in contains, preserving UTF-16 work charges.
