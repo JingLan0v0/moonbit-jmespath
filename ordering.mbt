@@ -27,20 +27,42 @@ fn bounded_sort_numeric(
     }
   }
   let mut source_keys : Array[Double] = Array(capacity=length)
-  for key in keys {
+  let mut key_index = 0
+  while key_index + 1 < length {
     source_keys.push(
-      match key {
+      match keys.unsafe_get(key_index) {
+        Number(value, ..) => value
+        _ => 0.0
+      },
+    )
+    source_keys.push(
+      match keys.unsafe_get(key_index + 1) {
+        Number(value, ..) => value
+        _ => 0.0
+      },
+    )
+    key_index += 2
+  }
+  if key_index < length {
+    source_keys.push(
+      match keys.unsafe_get(key_index) {
         Number(value, ..) => value
         _ => 0.0
       },
     )
   }
-  let mut target_keys = source_keys.copy()
+  let mut target_keys : Array[Double] = Array::make(length, 0.0)
   let mut source = items.copy()
   let mut target = items.copy()
   let mut width = 1
+  let max_steps = state.limits.max_steps
+  let mut steps = state.steps
   while width < length {
-    state.charge(length)
+    if length > max_steps - steps {
+      state.steps = steps
+      fail("limit_exceeded", 0, "evaluation exceeds max_steps")
+    }
+    steps += length
     let mut start = 0
     while start < length {
       let middle = (start + width).min(length)
@@ -48,27 +70,45 @@ fn bounded_sort_numeric(
       let mut left = start
       let mut right = middle
       let mut output = start
+      let mut left_key = source_keys.unsafe_get(left)
+      let mut right_key = if right < end {
+        source_keys.unsafe_get(right)
+      } else {
+        0.0
+      }
       while left < middle && right < end {
-        state.tick()
-        if source_keys.unsafe_get(left) > source_keys.unsafe_get(right) {
-          target_keys.unsafe_set(output, source_keys.unsafe_get(right))
+        if steps >= max_steps {
+          state.steps = steps
+          fail("limit_exceeded", 0, "evaluation exceeds max_steps")
+        }
+        steps += 1
+        if left_key > right_key {
+          target_keys.unsafe_set(output, right_key)
           target.unsafe_set(output, source.unsafe_get(right))
           right += 1
+          if right < end {
+            right_key = source_keys.unsafe_get(right)
+          }
         } else {
-          target_keys.unsafe_set(output, source_keys.unsafe_get(left))
+          target_keys.unsafe_set(output, left_key)
           target.unsafe_set(output, source.unsafe_get(left))
           left += 1
+          if left < middle {
+            left_key = source_keys.unsafe_get(left)
+          }
         }
         output += 1
       }
       while left < middle {
-        target_keys.unsafe_set(output, source_keys.unsafe_get(left))
+        let tail_left_key = source_keys.unsafe_get(left)
+        target_keys.unsafe_set(output, tail_left_key)
         target.unsafe_set(output, source.unsafe_get(left))
         left += 1
         output += 1
       }
       while right < end {
-        target_keys.unsafe_set(output, source_keys.unsafe_get(right))
+        let tail_right_key = source_keys.unsafe_get(right)
+        target_keys.unsafe_set(output, tail_right_key)
         target.unsafe_set(output, source.unsafe_get(right))
         right += 1
         output += 1
@@ -83,6 +123,7 @@ fn bounded_sort_numeric(
     target = previous
     width *= 2
   }
+  state.steps = steps
   source
 }
 

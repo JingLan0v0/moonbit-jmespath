@@ -63,16 +63,29 @@ fn homogeneous_order(
   if values.is_empty() {
     return 0
   }
-  match values[0] {
+  match values.unsafe_get(0) {
     Number(_, ..) => {
       let count = values.length()
       let available = state.limits.max_steps - state.steps
       let limit = if count < available { count } else { available }
-      for i in 0..<limit {
+      let mut i = 0
+      while i + 1 < limit {
         if !(values.unsafe_get(i) is Number(_, ..)) {
           state.steps += i + 1
           return invalid_type(name)
         }
+        if !(values.unsafe_get(i + 1) is Number(_, ..)) {
+          state.steps += i + 2
+          return invalid_type(name)
+        }
+        i += 2
+      }
+      if i < limit {
+        if !(values.unsafe_get(i) is Number(_, ..)) {
+          state.steps += i + 1
+          return invalid_type(name)
+        }
+        i += 1
       }
       state.steps += limit
       if limit < count {
@@ -84,11 +97,24 @@ fn homogeneous_order(
       let count = values.length()
       let available = state.limits.max_steps - state.steps
       let limit = if count < available { count } else { available }
-      for i in 0..<limit {
+      let mut i = 0
+      while i + 1 < limit {
         if !(values.unsafe_get(i) is String(_)) {
           state.steps += i + 1
           return invalid_type(name)
         }
+        if !(values.unsafe_get(i + 1) is String(_)) {
+          state.steps += i + 2
+          return invalid_type(name)
+        }
+        i += 2
+      }
+      if i < limit {
+        if !(values.unsafe_get(i) is String(_)) {
+          state.steps += i + 1
+          return invalid_type(name)
+        }
+        i += 1
       }
       state.steps += limit
       if limit < count {
@@ -123,6 +149,17 @@ fn function_length(value : Json, state : EvalState) -> Json raise JmesPathError 
         fail("limit_exceeded", 0, "evaluation exceeds max_steps")
       }
       let mut index = 0
+      while index + 8 <= length &&
+            text.unsafe_get(index) < 0xd800 &&
+            text.unsafe_get(index + 1) < 0xd800 &&
+            text.unsafe_get(index + 2) < 0xd800 &&
+            text.unsafe_get(index + 3) < 0xd800 &&
+            text.unsafe_get(index + 4) < 0xd800 &&
+            text.unsafe_get(index + 5) < 0xd800 &&
+            text.unsafe_get(index + 6) < 0xd800 &&
+            text.unsafe_get(index + 7) < 0xd800 {
+        index += 8
+      }
       while index < length && text.unsafe_get(index) < 0xd800 {
         index += 1
       }
@@ -170,11 +207,32 @@ fn function_contains(
         let count = items.length()
         let allowed = (state.limits.max_steps - state.steps) / 2
         let limit = if count < allowed { count } else { allowed }
-        for i in 0..<limit {
+        let mut i = 0
+        while i + 3 < limit {
           if items.unsafe_get(i) is Number(value, ..) && value == needle {
             state.steps += (i + 1) * 2
             return Json::boolean(true)
           }
+          if items.unsafe_get(i + 1) is Number(value, ..) && value == needle {
+            state.steps += (i + 2) * 2
+            return Json::boolean(true)
+          }
+          if items.unsafe_get(i + 2) is Number(value, ..) && value == needle {
+            state.steps += (i + 3) * 2
+            return Json::boolean(true)
+          }
+          if items.unsafe_get(i + 3) is Number(value, ..) && value == needle {
+            state.steps += (i + 4) * 2
+            return Json::boolean(true)
+          }
+          i += 4
+        }
+        while i < limit {
+          if items.unsafe_get(i) is Number(value, ..) && value == needle {
+            state.steps += (i + 1) * 2
+            return Json::boolean(true)
+          }
+          i += 1
         }
         state.steps += limit * 2
         if limit < count {
@@ -185,9 +243,16 @@ fn function_contains(
       if search is String(needle) {
         let width = needle.length()
         for item in items {
-          state.charge(2)
+          if 2 > state.limits.max_steps - state.steps {
+            fail("limit_exceeded", 0, "evaluation exceeds max_steps")
+          }
+          state.steps += 2
           if item is String(text) {
-            state.charge(text.length().max(width))
+            let cost = text.length().max(width)
+            if cost > state.limits.max_steps - state.steps {
+              fail("limit_exceeded", 0, "evaluation exceeds max_steps")
+            }
+            state.steps += cost
             if text == needle {
               return Json::boolean(true)
             }
@@ -199,7 +264,8 @@ fn function_contains(
         let count = items.length()
         let allowed = (state.limits.max_steps - state.steps) / 2
         let limit = if count < allowed { count } else { allowed }
-        for i in 0..<limit {
+        let mut i = 0
+        while i < limit {
           let hit = match (items.unsafe_get(i), search) {
             (Null, Null) | (True, True) | (False, False) => true
             _ => false
@@ -208,6 +274,7 @@ fn function_contains(
             state.steps += (i + 1) * 2
             return Json::boolean(true)
           }
+          i += 1
         }
         state.steps += limit * 2
         if limit < count {
@@ -219,7 +286,8 @@ fn function_contains(
       if empty_array || (search is Object(fields) && fields.is_empty()) {
         let count = items.length()
         let limit = count.min((state.limits.max_steps - state.steps) / 2)
-        for i in 0..<limit {
+        let mut i = 0
+        while i < limit {
           let hit = match items.unsafe_get(i) {
             Array(values) => empty_array && values.is_empty()
             Object(entries) => !empty_array && entries.is_empty()
@@ -229,6 +297,7 @@ fn function_contains(
             state.steps += (i + 1) * 2
             return Json::boolean(true)
           }
+          i += 1
         }
         state.steps += limit * 2
         if limit < count {
@@ -236,35 +305,36 @@ fn function_contains(
         }
         return Json::boolean(false)
       }
-      if search is Array(keys) &&
-        keys.length() == 1 &&
-        keys[0] is Number(key, ..) {
-        for item in items {
-          state.charge(2)
-          if item is Array(values) && values.length() == 1 {
-            state.tick()
-            if values[0] is Number(value, ..) && value == key {
-              return Json::boolean(true)
-            }
-          }
-        }
-        return Json::boolean(false)
-      }
-      if search is Array(keys) && keys.length() == 1 && keys[0] is String(key) {
-        let width = key.length()
-        for item in items {
-          state.charge(2)
-          if item is Array(values) && values.length() == 1 {
-            state.tick()
-            if values[0] is String(value) {
-              state.charge(width.max(value.length()))
-              if value == key {
+      if search is Array(keys) && keys.length() == 1 {
+        let key = keys.unsafe_get(0)
+        if key is Number(expected, ..) {
+          for item in items {
+            state.charge(2)
+            if item is Array(values) && values.length() == 1 {
+              state.tick()
+              if values.unsafe_get(0) is Number(value, ..) && value == expected {
                 return Json::boolean(true)
               }
             }
           }
+          return Json::boolean(false)
         }
-        return Json::boolean(false)
+        if key is String(expected) {
+          let width = expected.length()
+          for item in items {
+            state.charge(2)
+            if item is Array(values) && values.length() == 1 {
+              state.tick()
+              if values.unsafe_get(0) is String(value) {
+                state.charge(width.max(value.length()))
+                if value == expected {
+                  return Json::boolean(true)
+                }
+              }
+            }
+          }
+          return Json::boolean(false)
+        }
       }
       let needle_object : (String, Json)? = match search {
         Object(entries) =>
@@ -322,7 +392,10 @@ fn function_contains(
               }
               continue
             }
-            state.tick()
+            if 1 > state.limits.max_steps - state.steps {
+              fail("limit_exceeded", 0, "evaluation exceeds max_steps")
+            }
+            state.steps += 1
             if json_equal(item, search, state, stack~) {
               return Json::boolean(true)
             }
@@ -330,7 +403,10 @@ fn function_contains(
         }
         None =>
           for item in items {
-            state.tick()
+            if 1 > state.limits.max_steps - state.steps {
+              fail("limit_exceeded", 0, "evaluation exceeds max_steps")
+            }
+            state.steps += 1
             if json_equal(item, search, state, stack~) {
               return Json::boolean(true)
             }
@@ -585,10 +661,11 @@ fn function_extreme(
 ///|
 fn function_sort(value : Json, state : EvalState) -> Json raise JmesPathError {
   guard value is Array(items) else { return invalid_type("sort") }
-  state.add_results(items.length())
+  let count = items.length()
+  state.add_results(count)
   let kind = homogeneous_order(items, "sort", state)
-  if items.length() <= 1 {
-    state.charge(items.length() * 2)
+  if count <= 1 {
+    state.charge(count * 2)
     return Json::array(items.copy())
   }
   let ordered = if kind == 1 {
@@ -613,12 +690,18 @@ fn json_type(value : Json) -> String {
 
 ///|
 fn field_values(items : Array[Json], key : String) -> Array[Json] {
-  items.map(item => {
-    match item {
-      Object(fields) => fields.get(key).unwrap_or(Json::null())
-      _ => Json::null()
+  let count = items.length()
+  let values = Array::make(count, Json::null())
+  let mut i = 0
+  while i < count {
+    if items.unsafe_get(i) is Object(fields) && !fields.is_empty() {
+      if fields.get(key) is Some(value) {
+        values.unsafe_set(i, value)
+      }
     }
-  })
+    i += 1
+  }
+  values
 }
 
 ///|
@@ -647,13 +730,13 @@ fn evaluate_expref_function(
       count <= state.limits.max_steps - state.steps {
       match reference {
         Current => {
-          state.charge(count)
-          state.add_results(count)
+          state.steps += count
+          state.results += count
           return Json::array(items.copy())
         }
         Field(key) => {
-          state.charge(count)
-          state.add_results(count)
+          state.steps += count
+          state.results += count
           return Json::array(field_values(items, key))
         }
         _ => ()
@@ -667,7 +750,10 @@ fn evaluate_expref_function(
     let mapped : Array[Json] = Array(capacity~)
     for item in items {
       let value = evaluate(reference, item, state)
-      state.add_results(1)
+      if 1 > state.limits.max_results - state.results {
+        fail("limit_exceeded", 0, "evaluation exceeds max_results")
+      }
+      state.results += 1
       mapped.push(value)
     }
     return Json::array(mapped)
@@ -785,6 +871,7 @@ fn evaluate_function(
       let batch_ticks = items.length() <= state.limits.max_steps - state.steps
       if batch_ticks {
         state.charge(items.length())
+        let separator_size = separator.length()
         guard items[0] is String(first) else { return invalid_type(name) }
         if first.length() > 16777216 - units {
           fail("limit_exceeded", 0, "join exceeds string size budget")
@@ -792,8 +879,9 @@ fn evaluate_function(
         units += first.length()
         output.write_string(first)
         for i in 1..<items.length() {
-          guard items[i] is String(text) else { return invalid_type(name) }
-          let separator_size = separator.length()
+          guard items.unsafe_get(i) is String(text) else {
+            return invalid_type(name)
+          }
           if separator_size > 16777216 - units {
             fail("limit_exceeded", 0, "join exceeds string size budget")
           }
@@ -813,10 +901,12 @@ fn evaluate_function(
         }
         units += first.length()
         output.write_string(first)
+        let separator_size = separator.length()
         for i in 1..<items.length() {
           state.tick()
-          guard items[i] is String(text) else { return invalid_type(name) }
-          let separator_size = separator.length()
+          guard items.unsafe_get(i) is String(text) else {
+            return invalid_type(name)
+          }
           if separator_size > 16777216 - units {
             fail("limit_exceeded", 0, "join exceeds string size budget")
           }
@@ -963,10 +1053,11 @@ fn evaluate_function(
         Number(_, ..) => values[0]
         String(text) => {
           let limit = text.length().min(state.limits.max_steps - state.steps)
-          for i in 0..<limit {
+          let mut i = 0
+          while i < limit {
             let unit = text.unsafe_get(i)
-            if !(ascii_digit(unit) ||
-              ascii_space(unit) ||
+            if !((unit >= 48 && unit <= 57) ||
+              (unit == 32 || unit == 9 || unit == 10 || unit == 13) ||
               unit == 45 ||
               unit == 43 ||
               unit == 46 ||
@@ -975,6 +1066,7 @@ fn evaluate_function(
               state.charge(i + 1)
               return Json::null()
             }
+            i += 1
           }
           state.charge(text.length())
           match parse_number_text(text) {

@@ -198,3 +198,53 @@ test "alternating JSON containers preserve the depth boundary" {
     Some(("limit_exceeded", "JSON value exceeds depth 256")),
   )
 }
+
+///|
+test "wide root pretty budgets retain indentation and separators" {
+  let array = Json::array(Array::make(8, Json::null()))
+  let array_budget = measure_json(array, true)
+  assert_eq((array_budget.nodes, array_budget.units), (9, 86))
+  let indented_array = measure_json(array, true, initial_depth=1)
+  assert_eq((indented_array.nodes, indented_array.units), (9, 106))
+  let entries : Map[String, Json] = Map([])
+  for i in 0..<8 {
+    entries.set(i.to_string(), Json::null())
+  }
+  let object = Json::object(entries)
+  let object_budget = measure_json(object, true)
+  assert_eq((object_budget.nodes, object_budget.units), (9, 126))
+  let indented_object = measure_json(object, true, initial_depth=1)
+  assert_eq((indented_object.nodes, indented_object.units), (9, 146))
+  let compact_array = measure_json(array, false)
+  assert_eq((compact_array.nodes, compact_array.units), (9, 50))
+  let compact_object = measure_json(object, false)
+  assert_eq((compact_object.nodes, compact_object.units), (9, 90))
+}
+
+///|
+test "wide pretty nested arrays reject output beyond 16 Mi UTF-16 units" {
+  let mut inner = Json::array(Array::make(600000, Json::null()))
+  for _ in 0..<10 {
+    inner = Json::array([inner])
+  }
+  let items = Array::make(8, Json::null())
+  items[0] = inner
+  let root = Json::array(items)
+  let diagnostic = try {
+    measure_json(root, true) |> ignore
+    None
+  } catch {
+    JmesPathError(d) => Some((d.code, d.offset, d.message))
+  }
+  let expected = Some(
+    ("limit_exceeded", 0, "JSON output estimate exceeds 16 Mi UTF-16 units"),
+  )
+  assert_eq(diagnostic, expected)
+  let output_diagnostic = try {
+    stringify_bounded(root, pretty=true) |> ignore
+    None
+  } catch {
+    JmesPathError(d) => Some((d.code, d.offset, d.message))
+  }
+  assert_eq(output_diagnostic, expected)
+}

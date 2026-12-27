@@ -2,6 +2,7 @@
 priv struct EqualityArrayCursor {
   left : Array[Json]
   right : Array[Json]
+  size : Int32
   mut index : Int32
 }
 
@@ -18,60 +19,105 @@ fn json_equal(
   state : EvalState,
   stack~ : Array[EqualityFrame] = [],
 ) -> Bool raise JmesPathError {
-  stack.clear()
+  if !stack.is_empty() {
+    stack.clear()
+  }
+  let max_steps = state.limits.max_steps
   compare~: for a = left, b = right {
-    state.tick()
+    if 1 > max_steps - state.steps {
+      fail("limit_exceeded", 0, "evaluation exceeds max_steps")
+    }
+    state.steps += 1
     match (a, b) {
       (Null, Null) | (True, True) | (False, False) => ()
       (Number(x, ..), Number(y, ..)) => if x != y { return false }
       (String(x), String(y)) => {
-        state.charge(Int32::max(x.length(), y.length()))
-        if x != y {
+        let x_size = x.length()
+        let y_size = y.length()
+        let cost = if x_size > y_size { x_size } else { y_size }
+        if cost > max_steps - state.steps {
+          fail("limit_exceeded", 0, "evaluation exceeds max_steps")
+        }
+        state.steps += cost
+        if x_size != y_size || x != y {
           return false
         }
       }
       (Array(x), Array(y)) => {
-        if x.length() != y.length() {
+        let size = x.length()
+        if size != y.length() {
           return false
         }
-        if x.length() == 1 {
-          continue compare~ x[0], y[0]
+        if size == 1 {
+          continue compare~ x.unsafe_get(0), y.unsafe_get(0)
         }
-        if x.length() > 0 {
-          stack.push(Arrays({ left: x, right: y, index: 0, }))
+        if size > 0 {
+          stack.push(Arrays({ left: x, right: y, size, index: 0, }))
         }
       }
       (Object(x), Object(y)) => {
-        if x.length() != y.length() {
+        let size = x.length()
+        if size != y.length() {
           return false
         }
-        if x.length() == 1 && x.iter().next() is Some((key, value)) {
-          state.charge(key.length())
+        if size == 1 && x.iter().next() is Some((key, value)) {
+          let cost = key.length()
+          if cost > max_steps - state.steps {
+            fail("limit_exceeded", 0, "evaluation exceeds max_steps")
+          }
+          state.steps += cost
           guard y.get(key) is Some(other_value) else { return false }
           continue compare~ value, other_value
         }
-        if x.length() > 0 {
+        if size > 0 {
           stack.push(Objects(x.iter(), y))
         }
       }
       _ => return false
     }
-    while !stack.is_empty() {
-      match stack.unsafe_get(stack.length() - 1) {
+    while stack.length() > 0 {
+      let top = stack.length() - 1
+      match stack.unsafe_get(top) {
         Arrays(cursor) =>
-          if cursor.index < cursor.left.length() {
+          while cursor.index < cursor.size {
             let index = cursor.index
             cursor.index += 1
-            continue compare~ cursor.left[index], cursor.right[index]
+            let left_item = cursor.left.unsafe_get(index)
+            let right_item = cursor.right.unsafe_get(index)
+            if left_item is Number(x, ..) && right_item is Number(y, ..) {
+              if 1 > max_steps - state.steps {
+                fail("limit_exceeded", 0, "evaluation exceeds max_steps")
+              }
+              state.steps += 1
+              if x != y {
+                return false
+              }
+            } else {
+              continue compare~ left_item, right_item
+            }
           }
         Objects(entries, other) =>
-          if entries.next() is Some((key, value)) {
-            state.charge(key.length())
+          while entries.next() is Some((key, value)) {
+            let cost = key.length()
+            if cost > max_steps - state.steps {
+              fail("limit_exceeded", 0, "evaluation exceeds max_steps")
+            }
+            state.steps += cost
             guard other.get(key) is Some(other_value) else { return false }
-            continue compare~ value, other_value
+            if value is Number(x, ..) && other_value is Number(y, ..) {
+              if 1 > max_steps - state.steps {
+                fail("limit_exceeded", 0, "evaluation exceeds max_steps")
+              }
+              state.steps += 1
+              if x != y {
+                return false
+              }
+            } else {
+              continue compare~ value, other_value
+            }
           }
       }
-      stack.pop() |> ignore
+      ignore(stack.pop())
     }
     break compare~
   }

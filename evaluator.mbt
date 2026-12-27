@@ -161,7 +161,7 @@ fn slice_array(
     } else {
       while i < last {
         state.add_results(1)
-        result.push(items[i])
+        result.push(items.unsafe_get(i))
         if stride > last - 1 - i {
           break
         }
@@ -204,46 +204,17 @@ fn slice_array(
     if count <= state.limits.max_results - state.results {
       state.add_results(count)
       while i > end {
-        result.push(items[i])
+        result.push(items.unsafe_get(i))
         i += stride
       }
     } else {
       while i > end {
         state.add_results(1)
-        result.push(items[i])
+        result.push(items.unsafe_get(i))
         i += stride
       }
     }
     return result
-  }
-}
-
-///|
-fn ordered_numbers(op : CompareOp, a : Double, b : Double) -> Bool {
-  match op {
-    Lt => a < b
-    Le => a <= b
-    Gt => a > b
-    Ge => a >= b
-    _ => false
-  }
-}
-
-///|
-fn relation(
-  op : CompareOp,
-  left : Json,
-  right : Json,
-  state : EvalState,
-) -> Json raise JmesPathError {
-  match op {
-    Eq => json_bool(json_equal(left, right, state))
-    Ne => json_bool(!json_equal(left, right, state))
-    Lt | Le | Gt | Ge =>
-      match (left, right) {
-        (Number(a, ..), Number(b, ..)) => json_bool(ordered_numbers(op, a, b))
-        _ => Json::null()
-      }
   }
 }
 
@@ -281,11 +252,12 @@ fn evaluate(
     Index(base, index) =>
       match evaluate(base, data, state) {
         Array(items) => {
-          let resolved = if index < 0 { items.length() + index } else { index }
-          if resolved < 0 || resolved >= items.length() {
+          let count = items.length()
+          let resolved = if index < 0 { count + index } else { index }
+          if resolved < 0 || resolved >= count {
             Json::null()
           } else {
-            items[resolved]
+            items.unsafe_get(resolved)
           }
         }
         _ => Json::null()
@@ -351,51 +323,81 @@ fn evaluate(
       match evaluate(source, data, state) {
         Array(items) => {
           let projected : Array[Json] = []
+          let count = items.length()
           let available = state.limits.max_steps - state.steps
           if rhs is Subexpression(Current, Field(key)) &&
             state.depth <= 126 &&
-            items.length() <= available / 3 {
-            state.charge(items.length() * 3)
+            count <= available / 3 {
+            let cost = count * 3
+            if cost > state.limits.max_steps - state.steps {
+              fail("limit_exceeded", 0, "evaluation exceeds max_steps")
+            }
+            state.steps += cost
+            let max_results = state.limits.max_results
+            let mut results = state.results
             for item in items {
               if item is Object(fields) &&
                 fields.get(key) is Some(value) &&
                 !(value is Null) {
-                state.add_results(1)
+                if results >= max_results {
+                  state.results = results
+                  fail("limit_exceeded", 0, "evaluation exceeds max_results")
+                }
+                results += 1
                 projected.push(value)
               }
             }
+            state.results = results
           } else if rhs
             is Subexpression(
               Subexpression(Current, Field(parent)),
               Field(child)
             ) &&
             state.depth <= 125 &&
-            items.length() <= available / 5 {
-            state.charge(items.length() * 5)
-            for item in items {
+            count <= available / 5 {
+            state.charge(count * 5)
+            let max_results = state.limits.max_results
+            let mut results = state.results
+            let mut index = 0
+            while index < count {
+              let item = items.unsafe_get(index)
+              index += 1
               if item is Object(fields) &&
                 fields.get(parent) is Some(Object(nested)) &&
                 nested.get(child) is Some(value) &&
                 !(value is Null) {
-                state.add_results(1)
+                if results >= max_results {
+                  state.results = results
+                  fail("limit_exceeded", 0, "evaluation exceeds max_results")
+                }
+                results += 1
                 projected.push(value)
               }
             }
-          } else if rhs is Current &&
-            state.depth < 128 &&
-            items.length() <= available {
-            state.charge(items.length())
+            state.results = results
+          } else if rhs is Current && state.depth < 128 && count <= available {
+            state.charge(count)
+            let max_results = state.limits.max_results
+            let mut results = state.results
             for value in items {
               if !(value is Null) {
-                state.add_results(1)
+                if results >= max_results {
+                  state.results = results
+                  fail("limit_exceeded", 0, "evaluation exceeds max_results")
+                }
+                results += 1
                 projected.push(value)
               }
             }
+            state.results = results
           } else {
             for item in items {
               let value = evaluate(rhs, item, state)
               if !(value is Null) {
-                state.add_results(1)
+                if 1 > state.limits.max_results - state.results {
+                  fail("limit_exceeded", 0, "evaluation exceeds max_results")
+                }
+                state.results += 1
                 projected.push(value)
               }
             }
@@ -408,38 +410,71 @@ fn evaluate(
       match evaluate(source, data, state) {
         Array(items) => {
           let selected : Array[Json] = []
+          let count = items.length()
           if condition is Field(key) &&
             state.depth < 128 &&
-            items.length() <= state.limits.max_steps - state.steps {
-            state.charge(items.length())
+            count <= state.limits.max_steps - state.steps {
+            if count > state.limits.max_steps - state.steps {
+              fail("limit_exceeded", 0, "evaluation exceeds max_steps")
+            }
+            state.steps += count
+            let max_results = state.limits.max_results
+            let mut results = state.results
             for item in items {
               if item is Object(fields) &&
                 fields.get(key) is Some(value) &&
                 truthy(value) {
-                state.add_results(1)
+                if results >= max_results {
+                  state.results = results
+                  fail("limit_exceeded", 0, "evaluation exceeds max_results")
+                }
+                results += 1
                 selected.push(item)
               }
             }
+            state.results = results
           } else if condition
             is Compare(op, Field(key), Literal(Number(bound, ..))) &&
             op != Eq &&
             op != Ne &&
             bound.is_finite() &&
             state.depth <= 126 &&
-            items.length() <= (state.limits.max_steps - state.steps) / 3 {
-            state.charge(items.length() * 3)
+            count <= (state.limits.max_steps - state.steps) / 3 {
+            state.charge(count * 3)
+            let max_results = state.limits.max_results
+            let mut results = state.results
+            let less = op == Lt || op == Le
+            let strict = op == Lt || op == Gt
             for item in items {
               if item is Object(fields) &&
                 fields.get(key) is Some(Number(value, ..)) &&
-                ordered_numbers(op, value, bound) {
-                state.add_results(1)
+                (if less {
+                  if strict {
+                    value < bound
+                  } else {
+                    value <= bound
+                  }
+                } else if strict {
+                  value > bound
+                } else {
+                  value >= bound
+                }) {
+                if results >= max_results {
+                  state.results = results
+                  fail("limit_exceeded", 0, "evaluation exceeds max_results")
+                }
+                results += 1
                 selected.push(item)
               }
             }
+            state.results = results
           } else {
             for item in items {
               if truthy(evaluate(condition, item, state)) {
-                state.add_results(1)
+                if 1 > state.limits.max_results - state.results {
+                  fail("limit_exceeded", 0, "evaluation exceeds max_results")
+                }
+                state.results += 1
                 selected.push(item)
               }
             }
@@ -466,13 +501,30 @@ fn evaluate(
       }
     }
     Not(value) => json_bool(!truthy(evaluate(value, data, state)))
-    Compare(op, left, right) =>
-      relation(
-        op,
-        evaluate(left, data, state),
-        evaluate(right, data, state),
-        state,
-      )
+    Compare(op, left, right) => {
+      let left_value = evaluate(left, data, state)
+      let right_value = evaluate(right, data, state)
+      match op {
+        Eq => Json::boolean(json_equal(left_value, right_value, state))
+        Ne => Json::boolean(!json_equal(left_value, right_value, state))
+        Lt | Le | Gt | Ge =>
+          match (left_value, right_value) {
+            (Number(a, ..), Number(b, ..)) =>
+              Json::boolean(
+                if op == Lt {
+                  a < b
+                } else if op == Le {
+                  a <= b
+                } else if op == Gt {
+                  a > b
+                } else {
+                  a >= b
+                },
+              )
+            _ => Json::null()
+          }
+      }
+    }
     MultiList(_) | MultiHash(_) if data is Null => Json::null()
     MultiList(items) => {
       let values : Array[Json] = []

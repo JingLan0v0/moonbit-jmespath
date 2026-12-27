@@ -118,10 +118,12 @@ pub fn search_batch(
   guard requests is Array(items) else {
     fail("invalid_batch", 0, "batch input must be a JSON array")
   }
-  if items.length() > 10000 {
+  let count = items.length()
+  if count > 10000 {
     fail("limit_exceeded", 0, "batch exceeds 10000 requests")
   }
-  let responses : Array[Json] = Array(capacity=items.length())
+  let responses : Array[Json] = Array::make(count, Json::null())
+  let mut response_index = 0
   let mut reusable : Compiled? = None
   let mut reusable_second : Compiled? = None
   let mut response_nodes = 0
@@ -194,7 +196,8 @@ pub fn search_batch(
           message: "each request needs string expression and data",
         })
     }
-    responses.push(response)
+    responses.unsafe_set(response_index, response)
+    response_index += 1
   }
   Json::array(responses)
 }
