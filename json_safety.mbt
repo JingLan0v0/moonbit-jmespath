@@ -724,6 +724,33 @@ fn measure_json_compact(
               )
             }
             budget.units += 5
+          } else if item is Number(number, repr~) {
+            budget.key(key)
+            if budget.nodes >= 1000000 {
+              fail(
+                "limit_exceeded", 0, "JSON value exceeds 1000000 expanded nodes",
+              )
+            }
+            budget.nodes += 1
+            if !number.is_finite() {
+              fail(
+                "invalid_value", 0, "non-finite numbers cannot be represented as JSON",
+              )
+            }
+            match repr {
+              Some(text) => {
+                budget.add(text.length())
+                validate_number_repr(number, text)
+              }
+              None => {
+                if 32 > 16777216 - budget.units {
+                  fail(
+                    "limit_exceeded", 0, "JSON output estimate exceeds 16 Mi UTF-16 units",
+                  )
+                }
+                budget.units += 32
+              }
+            }
           } else {
             measure_json_entry(key, item, false, depth, budget)
           }
@@ -1149,6 +1176,12 @@ fn measure_json(
     Object(entries) if entries.length() >= 8 =>
       if pretty {
         measure_json_value(value, true, initial_depth, budget)
+      } else {
+        measure_json_compact(value, initial_depth, budget)
+      }
+    Array(_) | Object(_) =>
+      if pretty {
+        measure_json_iterative(value, pretty, initial_depth, budget)
       } else {
         measure_json_compact(value, initial_depth, budget)
       }

@@ -707,3 +707,27 @@ test "small ordering inputs retain validation boundaries and duplicate order" {
     @json.parse("[3,1,0,2]"),
   )
 }
+
+///|
+test "reverse handles supplementary and lone surrogates with trailing ASCII" {
+  assert_eq(
+    @jmespath.search_json("reverse(@)", "\"a😀b月c\""),
+    Json::string("c月b😀a"),
+  )
+  let lead = (0xD83D).unsafe_to_char().to_string()
+  let trail = (0xDE00).unsafe_to_char().to_string()
+  let cases : Array[(String, String)] = [
+    ("a" + lead + "x", "x" + lead + "a"),
+    ("月" + lead + trail + "abc", "cba" + lead + trail + "月"),
+    (trail + lead, lead + trail),
+    ("x" + trail, trail + "x"),
+    ("", ""),
+  ]
+  for case in cases {
+    let (source, expected) = case
+    assert_eq(
+      @jmespath.search("reverse(@)", Json::string(source)),
+      Json::string(expected),
+    )
+  }
+}

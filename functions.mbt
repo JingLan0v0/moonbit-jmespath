@@ -1013,8 +1013,25 @@ fn evaluate_function(
             end -= 1
           }
           if end > 0 {
-            for c in text.unsafe_view(start=0, end~).rev_iter() {
-              reversed.write_char(c)
+            while end > 0 {
+              end -= 1
+              let unit = text.unsafe_get(end)
+              let mut paired = false
+              if unit.is_trailing_surrogate() && end > 0 {
+                let lead = text.unsafe_get(end - 1)
+                if lead.is_leading_surrogate() {
+                  end -= 1
+                  reversed.write_char(
+                    (0x10000 +
+                    ((lead.to_int() - 0xD800) << 10) +
+                    (unit.to_int() - 0xDC00)).unsafe_to_char(),
+                  )
+                  paired = true
+                }
+              }
+              if !paired {
+                reversed.write_char(unit.unsafe_to_char())
+              }
             }
           }
           Json::string(reversed.to_string())

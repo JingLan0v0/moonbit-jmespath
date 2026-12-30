@@ -248,3 +248,27 @@ test "wide pretty nested arrays reject output beyond 16 Mi UTF-16 units" {
   }
   assert_eq(output_diagnostic, expected)
 }
+
+///|
+test "small container roots keep iterative and compact accounting aligned" {
+  let value = Json::object(
+    Map([
+      (
+        "a",
+        Json::array([
+          Json::array([Json::string("k")]),
+          Json::number(1.5),
+          Json::null(),
+        ]),
+      ),
+      ("b", Json::array(Array::make(8, Json::number(1.5)))),
+    ]),
+  )
+  let iter : JsonBudget = { nodes: 0, units: 0, }
+  let comp : JsonBudget = { nodes: 0, units: 0, }
+  measure_json_iterative(value, false, 0, iter)
+  measure_json_compact(value, 0, comp)
+  assert_eq((iter.nodes, iter.units), (comp.nodes, comp.units))
+  let measured = measure_json(value, false)
+  assert_eq((measured.nodes, measured.units), (comp.nodes, comp.units))
+}
