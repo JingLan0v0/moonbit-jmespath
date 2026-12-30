@@ -1,5 +1,12 @@
 # MoonJMES acceptance evidence
 
+## Mooncakes 0.1.78 publication on 2026-12-30
+
+Speed up Unicode string reversal while preserving surrogate pairs and work budgets.
+
+The release source `32e995cd275e91e6e1343809c0fd1478be3501d4` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/52771003697).
+The verified [133-file archive](https://download.mooncakes.io/user/JingLan0v0/jmespath/0.1.78.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.78) and registry SHA-256 `69983d16a55bc8128e10565b04dadf818370fc8410263a7a3db8c84340e4f91b`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.77 publication on 2026-12-27
 
 Reduce JSON traversal and evaluation overhead on wide inputs, filters and sorting.
