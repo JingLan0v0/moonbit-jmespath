@@ -1,5 +1,12 @@
 # MoonJMES acceptance evidence
 
+## Mooncakes 0.1.80 publication on 2027-01-02
+
+Measure nested single-element JSON arrays iteratively while preserving size and depth limits.
+
+The release source `1271f8ca3f8b62c559c93a74ee9cbdb9dccb48e7` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/53302325133).
+The verified [133-file archive](https://download.mooncakes.io/user/JingLan0v0/jmespath/0.1.80.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.80) and registry SHA-256 `4b7b422de89720dfc50a9e4d993dc34b6a6e4bc4e9ca96527b9510dccd95a6a3`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.79 publication on 2027-01-02
 
 Scan wide JSON object keys in eight-unit blocks during compact size accounting.

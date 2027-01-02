@@ -1,3 +1,8 @@
+# moonbit-jmespath 0.1.80
+
+Published on 2027-01-02. Measure nested single-element JSON arrays iteratively while preserving size and depth limits.
+See [acceptance evidence](acceptance.md).
+
 # moonbit-jmespath 0.1.79
 
 Published on 2027-01-02. Scan wide JSON object keys in eight-unit blocks during compact size accounting.
