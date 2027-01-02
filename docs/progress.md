@@ -1,3 +1,8 @@
+# moonbit-jmespath 0.1.79
+
+Published on 2027-01-02. Scan wide JSON object keys in eight-unit blocks during compact size accounting.
+See [acceptance evidence](acceptance.md).
+
 # moonbit-jmespath 0.1.78
 
 Published on 2026-12-30. Speed up Unicode string reversal while preserving surrogate pairs and work budgets.

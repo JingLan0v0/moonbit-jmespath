@@ -1,5 +1,12 @@
 # MoonJMES acceptance evidence
 
+## Mooncakes 0.1.79 publication on 2027-01-02
+
+Scan wide JSON object keys in eight-unit blocks during compact size accounting.
+
+The release source `c1f1592e5c825fbfcba14049747d60847e1306f5` passed [Windows and Ubuntu CI](https://github.com/JingLan0v0/moonbit-jmespath/actions/runs/53267612269).
+The verified [133-file archive](https://download.mooncakes.io/user/JingLan0v0/jmespath/0.1.79.zip) matches the [Mooncakes package](https://mooncakes.io/docs/JingLan0v0/jmespath@0.1.79) and registry SHA-256 `37017c7cd37817307aed9263e32a39b67adafbe6e3c89af5b6e66b066d5ea330`. Exact-version anonymous installation and Debug and Release consumer checks passed.
+
 ## Mooncakes 0.1.78 publication on 2026-12-30
 
 Speed up Unicode string reversal while preserving surrogate pairs and work budgets.
