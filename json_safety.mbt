@@ -562,6 +562,42 @@ fn measure_json_entry(
 }
 
 ///|
+fn measure_single_array_chain(
+  item : Json,
+  depth : Int32,
+  budget : JsonBudget,
+) -> Unit raise JmesPathError {
+  let mut item = item
+  let mut item_depth = depth
+  while item_depth <= 256 {
+    match item {
+      Array(children) if children.length() == 1 => {
+        if budget.nodes >= 1000000 {
+          fail("limit_exceeded", 0, "JSON value exceeds 1000000 expanded nodes")
+        }
+        budget.nodes += 1
+        if 2 > 16777216 - budget.units {
+          fail(
+            "limit_exceeded", 0, "JSON output estimate exceeds 16 Mi UTF-16 units",
+          )
+        }
+        budget.units += 2
+        if 1 > 16777216 - budget.units {
+          fail(
+            "limit_exceeded", 0, "JSON output estimate exceeds 16 Mi UTF-16 units",
+          )
+        }
+        budget.units += 1
+        item = children.unsafe_get(0)
+        item_depth += 1
+      }
+      _ => break
+    }
+  }
+  measure_json_compact(item, item_depth, budget)
+}
+
+///|
 fn measure_json_compact(
   value : Json,
   depth : Int32,
@@ -653,6 +689,14 @@ fn measure_json_compact(
             _ => measure_json_compact(item, depth + 1, budget)
           }
         }
+      } else if count == 1 && depth < 256 && items.unsafe_get(0) is Array(_) {
+        if 1 > 16777216 - budget.units {
+          fail(
+            "limit_exceeded", 0, "JSON output estimate exceeds 16 Mi UTF-16 units",
+          )
+        }
+        budget.units += 1
+        measure_single_array_chain(items.unsafe_get(0), depth + 1, budget)
       } else {
         let mut cursor = index
         while cursor < count {

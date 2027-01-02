@@ -250,6 +250,66 @@ test "wide pretty nested arrays reject output beyond 16 Mi UTF-16 units" {
 }
 
 ///|
+test "single-element array chains keep their compact measurement counts" {
+  let mut value : Json = Json::number(1.0)
+  for _ in 0..<64 {
+    value = Json::array([value])
+  }
+  let budget = measure_json(value, false)
+  assert_eq((budget.nodes, budget.units), (65, 224))
+  assert_eq(stringify_bounded(value).length(), 129)
+}
+
+///|
+test "single-element array chains keep depth, node and output limits" {
+  let mut deep : Json = Json::null()
+  for _ in 0..<257 {
+    deep = Json::array([deep])
+  }
+  let depth_diagnostic = try {
+    measure_json(deep, false) |> ignore
+    None
+  } catch {
+    JmesPathError(d) => Some((d.code, d.offset, d.message))
+  }
+  assert_eq(
+    depth_diagnostic,
+    Some(("limit_exceeded", 0, "JSON value exceeds depth 256")),
+  )
+  let mut chain : Json = Json::number(1.0)
+  for _ in 0..<64 {
+    chain = Json::array([chain])
+  }
+  let exact : JsonBudget = { nodes: 0, units: 16777216 - 224, }
+  measure_json_compact(chain, 0, exact)
+  assert_eq((exact.nodes, exact.units), (65, 16777216))
+  let tight : JsonBudget = { nodes: 0, units: 16777216 - 223, }
+  let output_diagnostic = try {
+    measure_json_compact(chain, 0, tight)
+    None
+  } catch {
+    JmesPathError(d) => Some((d.code, d.offset, d.message))
+  }
+  assert_eq(
+    output_diagnostic,
+    Some(
+      ("limit_exceeded", 0, "JSON output estimate exceeds 16 Mi UTF-16 units"),
+    ),
+  )
+  let node_tight : JsonBudget = { nodes: 999999, units: 0, }
+  let node_diagnostic = try {
+    measure_json_compact(chain, 0, node_tight)
+    None
+  } catch {
+    JmesPathError(d) => Some((d.code, d.offset, d.message))
+  }
+  assert_eq(
+    node_diagnostic,
+    Some(("limit_exceeded", 0, "JSON value exceeds 1000000 expanded nodes")),
+  )
+}
+
+///|
 test "small container roots keep iterative and compact accounting aligned" {
   let value = Json::object(
     Map([
