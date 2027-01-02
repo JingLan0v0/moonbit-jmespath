@@ -696,6 +696,57 @@ fn measure_json_compact(
             let reserve = remaining - key_length - 5
             let mut extra = 0
             let mut key_index = 0
+            while key_index + 8 <= key_length {
+              let a = key.unsafe_get(key_index)
+              if a == 0x22 || a == 0x2F || a == 0x5C {
+                extra += 1
+              } else if a < 0x20 {
+                extra += 5
+              }
+              let b = key.unsafe_get(key_index + 1)
+              if b == 0x22 || b == 0x2F || b == 0x5C {
+                extra += 1
+              } else if b < 0x20 {
+                extra += 5
+              }
+              let c = key.unsafe_get(key_index + 2)
+              if c == 0x22 || c == 0x2F || c == 0x5C {
+                extra += 1
+              } else if c < 0x20 {
+                extra += 5
+              }
+              let d = key.unsafe_get(key_index + 3)
+              if d == 0x22 || d == 0x2F || d == 0x5C {
+                extra += 1
+              } else if d < 0x20 {
+                extra += 5
+              }
+              let e = key.unsafe_get(key_index + 4)
+              if e == 0x22 || e == 0x2F || e == 0x5C {
+                extra += 1
+              } else if e < 0x20 {
+                extra += 5
+              }
+              let f = key.unsafe_get(key_index + 5)
+              if f == 0x22 || f == 0x2F || f == 0x5C {
+                extra += 1
+              } else if f < 0x20 {
+                extra += 5
+              }
+              let g = key.unsafe_get(key_index + 6)
+              if g == 0x22 || g == 0x2F || g == 0x5C {
+                extra += 1
+              } else if g < 0x20 {
+                extra += 5
+              }
+              let h = key.unsafe_get(key_index + 7)
+              if h == 0x22 || h == 0x2F || h == 0x5C {
+                extra += 1
+              } else if h < 0x20 {
+                extra += 5
+              }
+              key_index += 8
+            }
             while key_index < key_length {
               let unit = key.unsafe_get(key_index)
               if unit == 0x22 || unit == 0x2F || unit == 0x5C {

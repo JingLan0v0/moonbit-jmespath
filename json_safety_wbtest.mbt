@@ -272,3 +272,52 @@ test "small container roots keep iterative and compact accounting aligned" {
   let measured = measure_json(value, false)
   assert_eq((measured.nodes, measured.units), (comp.nodes, comp.units))
 }
+
+///|
+test "wide null objects account for escaped key lengths at the budget boundary" {
+  let entries : Map[String, Json] = Map([])
+  let values : Array[Json] = [
+    Json::null(),
+    Json::boolean(true),
+    Json::boolean(false),
+  ]
+  let mut expected = 2
+  for i in 0..<1023 {
+    let key = "k" + i.to_string()
+    entries[key] = values[i % 3]
+    expected += key.length() + 10
+  }
+  let tail = "\u0001\"\\/"
+  entries[tail] = Json::null()
+  expected += tail.length() + 10 + 8
+  assert_eq(tail.length(), 4)
+  let value = Json::object(entries)
+  let size = measure_json(value, false)
+  assert_eq((size.nodes, size.units), (1025, expected))
+  let exact : JsonBudget = { nodes: 0, units: 16777216 - expected, }
+  measure_json_compact(value, 0, exact)
+  assert_eq((exact.nodes, exact.units), (1025, 16777216))
+  for
+    (missing, message) in [
+      (1, "JSON output estimate exceeds 16 Mi UTF-16 units"),
+      (5, "JSON output estimate exceeds 16 Mi UTF-16 units"),
+      (6, "JSON output estimate exceeds 16 Mi UTF-16 units"),
+      (9, "JSON output estimate exceeds 16 Mi UTF-16 units"),
+      (13, "JSON output estimate exceeds 16 Mi UTF-16 units"),
+      (14, "JSON output estimate exceeds 16 Mi UTF-16 units"),
+      (18, "JSON output estimate exceeds 16 Mi UTF-16 units"),
+      (19, "JSON string exceeds size budget"),
+    ] {
+    let budget : JsonBudget = {
+      nodes: 0,
+      units: 16777216 - (expected - missing),
+    }
+    let diagnostic = try {
+      measure_json_compact(value, 0, budget)
+      None
+    } catch {
+      JmesPathError(d) => Some((d.code, d.offset, d.message))
+    }
+    assert_eq(diagnostic, Some(("limit_exceeded", 0, message)))
+  }
+}
